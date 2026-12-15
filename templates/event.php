@@ -2,7 +2,9 @@
     /** @var \App\Event\Event $event */
     $multipleTables = count($event->tables) > 1;
     $perTable = $event->bans->scope == \App\Event\VoteScope::TABLE;
-    $splitTies = $event->bans->tieBreak == \App\Event\TieBreak::SPLIT && ! $perTable;
+    $canSplit = $multipleTables && ! $perTable;
+    $splitTies = $canSplit && $event->bans->tieBreak == \App\Event\TieBreak::SPLIT;
+    $splitLastTies = $canSplit && $event->bans->tieBreak == \App\Event\TieBreak::BOTH;
 ?>
 
 <!DOCTYPE html>
@@ -57,6 +59,8 @@
                     </p>
                     <?php if ($splitTies) : ?>
                         <p>If there is a tie, the tied factions are divided over the tables. Backups decide which table comes first.</p>
+                    <?php elseif ($splitLastTies) : ?>
+                        <p>If factions are still tied after counting the backups, they are divided over the tables.</p>
                     <?php endif; ?>
                     <p>
                         <?= $perTable && $multipleTables ? 'Your vote only counts for your own table.' : 'Everyone votes together.' ?>

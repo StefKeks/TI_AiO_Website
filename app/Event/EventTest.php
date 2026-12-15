@@ -288,9 +288,25 @@ class EventTest extends TestCase
     }
 
     #[Test]
-    public function tiesCanBeDividedOverTheTables(): void
+    public function aSingleTableHasNothingToDivide(): void
     {
-        $event = $this->createEvent(2, new BanSettings(1, VoteScope::SHARED, TieBreak::SPLIT));
+        $event = $this->createEvent(1, new BanSettings(1, VoteScope::SHARED, TieBreak::BOTH));
+        $factions = array_map(fn (Faction $f) => $f->name, $event->votableFactions());
+
+        foreach (array_values($event->players) as $i => $player) {
+            $this->vote($event, $player, [$factions[$i % 2], $factions[2], $factions[3]]);
+        }
+
+        $result = app()->events()->load($event->id)->tables[0]->banResult;
+        $this->assertCount(1, $result->banned);
+        $this->assertSame(BanResult::DECIDED_BY_RANDOM, $result->decidedBy);
+    }
+
+    #[Test]
+    #[DataProvider('dividingTieBreaks')]
+    public function tiesCanBeDividedOverTheTables(TieBreak $tieBreak): void
+    {
+        $event = $this->createEvent(2, new BanSettings(1, VoteScope::SHARED, $tieBreak));
         $factions = array_map(fn (Faction $f) => $f->name, $event->votableFactions());
 
         foreach (array_values($event->players) as $i => $player) {
@@ -305,6 +321,12 @@ class EventTest extends TestCase
         foreach ($drafts as $draft) {
             $this->assertNotContains($draft->bannedFactions[0], $this->factionNames($draft));
         }
+    }
+
+    public static function dividingTieBreaks(): iterable
+    {
+        yield 'split' => [TieBreak::SPLIT];
+        yield 'both' => [TieBreak::BOTH];
     }
 
     #[Test]

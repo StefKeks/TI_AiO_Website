@@ -15,7 +15,7 @@ use App\TwilightImperium\Wormhole;
 
 class GenerateSlicePool implements Command
 {
-    const MAX_TILE_SELECTION_TRIES = 100;
+    const MAX_TILE_SELECTION_TRIES = 1000;
     const MAX_SLICES_FROM_SELECTION_TRIES = 400;
 
     /**

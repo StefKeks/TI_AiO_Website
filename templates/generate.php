@@ -184,7 +184,12 @@
                                     <input type="radio" name="tie_break" value="split" />
                                     Divide the tied factions over the tables
                                 </label>
+                                <label class="check">
+                                    <input type="radio" name="tie_break" value="both" />
+                                    Both: backup votes first, then divide what's still tied
+                                </label>
                                 <p class="help">Backup votes keep the bans the same everywhere. Dividing them means that with a tie between two factions, table 1 bans one and table 2 bans the other.</p>
+                                <p class="help" id="tie_break_note"><strong>Dividing factions needs more than one table, and all tables have to vote together.</strong></p>
                             </div>
                         </div>
                     </div>
@@ -302,7 +307,7 @@
                                 <input type="number" id="num_slices" name="num_slices" value="7" max="<?= \App\TwilightImperium\Edition::DISCORDANT_STARS->isArchived() ? 11 : 15 ?>" />
                                 <span class="help">
                                         Note: The slices are random and not necessarily balanced (more on that below), so increasing this number makes it more relaxed for players to choose.<br />
-                                        Number of players + 1 is generally recommended. Maximum number of slices possible is 11 with PoK and TE selected.
+                                        Number of players + 1 is generally recommended. Maximum number of slices possible is 11 with PoK and TE selected. For 10 or more, set the Maximum Optimal Total (in the advanced settings) to 13.
                                     </span>
                             </div>
 
@@ -371,7 +376,7 @@
                                     The Council Keleres was introduced in <a target="_blank" href="https://images-cdn.fantasyflightgames.com/filer_public/35/e1/35e10f37-4b6d-4479-a117-4e2c571ddfa7/ti_codex_volume_3_vigil_v2_1-compressed.pdf">Codex III</a> and is included in Thunder's Edge.
                                 </span>
                                 <label for="factions_te" class="check" data-expansion="TE">
-                                    <input type="checkbox" class="draft-faction auto-enable" name="factionSets[TE]" id="factions_te" /> Thunder's Edge
+                                    <input type="checkbox" class="draft-faction auto-enable" name="factionSets[TE]" id="factions_te" checked /> Thunder's Edge
                                 </label>
                                 <?php if (! \App\TwilightImperium\Edition::DISCORDANT_STARS->isArchived()) : ?>
                                 <label for="factions_ds" class="check" data-expansion="DS">
@@ -395,7 +400,7 @@
                                     <input type="checkbox" class="draft-tiles auto-enable" name="tileSets[PoK]" id="tiles_pok" checked /> Prophecy Of Kings
                                 </label>
                                 <label for="tiles_te" class="check" data-expansion="TE">
-                                    <input type="checkbox" class="draft-tiles auto-enable" name="tileSets[TE]" id="tiles_te" /> Thunder's Edge
+                                    <input type="checkbox" class="draft-tiles auto-enable" name="tileSets[TE]" id="tiles_te" checked /> Thunder's Edge
                                 </label>
                                 <?php if (! \App\TwilightImperium\Edition::DISCORDANT_STARS->isArchived()) : ?>
                                 <label for="tiles_dsplus" class="check" data-expansion="DSPlus">
@@ -426,13 +431,13 @@
                             <h4>Wormholes</h4>
                             <div class="input">
                                 <label for="wormholes" class="check">
-                                    <input type="checkbox" name="wormholes" id="wormholes" /> Include at least 2 alpha and beta wormholes
+                                    <input type="checkbox" name="wormholes" id="wormholes" checked /> Include at least 2 alpha and beta wormholes
                                 </label>
                                 <span class="help">So at least 4 in total, divided over the slices. A slice will never have two of the same wormholes.</span>
                             </div>
                             <div class="input">
                                 <label for="max_wormhole" class="check">
-                                    <input type="checkbox" name="max_wormhole" id="max_wormhole" /> Max. 1 wormhole per slice
+                                    <input type="checkbox" name="max_wormhole" id="max_wormhole" checked /> Max. 1 wormhole per slice
                                 </label>
                             </div>
                             <h4>Legendaries</h4>
@@ -440,7 +445,7 @@
                                 <label for="min_legendaries">
                                     Minimum amount of legendary planets
                                 </label>
-                                <input type="text" value="0" placeholder="Minimum amount of legendary planets" max="7" name="min_legendaries" id="min_legendaries" />
+                                <input type="text" value="2" placeholder="Minimum amount of legendary planets" max="7" name="min_legendaries" id="min_legendaries" />
                                 <span class="help">PoK and TE include <a target="_blank" href="https://twilight-imperium.fandom.com/wiki/Planets_and_Systems#Legendary_Planets">2 and 5 draftable legendary planets, respectively</a>.<?php if (! \App\TwilightImperium\Edition::DISCORDANT_STARS->isArchived()) : ?> <br /> Discordant Stars has <a href="https://twilight-imperium.fandom.com/wiki/Uncharted_Space_Expansion_(UNOFFICIAL)#Legendary_Planets" target="_blank">5 more</a><?php endif; ?></span>
                             </div>
                         </div>
@@ -502,7 +507,7 @@
                                     Maximum Optimal Total
                                 </label>
 
-                                <input type="number" id="max_total" required min="0" name="max_total" step="0.5" value="13" />
+                                <input type="number" id="max_total" required min="0" name="max_total" step="0.5" value="12" />
                             </div>
 
                             <div class="input">
@@ -536,11 +541,10 @@
                                 <label>
 
                                         <span class="help">
-                                            You can pre-select the factions that will be considered in the draft.<br /><br />
+                                            These factions will be considered in the draft. All of them are selected by default, uncheck the ones you want to <strong>exclude</strong>.<br /><br />
                                             If you don't check enough factions to fill up the draft (based on the number of factions above), the generator will add some random (unchecked) ones. <br />
                                             If you check more than enough (e.g: checking 10 factions when the draft only needs 8), a random selection will be made from the checked factions. <br /><br />
-                                            This means that if you want to <strong>exclude</strong> certain factions from the draft, you need to check everything except the ones you wish to exclude, and we'll do the rest.<br /><br />
-                                            <strong>Note: You can change the selectable factions by checking or unchecking the boxes up where it says "Draftable Factions".</strong>
+                                            <strong>Note: You can change the selectable factions by checking or unchecking the faction sets in the settings above.</strong>
                                         </span>
 
                                     <br />

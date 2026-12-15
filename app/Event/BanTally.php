@@ -56,18 +56,20 @@ class BanTally
     /**
      * Divide the tied factions over the tables. Factions that weren't tied are banned everywhere.
      *
+     * @param bool $backupsFirst only divide factions that have the same number of backup votes as well
      * @return array<int, BanResult> one for each table, starting at 0
      */
-    public function splitResults(int $numberOfTables): array
+    public function splitResults(int $numberOfTables, bool $backupsFirst = false): array
     {
-        $tied = $this->names($this->tied());
+        $score = fn (array $s) => $backupsFirst ? [$s['votes'], $s['backups']] : [$s['votes']];
+        $tied = $this->names($this->tied($score));
 
         if (empty($tied)) {
             return array_fill(0, $numberOfTables, $this->result());
         }
 
-        $cutoff = $this->standings[$this->banCount]['votes'];
-        $bannedEverywhere = $this->names(array_filter($this->standings, fn (array $s) => $s['votes'] > $cutoff));
+        $cutoff = $score($this->standings[$this->banCount]);
+        $bannedEverywhere = $this->names(array_filter($this->standings, fn (array $s) => $score($s) > $cutoff));
         $openSpots = $this->banCount - count($bannedEverywhere);
 
         $results = [];
@@ -76,7 +78,12 @@ class BanTally
             for ($i = 0; $i < $openSpots; $i++) {
                 $banned[] = $tied[($table * $openSpots + $i) % count($tied)];
             }
-            $results[] = new BanResult($banned, $this->publicTally(), $tied, BanResult::DECIDED_BY_SPLIT);
+            $results[] = new BanResult(
+                $banned,
+                $this->publicTally(),
+                $this->names($this->tied()),
+                $backupsFirst ? BanResult::DECIDED_BY_BACKUP_AND_SPLIT : BanResult::DECIDED_BY_SPLIT,
+            );
         }
 
         return $results;
@@ -88,19 +95,25 @@ class BanTally
         return [$standing['votes'], $standing['backups'], $standing['points']];
     }
 
-    /** Factions with the same number of votes, where only some of them can be banned */
-    private function tied(): array
+    /**
+     * Factions with the same score, where only some of them can be banned
+     *
+     * @param ?callable(array): array<int> $score only looks at ban votes by default
+     */
+    private function tied(?callable $score = null): array
     {
+        $score ??= fn (array $s) => [$s['votes']];
+
         if (! isset($this->standings[$this->banCount])) {
             return [];
         }
 
-        $cutoff = $this->standings[$this->banCount]['votes'];
-        if ($this->standings[$this->banCount - 1]['votes'] != $cutoff) {
+        $cutoff = $score($this->standings[$this->banCount]);
+        if ($score($this->standings[$this->banCount - 1]) != $cutoff) {
             return [];
         }
 
-        return array_values(array_filter($this->standings, fn (array $s) => $s['votes'] == $cutoff));
+        return array_values(array_filter($this->standings, fn (array $s) => $score($s) == $cutoff));
     }
 
     /** What made the difference between the last banned faction and the first one to escape */

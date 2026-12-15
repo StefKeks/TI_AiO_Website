@@ -10,4 +10,6 @@ enum TieBreak: string
     case BACKUP = 'backup';
     /** The tied factions are divided over the tables */
     case SPLIT = 'split';
+    /** Backup votes decide, factions that are still tied after that are divided over the tables */
+    case BOTH = 'both';
 }

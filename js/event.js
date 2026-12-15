@@ -5,6 +5,7 @@ const TIE_EXPLANATIONS = {
     ranking: 'settled by how high they were ranked',
     random: 'a complete tie, settled by a random draw',
     split: 'divided over the tables',
+    backup_split: 'still tied after the backup votes, so divided over the tables',
 };
 
 let ranking = [];

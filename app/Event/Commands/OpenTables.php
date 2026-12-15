@@ -57,9 +57,10 @@ class OpenTables implements Command
         } elseif ($this->isReady($this->event->players)) {
             $ballots = $this->takeBallots(null);
             $tally = $this->tally($ballots);
-            $results = $bans->tieBreak == TieBreak::SPLIT
-                ? $tally->splitResults(count($closed))
-                : array_fill(0, count($closed), $tally->result());
+            // there's nothing to divide with a single table
+            $results = $bans->tieBreak == TieBreak::BACKUP || count($closed) == 1
+                ? array_fill(0, count($closed), $tally->result())
+                : $tally->splitResults(count($closed), $bans->tieBreak == TieBreak::BOTH);
 
             foreach ($closed as $i => $table) {
                 $table->galacticEventVotes = $this->countGalacticEventVotes($ballots);

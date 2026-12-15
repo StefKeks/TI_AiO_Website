@@ -115,6 +115,40 @@ class BanTallyTest extends TestCase
     }
 
     #[Test]
+    public function itCanUseBackupVotesBeforeDividing(): void
+    {
+        $results = (new BanTally([
+            ['A', 'X', 'Y'],
+            ['B', 'A', 'Y'],
+        ], 1))->splitResults(2, true);
+
+        foreach ($results as $result) {
+            $this->assertSame(['A'], $result->banned);
+            $this->assertSame(BanResult::DECIDED_BY_BACKUP, $result->decidedBy);
+        }
+    }
+
+    #[Test]
+    public function itDividesWhatIsStillTiedAfterBackupVotes(): void
+    {
+        // A, B, C and D have one vote each, A also has a backup vote
+        $results = (new BanTally([
+            ['A', 'B', 'X', 'Y'],
+            ['C', 'D', 'A', 'Y'],
+        ], 2))->splitResults(3, true);
+
+        $second = [];
+        foreach ($results as $result) {
+            $this->assertCount(2, $result->banned);
+            $this->assertSame('A', $result->banned[0]);
+            $this->assertEqualsCanonicalizing(['A', 'B', 'C', 'D'], $result->tied);
+            $this->assertSame(BanResult::DECIDED_BY_BACKUP_AND_SPLIT, $result->decidedBy);
+            $second[] = $result->banned[1];
+        }
+        $this->assertEqualsCanonicalizing(['B', 'C', 'D'], $second);
+    }
+
+    #[Test]
     public function itBansNothingWithoutVotes(): void
     {
         $tally = new BanTally([], 2);

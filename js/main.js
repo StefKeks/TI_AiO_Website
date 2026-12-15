@@ -72,7 +72,13 @@ $(document).ready(function () {
         loading();
 
         let formData = new FormData();
-        let values = $('form').serializeArray();
+        let values = $('#generate-form').serializeArray();
+
+        // selecting every faction is the same as not having a preference
+        if (!$('.custom_faction:not(:disabled):not(:checked)').length) {
+            values = values.filter((v) => v.name != 'custom_factions[]');
+        }
+
         for (let i = 0; i < values.length; i++) {
             formData.append(values[i].name, values[i].value);
         }
@@ -119,6 +125,8 @@ $(document).ready(function () {
         $('.galactic-event select').val($(this).data('value'));
     });
 
+    $('.draft-faction').on('change', update_custom_factions);
+
     $('#num_tables').on('change', update_player_count);
     $('#num_bans, input[name="vote_scope"]').on('change', update_vote_options);
 
@@ -148,12 +156,32 @@ function update_table_options(numPlayers) {
     update_vote_options();
 }
 
-/** These choices only make a difference if there is more than one table */
 function update_vote_options() {
-    const canChoose = number_of_tables() > 1 && parseInt($('#num_bans').val()) > 0;
+    const multipleTables = number_of_tables() > 1;
+    const canDivide = multipleTables && $('input[name="vote_scope"]:checked').val() == 'shared';
 
-    $('.vote_scope_options').toggle(canChoose);
-    $('.tie_break_options').toggle(canChoose && $('input[name="vote_scope"]:checked').val() == 'shared');
+    $('.vote_scope_options').toggle(multipleTables && parseInt($('#num_bans').val()) > 0);
+
+    // always visible, but dividing factions is only possible if several tables vote together
+    $('input[name="tie_break"]:not([value="backup"])')
+        .prop('disabled', !canDivide)
+        .parent().toggleClass('disabled', !canDivide);
+    if (!canDivide) $('input[name="tie_break"][value="backup"]').prop('checked', true);
+    $('#tie_break_note').toggle(!canDivide);
+}
+
+/** Factions can only be selected if their set is. Once a set is enabled, all of its factions are selected. */
+function update_custom_factions() {
+    $('.factions label[data-expansion]').each((_, el) => {
+        const set = $(el).data('expansion');
+        const $set = set == 'keleres' ? $('#factions_keleres') : $('input[name="factionSets[' + set + ']"]');
+        const $faction = $(el).find('input');
+
+        if ($faction.prop('disabled') == $set.is(':checked')) {
+            $faction.prop('disabled', !$set.is(':checked')).prop('checked', $set.is(':checked'));
+        }
+        $(el).toggleClass('disabled', !$set.is(':checked'));
+    });
 }
 
 /** There are 8 inputs on the page, add more (in pairs, because of the alliance teams) for extra tables */
@@ -226,6 +254,8 @@ function toggleKeleres() {
             .prop('checked', true)
             .parent().addClass('disabled')
     }
+
+    update_custom_factions();
 }
 
 function toggleDiscordantAvailability(pokIsEnabled) {

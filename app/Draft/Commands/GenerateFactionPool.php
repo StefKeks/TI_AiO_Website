@@ -35,8 +35,10 @@ class GenerateFactionPool implements Command
         // factions that weren't drawn, these can replace banned ones
         $reserve = [];
 
-        if (! empty($this->settings->customFactions)) {
-            foreach ($this->settings->customFactions as $f) {
+        $customFactions = $this->availableCustomFactions($factionsFromSets);
+
+        if (! empty($customFactions)) {
+            foreach ($customFactions as $f) {
                 $gatheredFactions[] = $factionsFromSets[$f];
                 // take out the selected faction, so it doesn't get re-drawn in the next part
                 unset($factionsFromSets[$f]);
@@ -93,11 +95,23 @@ class GenerateFactionPool implements Command
         $factions = $this->gatherFactionsFromSelectedSets();
 
         // no random factions are added if there are enough custom ones
-        if (count($this->settings->customFactions) >= $this->settings->numberOfFactions) {
-            $factions = array_intersect_key($factions, array_flip($this->settings->customFactions));
+        $customFactions = $this->availableCustomFactions($factions);
+        if (count($customFactions) >= $this->settings->numberOfFactions) {
+            $factions = array_intersect_key($factions, array_flip($customFactions));
         }
 
         return array_values($factions);
+    }
+
+    /**
+     * Custom factions can only be used if their set is selected
+     *
+     * @param array<string, Faction> $factionsFromSets
+     * @return array<string>
+     */
+    private function availableCustomFactions(array $factionsFromSets): array
+    {
+        return array_filter($this->settings->customFactions, fn (string $name) => isset($factionsFromSets[$name]));
     }
 
     private function gatherFactionsFromSelectedSets(): array

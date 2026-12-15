@@ -86,6 +86,22 @@ class GenerateFactionPoolTest extends TestCase
     }
 
     #[Test]
+    public function itIgnoresCustomFactionsFromSetsThatArentSelected(): void
+    {
+        $generator = new GenerateFactionPool(DraftSettingsFactory::make([
+            'factionSets' => [Edition::BASE_GAME],
+            'includeCouncilKeleresFaction' => false,
+            'customFactions' => ['The Nomad', 'Last Bastion', 'The Council Keleres', 'The Arborec', 'The Winnu', 'The Clan of Saar'],
+            'numberOfFactions' => 3,
+        ]));
+
+        $expected = ['The Arborec', 'The Winnu', 'The Clan of Saar'];
+        $names = fn (array $factions) => array_map(fn (Faction $f) => $f->name, $factions);
+        $this->assertEqualsCanonicalizing($expected, $names($generator->handle()));
+        $this->assertEqualsCanonicalizing($expected, $names($generator->candidates()));
+    }
+
+    #[Test]
     public function itTakesFromSetsWhenNotEnoughCustomFactionsAreProvided(): void
     {
         $customFactions = [

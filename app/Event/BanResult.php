@@ -10,6 +10,7 @@ class BanResult
     public const DECIDED_BY_RANKING = 'ranking';
     public const DECIDED_BY_RANDOM = 'random';
     public const DECIDED_BY_SPLIT = 'split';
+    public const DECIDED_BY_BACKUP_AND_SPLIT = 'backup_split';
 
     public function __construct(
         /** @var array<string> $banned */
