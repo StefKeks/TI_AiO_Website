@@ -46,14 +46,14 @@
                         <?php if ($draft->eventId != null) : ?>
                             <a class="external" href="<?= url('e/' . $draft->eventId) ?>">All tables</a>
                         <?php endif; ?>
-                        <a href="#tutorials">Tutorials</a> <a href="#faq">FAQ</a>
+                        <a class="external" href="<?= url('stats') ?>">History</a> <a href="#tutorials">Tutorials</a> <a href="#faq">FAQ</a>
                     </div>
                 </div>
             </nav>
             <div class="tab active" id="draft">
                 <div class="content-wrap">
                     <div class="status" id="turn">
-                        <p>It's <span id="current-name">x's</span> turn to draft something. <span id="admin-msg">You are the admin so you can do this for them.</span></p>
+                        <p>It's <span id="current-name">x's</span> turn to draft something. <span id="admin-msg">You are the admin so you can do this for them.</span> <span id="turn-timer" title="Time since the last pick"></span></p>
                     </div>
                     <div class="status" id="done">
                         <p>This draft is over. <a class="view-map" href="#map">View map</a></p>
@@ -64,6 +64,11 @@
                             Something not quite right? Untill the first draft-pick is done you can <a class="tabnav" href="#regen">regenerate the draft options</a>.
                         </p>
                     <?php endif; ?>
+
+                    <p class="page-tools">
+                        <button type="button" class="small show-qr">Show QR code</button>
+                        <button type="button" class="small" id="toggle-sound"></button>
+                    </p>
 
                     <?php if (! empty($draft->bannedFactions)) : ?>
                         <p>Banned factions: <strong><?= htmlspecialchars(implode(', ', $draft->bannedFactions)) ?></strong></p>
@@ -456,11 +461,15 @@
             "tile_images": "<?= url('img/tiles') ?>",
             "data": "<?= url('api/draft/' . $draft->id) ?>",
             "undo": "<?= url('api/undo') ?>",
-            "restore": "<?= url('api/restore') ?>"
+            "restore": "<?= url('api/restore') ?>",
+            "draft": "<?= url('d/') ?>"
         }
     </script>
     <script src="<?= asset_url('js/vendor.js') ?>"></script>
     <script src="<?= asset_url('js/claim.js') ?>"></script>
+    <script src="<?= asset_url('js/qrcode.js') ?>"></script>
+    <script src="<?= asset_url('js/share.js') ?>"></script>
+    <script src="<?= asset_url('js/live.js') ?>"></script>
     <script src="<?= asset_url('js/draft.js') ?>"></script>
     <script src="<?= asset_url('js/generate-map.js') ?>"></script>
 </body>

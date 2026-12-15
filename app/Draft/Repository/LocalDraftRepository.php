@@ -29,14 +29,38 @@ class LocalDraftRepository implements DraftRepository
             throw DraftRepositoryException::notFound($id);
         }
 
-        $rawDraft = json_decode(file_get_contents($path), true);
+        // pages load drafts all the time, so make sure not to read one that's only been saved halfway
+        $file = fopen($path, 'r');
+        flock($file, LOCK_SH);
+        $rawDraft = json_decode(stream_get_contents($file), true);
+        fclose($file);
 
         return Draft::fromJson($rawDraft);
     }
 
     public function save(Draft $draft): void
     {
-        file_put_contents($this->pathToDraft($draft->id), $draft->toFileContent());
+        file_put_contents($this->pathToDraft($draft->id), $draft->toFileContent(), LOCK_EX);
+    }
+
+    public function exists(string $id): bool
+    {
+        return file_exists($this->pathToDraft($id));
+    }
+
+    /** Unix timestamp */
+    public function lastChange(string $id): int
+    {
+        return (int) filemtime($this->pathToDraft($id));
+    }
+
+    /** @return array<string> */
+    public function allIds(): array
+    {
+        return array_map(
+            fn (string $path) => substr(basename($path, '.json'), strlen('draft_')),
+            glob($this->storagePath . '/draft_*.json') ?: [],
+        );
     }
 
     public function delete(string $id): void

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App;
 
+use App\Draft\Commands\CleanUpDrafts;
 use App\Draft\Repository\DraftRepository;
 use App\Draft\Repository\LocalDraftRepository;
 use App\Draft\Repository\S3DraftRepository;
@@ -49,7 +50,35 @@ final class Application
         http_response_code($response->code);
         header('Content-type: ' . $response->getContentType());
         echo $response->getBody();
+
+        // don't let visitors wait for this
+        if (function_exists('fastcgi_finish_request')) {
+            fastcgi_finish_request();
+        }
+        $this->cleanUpOnceADay();
         exit;
+    }
+
+    private function cleanUpOnceADay(): void
+    {
+        $daysToKeep = (int) env('KEEP_DRAFTS_DAYS', 180);
+        $lastCleanup = env('STORAGE_PATH') . '/last_cleanup';
+
+        if (
+            ! $this->repository instanceof LocalDraftRepository ||
+            $daysToKeep < 1 ||
+            (file_exists($lastCleanup) && filemtime($lastCleanup) > time() - 24 * 60 * 60)
+        ) {
+            return;
+        }
+
+        try {
+            if (@touch($lastCleanup)) {
+                $this->handle(new CleanUpDrafts($this->repository, $daysToKeep));
+            }
+        } catch (\Throwable $e) {
+            error_log('Could not clean up drafts: ' . $e->getMessage());
+        }
     }
 
     private function handleIncomingRequest(): HttpResponse

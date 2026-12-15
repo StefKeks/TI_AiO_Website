@@ -51,6 +51,8 @@ class Settings
         public ?bool $allianceForceDoublePicks = null,
         /** @var array<string> $galacticEvents ids */
         public array $galacticEvents = [],
+        /** Show how long the current player has been thinking */
+        public bool $showTimer = false,
     ) {
     }
 
@@ -103,6 +105,7 @@ class Settings
                 'force_double_picks' => $this->allianceForceDoublePicks,
             ] : null,
             'galactic_events' => $this->galacticEvents,
+            'show_timer' => $this->showTimer,
         ];
     }
 
@@ -250,6 +253,7 @@ class Settings
             $allianceMode ? AllianceTeamPosition::from($data['alliance']['alliance_teams_position']) : null,
             $allianceMode ? (bool) $data['alliance']['force_double_picks'] : null,
             $data['galactic_events'] ?? [],
+            $data['show_timer'] ?? false,
         );
     }
 
@@ -351,6 +355,7 @@ class Settings
             $this->allianceTeamPosition,
             $this->allianceForceDoublePicks,
             $this->galacticEvents,
+            $this->showTimer,
         );
 
     }

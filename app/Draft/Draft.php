@@ -28,6 +28,8 @@ class Draft
         public readonly ?string $eventId = null,
         /** @var array<string> $bannedFactions */
         public readonly array $bannedFactions = [],
+        /** Unix timestamp, null until the first pick: players might open the draft days in advance */
+        public ?int $turnStartedAt = null,
     ) {
     }
 
@@ -55,6 +57,7 @@ class Draft
             $data['draft']['current'] != null ? PlayerId::fromString($data['draft']['current']) : null,
             $data['event'] ?? null,
             $data['banned_factions'] ?? [],
+            $data['turn_started_at'] ?? null,
         );
     }
 
@@ -117,6 +120,12 @@ class Draft
             $data['banned_factions'] = $this->bannedFactions;
         }
 
+        if ($this->turnStartedAt != null) {
+            $data['turn_started_at'] = $this->turnStartedAt;
+            // the clock of a visitor might be off, so this tells them how long it has been
+            $data['turn_seconds'] = max(0, time() - $this->turnStartedAt);
+        }
+
         if ($includeSecrets) {
             $data['secrets'] = $this->secrets->toArray();
         }
@@ -136,6 +145,8 @@ class Draft
             $this->isDone = false;
             $this->currentPlayerId = PlayerId::fromString($snakeDraft[$doneSteps % count($snakeDraft)]);
         }
+
+        $this->turnStartedAt = $this->isDone || empty($this->log) ? null : time();
     }
 
     public function canRegenerate(): bool

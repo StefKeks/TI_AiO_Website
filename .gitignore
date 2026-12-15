@@ -2,6 +2,8 @@
 vendor
 draft_*.json
 event_*.json
+history.jsonl
+last_cleanup
 .beam
 clean.php
 .idea

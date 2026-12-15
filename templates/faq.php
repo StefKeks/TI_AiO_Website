@@ -7,6 +7,13 @@
             You should pick either a faction, a slice or a position relative to speaker.
         </p>
 
+        <?php if (($daysToKeep = (int) env('KEEP_DRAFTS_DAYS', 180)) > 0) : ?>
+            <h4>How long are drafts saved?</h4>
+            <p>
+                Drafts are deleted once nobody has changed them for <?= $daysToKeep ?> days, including any passwords. Only anonymous statistics are kept.
+            </p>
+        <?php endif; ?>
+
         <h4>What is a milty draft?</h4>
 
         <p>

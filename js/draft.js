@@ -45,12 +45,6 @@ $(document).ready(function () {
         $('#reference-popup').show();
     });
 
-    document.addEventListener("visibilitychange", function (e) {
-        if (document.visibilityState === "visible") {
-            refreshData();
-        }
-    });
-
 
     $('.close-reference, #reference-popup img').on('click', function (e) {
         $('#reference-popup').hide();
@@ -289,8 +283,8 @@ function who_am_i() {
     var admin_id = localStorage.getItem('admin_' + draft.id);
 
     window.IS_ADMIN = !!admin_id;
-
-    if (IS_ADMIN) $('#admin-msg').show();
+    // the admin might have released my name
+    window.me = undefined;
 
     $('.unclaim').hide();
 
@@ -347,31 +341,6 @@ function is_locked(id) {
 
 function find_player(id) {
     return draft.draft.players[id];
-}
-
-function refreshData() {
-    loading(true);
-
-    $.ajax({
-        type: "GET",
-        url: window.routes.data,
-        dataType: 'json',
-        success: function (resp) {
-            if (resp.error) {
-                $('#error-message').html(resp.error);
-                $('#error-popup').show();
-                loading(false);
-            } else {
-                window.draft = resp;
-                refresh();
-
-                // if we're looking at the map, regen it
-                if (window.location.hash == '#map') {
-                    generate_map();
-                }
-            }
-        }
-    })
 }
 
 function restoreSession(e) {
@@ -446,6 +415,7 @@ function draft_status() {
     if (draft.done) {
         $('#turn').removeClass('show');
         $('#done').addClass('show');
+        update_turn(false);
         return;
     } else {
         $('#turn').addClass('show');
@@ -453,12 +423,16 @@ function draft_status() {
 
     $('#player-' + current_player.id).addClass('active');
 
+    const is_my_turn = typeof (me) != 'undefined' && current_player.id == me.id;
+    update_turn(is_my_turn);
+    $('#admin-msg').toggle(IS_ADMIN && !is_my_turn);
+
     if (IS_ADMIN) {
         $('button.draft').show();
 
-        $('#current-name').html(current_player.name + "'s");
+        $('#current-name').html(is_my_turn ? 'your' : current_player.name + "'s");
     } else {
-        if (typeof (me) != 'undefined' && current_player.id == me.id) {
+        if (is_my_turn) {
             // IT'S MY TURN!
             $('button.draft').show();
             $('#current-name').html('your');

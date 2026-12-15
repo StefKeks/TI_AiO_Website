@@ -170,6 +170,7 @@ class HandleGenerateDraftRequest extends RequestHandler
             $allianceMode ? AllianceTeamPosition::from($this->request->get('alliance_teams_position')) : null,
             $allianceMode ? $this->request->get('force_double_picks') == 'on' : null,
             $this->galacticEventsMarkedAs('forced'),
+            $this->request->get('show_timer') == 'on',
         );
     }
 

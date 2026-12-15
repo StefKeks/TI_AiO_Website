@@ -35,6 +35,8 @@
                 <p id="event-status" role="status"></p>
                 <p>
                     <button type="button" id="copy-link">Copy link to share</button>
+                    <button type="button" class="show-qr">Show QR code</button>
+                    <a class="btn small" href="<?= url('e/' . $event->id . '/overview') ?>">Overview of all tables</a>
                     <button type="button" id="close-voting">Close voting now</button>
                 </p>
             </div>
@@ -138,6 +140,9 @@
     </script>
     <script src="<?= asset_url('js/vendor.js') ?>"></script>
     <script src="<?= asset_url('js/claim.js') ?>"></script>
+    <script src="<?= asset_url('js/qrcode.js') ?>"></script>
+    <script src="<?= asset_url('js/share.js') ?>"></script>
     <script src="<?= asset_url('js/event.js') ?>"></script>
+    <script>remember_page('event', event_data.id, <?= json_encode((string) $event->settings->name, JSON_HEX_TAG) ?>);</script>
 </body>
 </html>

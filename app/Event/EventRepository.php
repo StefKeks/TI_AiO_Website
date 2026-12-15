@@ -73,6 +73,17 @@ class EventRepository
         }
     }
 
+    /** @return array<string> ids of events that haven't changed since the given unix timestamp */
+    public function unchangedSince(int $timestamp): array
+    {
+        $paths = array_filter(
+            glob(env('STORAGE_PATH') . '/event_*.json') ?: [],
+            fn (string $path) => filemtime($path) < $timestamp,
+        );
+
+        return array_values(array_map(fn (string $path) => substr(basename($path, '.json'), strlen('event_')), $paths));
+    }
+
     public function delete(string $id): void
     {
         unlink($this->path($id));

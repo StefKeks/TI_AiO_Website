@@ -40,7 +40,7 @@
                     <a class="active" href="#generator">Generator</a>
                 </div>
                 <div class="right">
-                    <a href="#tutorials">Tutorials</a> <a href="#faq">FAQ</a>
+                    <a class="external" href="<?= url('stats') ?>">History</a> <a href="#tutorials">Tutorials</a> <a href="#faq">FAQ</a>
                 </div>
             </div>
         </nav>
@@ -54,6 +54,10 @@
                                 <h3>Players</h3>
                                 <button id="enable_alliance_mode" type="button">
                                     Switch to Alliance Mode
+                                </button>
+
+                                <button id="use-last-setup" type="button" title="Fill in the names and settings you used last time on this device">
+                                    Use my last setup
                                 </button>
 
                                 <button class="alliance_only" id="disable_alliance_mode" type="button">
@@ -334,6 +338,13 @@
                                 </span>
                             </div>
 
+                            <div class="input">
+                                <label for="show_timer" class="check">
+                                    <input type="checkbox" name="show_timer" id="show_timer" /> Show a pick timer
+                                </label>
+                                <span class="help">Shows how long the current player has been thinking. Nothing happens if they take too long.</span>
+                            </div>
+
                             <h4>Expansions to use:</h4>
                             <span class="help">
                                 You can seperately choose which expansions to use for tiles and factions later.
@@ -600,6 +611,7 @@
 
 <script src="<?= asset_url('js/vendor.js') ?>"></script>
 <script src="<?= asset_url('js/main.js') ?>"></script>
+<script src="<?= asset_url('js/setup.js') ?>"></script>
 </body>
 
 </html>

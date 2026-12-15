@@ -26,7 +26,7 @@ $(document).ready(function () {
         toggleExpansion($(e.currentTarget))
     });
 
-    $('#tabs nav a').on('click', function (e) {
+    $('#tabs nav a:not(.external)').on('click', function (e) {
         e.preventDefault();
         $('#tabs nav a, .tab').removeClass('active');
         $(this).addClass('active');
@@ -95,9 +95,11 @@ $(document).ready(function () {
                 $('#error').show().html(data.error);
                 loading(false);
             } else if (data.event) {
+                save_setup();
                 localStorage.setItem('event_admin_' + data.event, data.admin);
                 window.location.href = "e/" + data.event;
             } else if (request.status == 200) {
+                save_setup();
                 localStorage.setItem('admin_' + data.id, data.admin);
                 window.location.href = "d/" + data.id + '?fresh=1';
             }
