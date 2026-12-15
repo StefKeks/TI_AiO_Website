@@ -43,6 +43,9 @@
                         <a href="#session">Session</a>
                     </div>
                     <div class="right">
+                        <?php if ($draft->eventId != null) : ?>
+                            <a class="external" href="<?= url('e/' . $draft->eventId) ?>">All tables</a>
+                        <?php endif; ?>
                         <a href="#faq">FAQ</a>
                     </div>
                 </div>
@@ -60,6 +63,10 @@
                         <p class="regen-help">
                             Something not quite right? Untill the first draft-pick is done you can <a class="tabnav" href="#regen">regenerate the draft options</a>.
                         </p>
+                    <?php endif; ?>
+
+                    <?php if (! empty($draft->bannedFactions)) : ?>
+                        <p>Banned factions: <strong><?= htmlspecialchars(implode(', ', $draft->bannedFactions)) ?></strong></p>
                     <?php endif; ?>
 
                     <div class="players">
@@ -80,6 +87,8 @@
                             </div>
                         <?php endforeach; ?>
                     </div>
+
+                    <?php $settings = $draft->settings; include 'templates/galactic-events.php'; ?>
 
                     <div class="factions draft-options">
                         <h3>Factions</h3>
@@ -186,6 +195,9 @@
             <div class="tab" id="regen">
                 <div class="content-wrap">
                     <?php if ($draft->canRegenerate()) : ?>
+                        <?php if ($draft->eventId != null) : ?>
+                            <p>New slices and factions apply to all tables of this event, so this is only possible until one of them starts drafting. A new player order only applies to this table.</p>
+                        <?php endif; ?>
                         <p id="regen-options">
                             <label for="shuffle_slices"><input type="checkbox" checked id="shuffle_slices" name="shuffle_slices" /> New Slices</label>
                             <label for="shuffle_factions"><input type="checkbox" checked id="shuffle_factions" name="shuffle_factions" /> New Factions</label>

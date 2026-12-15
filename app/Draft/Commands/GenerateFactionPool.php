@@ -17,6 +17,8 @@ class GenerateFactionPool implements Command
 
     public function __construct(
         private readonly Settings $settings,
+        /** @var array<string> $bannedFactions */
+        private readonly array $bannedFactions = [],
     ) {
         $this->factionData = Faction::all();
     }
@@ -30,6 +32,8 @@ class GenerateFactionPool implements Command
         $factionsFromSets = $this->gatherFactionsFromSelectedSets();
 
         $gatheredFactions = [];
+        // factions that weren't drawn, these can replace banned ones
+        $reserve = [];
 
         if (! empty($this->settings->customFactions)) {
             foreach ($this->settings->customFactions as $f) {
@@ -42,6 +46,7 @@ class GenerateFactionPool implements Command
             if ($factionsStillToGather > 0) {
                 shuffle($factionsFromSets);
                 $gatheredFactions = array_merge($gatheredFactions, array_slice($factionsFromSets, 0, $factionsStillToGather));
+                $reserve = array_slice($factionsFromSets, $factionsStillToGather);
             }
         } else {
             $gatheredFactions = $factionsFromSets;
@@ -49,7 +54,50 @@ class GenerateFactionPool implements Command
 
         shuffle($gatheredFactions);
 
-        return array_slice($gatheredFactions, 0, $this->settings->numberOfFactions);
+        $pool = array_slice($gatheredFactions, 0, $this->settings->numberOfFactions);
+        $reserve = array_merge(array_slice($gatheredFactions, $this->settings->numberOfFactions), $reserve);
+
+        return $this->replaceBannedFactions($pool, $reserve);
+    }
+
+    /**
+     * Only the banned factions are replaced, so two drafts with the same seed
+     * but different bans are still as similar as possible.
+     *
+     * @param array<Faction> $pool
+     * @param array<Faction> $reserve
+     * @return array<Faction>
+     */
+    private function replaceBannedFactions(array $pool, array $reserve): array
+    {
+        $isAllowed = fn (Faction $f) => ! in_array($f->name, $this->bannedFactions, true);
+        $reserve = array_filter($reserve, $isAllowed);
+
+        $factions = array_map(
+            function (Faction $f) use ($isAllowed, &$reserve) {
+                return $isAllowed($f) ? $f : array_shift($reserve);
+            },
+            $pool,
+        );
+
+        return array_values(array_filter($factions));
+    }
+
+    /**
+     * All factions that could end up in the draft
+     *
+     * @return array<Faction>
+     */
+    public function candidates(): array
+    {
+        $factions = $this->gatherFactionsFromSelectedSets();
+
+        // no random factions are added if there are enough custom ones
+        if (count($this->settings->customFactions) >= $this->settings->numberOfFactions) {
+            $factions = array_intersect_key($factions, array_flip($this->settings->customFactions));
+        }
+
+        return array_values($factions);
     }
 
     private function gatherFactionsFromSelectedSets(): array

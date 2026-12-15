@@ -7,6 +7,7 @@ namespace App\Http\RequestHandlers;
 use App\Draft\Commands\ClaimPlayer;
 use App\Draft\Commands\UnclaimPlayer;
 use App\Draft\Exceptions\DraftRepositoryException;
+use App\Draft\Exceptions\InvalidClaimException;
 use App\Draft\PlayerId;
 use App\Http\ErrorResponse;
 use App\Http\HttpResponse;
@@ -28,9 +29,15 @@ class HandleClaimOrUnclaimPlayerRequest extends DraftRequestHandler
             $player = $draft->playerById($playerId);
 
             if ($unclaim) {
+                if ($draft->secrets->hasPassword($playerId)
+                    && ! $draft->secrets->checkPlayerSecret($playerId, $this->request->get('secret'))
+                    && ! $draft->secrets->checkAdminSecret($this->request->get('admin'))
+                ) {
+                    return $this->error('You are not allowed to do this.', 403);
+                }
                 dispatch(new UnclaimPlayer($draft, $playerId));
             } else {
-                $secret = dispatch(new ClaimPlayer($draft, $playerId));
+                $secret = dispatch(new ClaimPlayer($draft, $playerId, $this->request->get('password')));
             }
 
             return $this->json([
@@ -40,6 +47,8 @@ class HandleClaimOrUnclaimPlayerRequest extends DraftRequestHandler
                 'secret' => $unclaim ? null : $secret,
             ]);
 
+        } catch (InvalidClaimException $e) {
+            return $this->error($e->getMessage(), $e->getCode() ?: 400);
         } catch (DraftRepositoryException $e) {
             return new ErrorResponse('Draft not found', 404);
         }

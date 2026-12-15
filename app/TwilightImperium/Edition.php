@@ -41,6 +41,16 @@ enum Edition: string
         return ! in_array($this, self::editionsWithoutTiles());
     }
 
+    /**
+     * Archived editions can't be chosen for new drafts, but existing drafts that use them keep working.
+     * Set DISCORDANT_STARS=true in .env to bring them back.
+     */
+    public function isArchived(): bool
+    {
+        return in_array($this, [self::DISCORDANT_STARS, self::DISCORDANT_STARS_PLUS])
+            && ! filter_var(env('DISCORDANT_STARS', false), FILTER_VALIDATE_BOOLEAN);
+    }
+
     // @todo move to tileset class?
     public function blueTileCount(): int
     {

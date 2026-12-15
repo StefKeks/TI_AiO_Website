@@ -49,6 +49,8 @@ class Settings
         public ?AllianceTeamMode $allianceTeamMode = null,
         public ?AllianceTeamPosition $allianceTeamPosition = null,
         public ?bool $allianceForceDoublePicks = null,
+        /** @var array<string> $galacticEvents ids */
+        public array $galacticEvents = [],
     ) {
     }
 
@@ -100,6 +102,7 @@ class Settings
                 'alliance_teams_position' => $this->allianceTeamPosition->value,
                 'force_double_picks' => $this->allianceForceDoublePicks,
             ] : null,
+            'galactic_events' => $this->galacticEvents,
         ];
     }
 
@@ -121,7 +124,10 @@ class Settings
         return true;
     }
 
-    protected function validatePlayers(): bool
+    /**
+     * @throws InvalidDraftSettingsException
+     */
+    public function validatePlayerNames(): void
     {
         if (count(array_filter($this->playerNames)) != count($this->playerNames)) {
             throw InvalidDraftSettingsException::notAllPlayerNamesAreFilled();
@@ -130,6 +136,11 @@ class Settings
         if (count(array_unique($this->playerNames)) != count($this->playerNames)) {
             throw InvalidDraftSettingsException::playerNamesNotUnique();
         }
+    }
+
+    protected function validatePlayers(): bool
+    {
+        $this->validatePlayerNames();
 
         if (count($this->playerNames) < 3) {
             throw InvalidDraftSettingsException::notEnoughPlayers();
@@ -238,6 +249,7 @@ class Settings
             $allianceMode ? AllianceTeamMode::from($data['alliance']['alliance_teams']) : null,
             $allianceMode ? AllianceTeamPosition::from($data['alliance']['alliance_teams_position']) : null,
             $allianceMode ? (bool) $data['alliance']['force_double_picks'] : null,
+            $data['galactic_events'] ?? [],
         );
     }
 
@@ -301,6 +313,18 @@ class Settings
         return array_map(fn (Edition $e) => $e->fullName(), $this->tileSets);
     }
 
+    /**
+     * @param array<string> $playerNames
+     */
+    public function forTable(array $playerNames, Name $name): Settings
+    {
+        $settings = clone $this;
+        $settings->playerNames = $playerNames;
+        $settings->name = $name;
+
+        return $settings;
+    }
+
     public function withNewSeed(Seed $seed): Settings
     {
         return new self(
@@ -326,6 +350,7 @@ class Settings
             $this->allianceTeamMode,
             $this->allianceTeamPosition,
             $this->allianceForceDoublePicks,
+            $this->galacticEvents,
         );
 
     }

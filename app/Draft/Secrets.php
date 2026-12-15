@@ -10,6 +10,7 @@ namespace App\Draft;
 class Secrets
 {
     private const ADMIN_SECRET_KEY = 'admin_pass';
+    private const PASSWORDS_KEY = 'player_passwords';
 
     public function __construct(
         public readonly string $adminSecret,
@@ -17,15 +18,27 @@ class Secrets
          * @var array<string, string> $playerSecrets
          */
       public array $playerSecrets = [],
+        /**
+         * Players with a password can only be claimed by someone who knows it
+         *
+         * @var array<string, string> $playerPasswords
+         */
+        public readonly array $playerPasswords = [],
     ) {
     }
 
     public function toArray(): array
     {
-        return [
+        $data = [
             self::ADMIN_SECRET_KEY => $this->adminSecret,
             ...$this->playerSecrets,
         ];
+
+        if (! empty($this->playerPasswords)) {
+            $data[self::PASSWORDS_KEY] = $this->playerPasswords;
+        }
+
+        return $data;
     }
 
     public static function generateSecret(): string
@@ -77,11 +90,27 @@ class Secrets
         return isset($this->playerSecrets[$id->value]) && $secret == $this->playerSecrets[$id->value];
     }
 
+    public function hasPassword(PlayerId $id): bool
+    {
+        return isset($this->playerPasswords[$id->value]);
+    }
+
+    /** Always true for players without a password */
+    public function checkPassword(PlayerId $id, ?string $password): bool
+    {
+        return ! $this->hasPassword($id) || trim((string) $password) === $this->playerPasswords[$id->value];
+    }
+
     public static function fromJson($data): self
     {
         return new self(
             $data[self::ADMIN_SECRET_KEY],
-            array_filter($data, fn (string $key) => $key != self::ADMIN_SECRET_KEY, ARRAY_FILTER_USE_KEY),
+            array_filter(
+                $data,
+                fn (string $key) => ! in_array($key, [self::ADMIN_SECRET_KEY, self::PASSWORDS_KEY]),
+                ARRAY_FILTER_USE_KEY,
+            ),
+            $data[self::PASSWORDS_KEY] ?? [],
         );
     }
 }

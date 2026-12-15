@@ -1,6 +1,7 @@
 .env
 vendor
 draft_*.json
+event_*.json
 .beam
 clean.php
 .idea

@@ -26,6 +26,10 @@
 
     header @svg Content-Security-Policy "script-src 'none'"
 
+    # saved drafts and events contain passkeys and votes
+    @private path /data/* /tmp/*
+    respond @private 403
+
     encode zstd br gzip
     php_server
 }

@@ -6,9 +6,9 @@ namespace App\Draft\Commands;
 
 use App\Draft\Draft;
 use App\Draft\DraftId;
+use App\Draft\Passwords;
 use App\Draft\Player;
 use App\Draft\PlayerId;
-use App\Draft\Secrets;
 use App\Draft\Settings;
 use App\Shared\Command;
 use App\TwilightImperium\AllianceTeamMode;
@@ -17,6 +17,7 @@ class GenerateDraft implements Command
 {
     public function __construct(
         private readonly Settings $settings,
+        private readonly Passwords $passwords = new Passwords(),
     )
     {
     }
@@ -34,17 +35,12 @@ class GenerateDraft implements Command
             false,
             $players,
             $this->settings,
-            $this->generateSecrets(),
+            $this->passwords->createSecrets(array_map(fn (Player $p) => $p->name, $players)),
             $slices,
             $factions,
             [],
             PlayerId::fromString(array_key_first($players)),
         );
-    }
-
-    protected function generateSecrets(): Secrets
-    {
-        return new Secrets(Secrets::generateSecret());
     }
 
     /**

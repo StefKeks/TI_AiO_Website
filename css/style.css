@@ -1591,4 +1591,58 @@ strong {
   }
 }
 
+
+.player input[name="player_password[]"] {
+    margin-top: 5px;
+    font-size: 0.85em;
+    padding: 6px 10px;
+}
+.galactic-events {
+    margin-top: 30px;
+}
+.galactic-events details {
+    margin-bottom: 0.5em;
+}
+.galactic-events summary {
+    cursor: pointer;
+    font-family: 'Source Sans Pro', sans-serif;
+    color: #16232c;
+    margin-bottom: 0.5em;
+}
+@media (prefers-color-scheme: dark) {
+    .galactic-events summary {
+        color: #FEFCF8;
+    }
+}
+.galactic-event {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+.galactic-event select {
+    padding: 5px;
+    flex-shrink: 0;
+}
+.event-vote {
+    padding: 15px;
+    margin: 1em 0;
+    border: 2px solid rgba(128, 128, 128, 0.4);
+}
+.event-vote legend {
+    padding: 0 5px;
+    font-family: 'Source Sans Pro', sans-serif;
+    font-weight: 600;
+    font-size: 1.2em;
+    color: #16232c;
+}
+.event-vote label {
+    width: auto;
+    margin-right: 30px;
+}
+@media (prefers-color-scheme: dark) {
+    .event-vote legend {
+        color: #FEFCF8;
+    }
+}
 /*# sourceMappingURL=style.css.map */

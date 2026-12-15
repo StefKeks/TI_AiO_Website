@@ -61,7 +61,8 @@
                                 </button>
                             </div>
                             <p class="help">
-                                Choose the number of players and fill in their names. Draft order will be randomised unless otherwise specified (in the advanced settings below).
+                                A player with a password can only be claimed by someone who knows it. Passwords are saved as plain text, so don't reuse a real one.<br /><br />
+                                Choose the number of players (in total, if you have multiple tables) and fill in their names. Draft order will be randomised unless otherwise specified (in the advanced settings below).
                             </p>
 
 
@@ -79,41 +80,63 @@
                                 </p>
                             </div>
 
+                            <div class="input">
+                                <label for="num_tables">
+                                    Number of tables
+                                </label>
+                                <input type="number" name="num_tables" id="num_tables" value="1" min="1" max="20" required />
+                                <span class="help" id="table_help"></span>
+                            </div>
+
+                            <div class="input multiple_tables_only">
+                                <label for="seat_in_order" class="check">
+                                    <input type="checkbox" name="seat_in_order" id="seat_in_order" /> Fill tables in the order below (don't randomise)
+                                </label>
+                            </div>
+
                             <div class="players_inputs">
                                 <div class="alliance_team team_a">
                                     <p class="team_label">Team 1</p>
                                     <div class="input player">
                                         <input type="text" placeholder="Player Name" name="player[]" value="<?php e($prefillNames, "Amy") ?>" />
+                                        <input type="text" placeholder="Password (optional)" name="player_password[]" autocomplete="off" />
                                     </div>
                                     <div class="input player">
                                         <input type="text" placeholder="Player Name" name="player[]" value="<?php e($prefillNames, "Ben") ?>" />
+                                        <input type="text" placeholder="Password (optional)" name="player_password[]" autocomplete="off" />
                                     </div>
                                 </div>
                                 <div class="alliance_team team_b">
                                     <p class="team_label">Team 2</p>
                                     <div class="input player">
                                         <input type="text" placeholder="Player Name" name="player[]" value="<?php e($prefillNames, "Charlie") ?>" />
+                                        <input type="text" placeholder="Password (optional)" name="player_password[]" autocomplete="off" />
                                     </div>
                                     <div class="input player">
                                         <input type="text" placeholder="Player Name" name="player[]" value="<?php e($prefillNames, "Desmond") ?>" />
+                                        <input type="text" placeholder="Password (optional)" name="player_password[]" autocomplete="off" />
                                     </div>
                                 </div>
                                 <div class="alliance_team team_c">
                                     <p class="team_label">Team 3</p>
                                     <div class="input player">
                                         <input type="text" placeholder="Player Name" name="player[]" value="<?php e($prefillNames, "Esther") ?>" />
+                                        <input type="text" placeholder="Password (optional)" name="player_password[]" autocomplete="off" />
                                     </div>
                                     <div class="input player">
                                         <input type="text" placeholder="Player Name" name="player[]" value="<?php e($prefillNames, "Frank") ?>" />
+                                        <input type="text" placeholder="Password (optional)" name="player_password[]" autocomplete="off" />
                                     </div>
                                 </div>
                                 <div class="alliance_team team_d">
                                     <p class="team_label">Team 4</p>
                                     <div class="input player">
                                         <input type="text" placeholder="Player Name" name="player[]" />
+                                        <input type="text" placeholder="Password (optional)" name="player_password[]" autocomplete="off" />
                                     </div>
                                     <div class="input player">
                                         <input type="text" placeholder="Player Name" name="player[]" />
+                                        <input type="text" placeholder="Password (optional)" name="player_password[]" autocomplete="off" />
                                     </div>
                                 </div>
                             </div>
@@ -123,6 +146,102 @@
                     </div>
 
 
+                </div>
+
+                <div class="section">
+                    <div class="content-wrap">
+                        <div class="header">
+                            <div>
+                                <h3>Faction Bans</h3>
+                                <p class="help">
+                                    Let players vote anonymously to ban factions before the draft starts.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="content">
+                            <div class="input">
+                                <label for="num_bans">
+                                    Number of factions to ban
+                                </label>
+                                <input type="number" name="num_bans" id="num_bans" value="0" min="0" required />
+                                <span class="help">
+                                    Leave this at 0 to skip the vote. Banned factions are replaced, so the number of factions in the draft stays the same.
+                                    Everyone also picks 2 backup factions, these only matter if there is a tie.
+                                </span>
+                            </div>
+
+                            <div class="vote_scope_options">
+                                <h4>Who votes together?</h4>
+                                <label class="check">
+                                    <input type="radio" name="vote_scope" value="shared" checked />
+                                    All tables together
+                                </label>
+                                <label class="check">
+                                    <input type="radio" name="vote_scope" value="table" />
+                                    Each table separately
+                                </label>
+                                <p class="help">Voting separately means that tables can end up with different bans, but each table can start as soon as its own players have voted.</p>
+                            </div>
+
+                            <div class="tie_break_options" style="margin-top: 45px">
+                                <h4>What if there's a tie?</h4>
+                                <label class="check">
+                                    <input type="radio" name="tie_break" value="backup" checked />
+                                    Use the backup votes
+                                </label>
+                                <label class="check">
+                                    <input type="radio" name="tie_break" value="split" />
+                                    Divide the tied factions over the tables
+                                </label>
+                                <p class="help">Backup votes keep the bans the same everywhere. Dividing them means that with a tie between two factions, table 1 bans one and table 2 bans the other.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="content-wrap">
+                        <div class="header">
+                            <div>
+                                <h3>Galactic Events</h3>
+                                <p class="help">
+                                    <strong>Forced</strong> events are always in play.
+                                    <strong>Can be drawn</strong> means that the event might be picked at random.<br /><br />
+                                    If there is a ban vote, players also accept or decline each drawn event. It's only used if more players accept than decline. Nobody gets to vote on forced events.<br /><br />
+                                    Texts are from the <a target="_blank" href="https://twilight-imperium.fandom.com/wiki/Galactic_Events">Twilight Imperium Wiki</a> (CC-BY-SA).
+                                </p>
+                            </div>
+                        </div>
+                        <div class="content">
+                            <div class="input">
+                                <label for="num_random_events">
+                                    Number of events to draw
+                                </label>
+                                <input type="number" name="num_random_events" id="num_random_events" value="1" min="0" max="20" required />
+                                <span class="help">Drawn at random from the events you mark as "can be drawn". Nothing is drawn if you don't mark any.</span>
+                            </div>
+                            <p><a href="#" class="set-events" data-value="accepted">All can be drawn</a> / <a href="#" class="set-events" data-value="">Use none</a></p>
+                            <div class="galactic-events">
+                                <?php foreach (\App\TwilightImperium\GalacticEvent::all() as $galacticEvent) : ?>
+                                    <label class="check galactic-event">
+                                        <?= htmlspecialchars($galacticEvent->name) ?>
+                                        <select name="galactic_events[<?= $galacticEvent->id ?>]">
+                                            <option value="">Not used</option>
+                                            <option value="accepted">Can be drawn</option>
+                                            <option value="forced">Forced</option>
+                                        </select>
+                                    </label>
+                                    <details>
+                                        <summary>Complexity <?= $galacticEvent->complexity ?>, show effect</summary>
+                                        <p><?= implode('<br />', array_map('htmlspecialchars', $galacticEvent->effect)) ?></p>
+                                        <?php if ($galacticEvent->draftNote != null) : ?>
+                                            <p><strong>Note:</strong> <?= htmlspecialchars($galacticEvent->draftNote) ?></p>
+                                        <?php endif; ?>
+                                    </details>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="section">
@@ -189,10 +308,10 @@
                                     Number of Slices
                                 </label>
 
-                                <input type="number" id="num_slices" name="num_slices" value="7" max="15" />
+                                <input type="number" id="num_slices" name="num_slices" value="7" max="<?= \App\TwilightImperium\Edition::DISCORDANT_STARS->isArchived() ? 11 : 15 ?>" />
                                 <span class="help">
                                         Note: The slices are random and not necessarily balanced (more on that below), so increasing this number makes it more relaxed for players to choose.<br />
-                                        Number of players + 1 is generally recommended. Maximum number of slices possible is 15 with PoK, TE, DS, DS+ selected.
+                                        Number of players + 1 is generally recommended. Maximum number of slices possible is 11 with PoK and TE selected.
                                     </span>
                             </div>
 
@@ -209,6 +328,16 @@
                             </div>
 
 
+                            <div class="input">
+                                <label for="admin_password">
+                                    Admin Password
+                                </label>
+                                <input type="text" placeholder="Leave empty for a random passkey" name="admin_password" id="admin_password" autocomplete="off" />
+                                <span class="help">
+                                    Use this to continue as the admin on another device. It's saved as plain text, so don't reuse a real one.
+                                </span>
+                            </div>
+
                             <h4>Expansions to use:</h4>
                             <span class="help">
                                 You can seperately choose which expansions to use for tiles and factions later.
@@ -218,8 +347,9 @@
                                     <input type="checkbox" data-toggle-expansion="PoK" id="expansion_pok" checked class="auto-enable" />Prophecy Of Kings
                                 </label>
                                 <label for="expansion_te" class="check">
-                                    <input type="checkbox" data-toggle-expansion="TE" id="expansion_te" class="auto-enable" />Thunder's Edge
+                                    <input type="checkbox" data-toggle-expansion="TE" id="expansion_te" checked class="auto-enable" />Thunder's Edge
                                 </label>
+                                <?php if (! \App\TwilightImperium\Edition::DISCORDANT_STARS->isArchived()) : ?>
                                 <label for="expansion_ds" class="check">
                                     <input type="checkbox" data-toggle-expansion="DS" id="expansion_ds" class="auto-enable" />Discordant Stars
                                 </label>
@@ -229,6 +359,7 @@
                                 <span class="help">
                                     <a target="_blank" href="https://www.reddit.com/r/twilightimperium/comments/pvbbie/discordant_stars_24_homebrew_factions/">Discordant Stars</a> and Discordant Stars Plus are fan made expansion introduced by members of the Discord community.
                                 </span>
+                                <?php endif; ?>
                             </div>
 
                             <h4>Factions:</h4>
@@ -251,12 +382,14 @@
                                 <label for="factions_te" class="check" data-expansion="TE">
                                     <input type="checkbox" class="draft-faction auto-enable" name="factionSets[TE]" id="factions_te" /> Thunder's Edge
                                 </label>
+                                <?php if (! \App\TwilightImperium\Edition::DISCORDANT_STARS->isArchived()) : ?>
                                 <label for="factions_ds" class="check" data-expansion="DS">
                                     <input type="checkbox" class="draft-faction auto-enable" name="factionSets[DS]" id="factions_ds" /> Discordant Stars
                                 </label>
                                 <label for="factions_dsplus" class="check" data-expansion="DSPlus">
                                     <input type="checkbox" class="draft-faction auto-enable" name="factionSets[DSPlus]" id="factions_dsplus" /> Discordant Stars Plus
                                 </label>
+                                <?php endif; ?>
                             </div>
 
                             <h4>Tiles:</h4>
@@ -273,9 +406,11 @@
                                 <label for="tiles_te" class="check" data-expansion="TE">
                                     <input type="checkbox" class="draft-tiles auto-enable" name="tileSets[TE]" id="tiles_te" /> Thunder's Edge
                                 </label>
+                                <?php if (! \App\TwilightImperium\Edition::DISCORDANT_STARS->isArchived()) : ?>
                                 <label for="tiles_dsplus" class="check" data-expansion="DSPlus">
                                     <input type="checkbox" class="draft-tiles auto-enable" name="tileSets[DSPlus]" id="tiles_dsplus" /> Discordant Stars Plus
                                 </label>
+                                <?php endif; ?>
                             </div>
 
                             <div class="input">
@@ -315,7 +450,7 @@
                                     Minimum amount of legendary planets
                                 </label>
                                 <input type="text" value="0" placeholder="Minimum amount of legendary planets" max="7" name="min_legendaries" id="min_legendaries" />
-                                <span class="help">PoK and TE include <a target="_blank" href="https://twilight-imperium.fandom.com/wiki/Planets_and_Systems#Legendary_Planets">2 and 5 draftable legendary planets, respectively</a>. <br /> Discordant Stars has <a href="https://twilight-imperium.fandom.com/wiki/Uncharted_Space_Expansion_(UNOFFICIAL)#Legendary_Planets" target="_blank">5 more</a></span>
+                                <span class="help">PoK and TE include <a target="_blank" href="https://twilight-imperium.fandom.com/wiki/Planets_and_Systems#Legendary_Planets">2 and 5 draftable legendary planets, respectively</a>.<?php if (! \App\TwilightImperium\Edition::DISCORDANT_STARS->isArchived()) : ?> <br /> Discordant Stars has <a href="https://twilight-imperium.fandom.com/wiki/Uncharted_Space_Expansion_(UNOFFICIAL)#Legendary_Planets" target="_blank">5 more</a><?php endif; ?></span>
                             </div>
                         </div>
                     </div>

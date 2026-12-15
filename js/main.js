@@ -88,6 +88,9 @@ $(document).ready(function () {
             if (data.error) {
                 $('#error').show().html(data.error);
                 loading(false);
+            } else if (data.event) {
+                localStorage.setItem('event_admin_' + data.event, data.admin);
+                window.location.href = "e/" + data.event;
             } else if (request.status == 200) {
                 localStorage.setItem('admin_' + data.id, data.admin);
                 window.location.href = "d/" + data.id + '?fresh=1';
@@ -111,9 +114,61 @@ $(document).ready(function () {
 
     $("input[name='alliance_teams']").on('change', update_alliance_teams);
 
+    $('.set-events').on('click', function (e) {
+        e.preventDefault();
+        $('.galactic-event select').val($(this).data('value'));
+    });
+
+    $('#num_tables').on('change', update_player_count);
+    $('#num_bans, input[name="vote_scope"]').on('change', update_vote_options);
+
     update_alliance_mode();
     init_player_count();
 });
+
+const MAX_PLAYERS_PER_TABLE = 8;
+
+function number_of_tables() {
+    return Math.max(1, Math.min(20, parseInt($('#num_tables').val()) || 1));
+}
+
+function update_table_options(numPlayers) {
+    const tables = number_of_tables();
+    let help = '';
+
+    if (tables > 1) {
+        help = numPlayers % tables == 0
+            ? (numPlayers / tables) + ' players per table. All tables get the same slices and factions, but draft separately.'
+            : numPlayers + " players can't be divided evenly over " + tables + ' tables.';
+    }
+
+    $('#num_tables').val(tables);
+    $('#table_help').text(help);
+    $('.multiple_tables_only').toggle(tables > 1);
+    update_vote_options();
+}
+
+/** These choices only make a difference if there is more than one table */
+function update_vote_options() {
+    const canChoose = number_of_tables() > 1 && parseInt($('#num_bans').val()) > 0;
+
+    $('.vote_scope_options').toggle(canChoose);
+    $('.tie_break_options').toggle(canChoose && $('input[name="vote_scope"]:checked').val() == 'shared');
+}
+
+/** There are 8 inputs on the page, add more (in pairs, because of the alliance teams) for extra tables */
+function add_player_inputs(numPlayers) {
+    while ($('.players_inputs .player').length < numPlayers) {
+        const teamNumber = $('.players_inputs .alliance_team').length + 1;
+        const $team = $('<div class="alliance_team">').addClass('team_' + 'abcd'[(teamNumber - 1) % 4]);
+
+        $('<p class="team_label">').text('Team ' + teamNumber).appendTo($team);
+        for (let i = 0; i < 2; i++) {
+            $team.append('<div class="input player"><input type="text" placeholder="Player Name" name="player[]" /><input type="text" placeholder="Password (optional)" name="player_password[]" autocomplete="off" /></div>');
+        }
+        $('.players_inputs').append($team);
+    }
+}
 
 function toggleExpansion($checkbox) {
     const expansion = $checkbox.data('toggle-expansion');
@@ -244,18 +299,17 @@ function loading(loading = true) {
 
 function init_player_count() {
     $('#num_players').on('change', update_player_count);
-    $('#num_players').on('keyup', update_player_count);
     update_player_count();
 }
 
 function update_player_count() {
+    const maxPlayers = MAX_PLAYERS_PER_TABLE * number_of_tables();
+    let numPlayers = parseInt($('#num_players').val()) || 3;
+
+    add_player_inputs(Math.min(maxPlayers, numPlayers));
     $('.player').show();
-
-
-    let numPlayers = parseInt($('#num_players').val());
     $('#even_player_number_error').hide();
 
-    console.log(alliance_mode);
     if(alliance_mode) {
         // validate
         if(numPlayers % 2 != 0) {
@@ -263,13 +317,13 @@ function update_player_count() {
             $('.alliance_team').hide();
         } else {
             $('.alliance_team').show();
-            console.log((Math.ceil(numPlayers / 2) - 1));
             $('.alliance_team:gt(' + (Math.ceil(numPlayers / 2) - 1) + ')').hide();
         }
     }
 
-    numPlayers = Math.max(3, Math.min(8, numPlayers));
-    $('#num_players').val(numPlayers);
-    $('#add-player').toggle(numPlayers < 8);
+    numPlayers = Math.max(3, Math.min(maxPlayers, numPlayers));
+    $('#num_players').attr('max', maxPlayers).val(numPlayers);
+    $('#add-player').toggle(numPlayers < maxPlayers);
+    update_table_options(numPlayers);
     $('.player:gt(' + (numPlayers - 1) + ')').hide().find('input').val('');
 }

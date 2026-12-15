@@ -1,6 +1,14 @@
 $(document).ready(function () {
 
-    $('#tabs nav a, .tabnav').on('click', function (e) {
+    // the api answers errors with a 4xx/5xx status, without this the page keeps loading forever
+    $(document).on('ajaxError', function (e, xhr) {
+        $('#error-message').text(xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : 'Unknown error');
+        $('#error-popup').show();
+        if (window.draft) who_am_i();
+        loading(false);
+    });
+
+    $('#tabs nav a:not(.external), .tabnav').on('click', function (e) {
         let ref = $(this).attr('href');
         $('#tabs nav a, .tab').removeClass('active');
         $('#tabs nav a[href="' + ref + '"]').addClass('active');
@@ -202,6 +210,12 @@ $(document).ready(function () {
 
 
         $('.claim').on('click', function (e) {
+            let password = null;
+            if (is_locked($(this).data('id'))) {
+                password = prompt('Password for ' + find_player($(this).data('id')).name + ':');
+                if (password === null) return;
+            }
+
             $(this).hide();
             loading();
             $.ajax({
@@ -210,7 +224,8 @@ $(document).ready(function () {
                 dataType: 'json',
                 data: {
                     'draft': draft.id,
-                    'player': $(this).data('id')
+                    'player': $(this).data('id'),
+                    'password': password
                 },
                 success: function (resp) {
                     if (resp.error) {
@@ -292,8 +307,8 @@ function who_am_i() {
         for (p_id in draft.draft.players) {
             let p = draft.draft.players[p_id];
 
-            if (p.claimed == false) {
-                $('.claim[data-id="' + p.id + '"]').show();
+            if (p.claimed == false || is_locked(p.id)) {
+                $('.claim[data-id="' + p.id + '"]').text(p.claimed ? 'Log in' : 'Claim').show();
             } else {
                 $('.claim[data-id="' + p.id + '"]').hide();
             }
@@ -324,6 +339,11 @@ function loading(loading = true) {
     } else {
         $('body').removeClass('loading');
     }
+}
+
+/** Players with a password can log in again from another device */
+function is_locked(id) {
+    return (draft.locked_players || []).includes(id);
 }
 
 function find_player(id) {

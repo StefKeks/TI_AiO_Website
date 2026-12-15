@@ -11,5 +11,11 @@ return [
     '/api/claim' => App\Http\RequestHandlers\HandleClaimOrUnclaimPlayerRequest::class,
     '/api/restore' => App\Http\RequestHandlers\HandleRestoreClaimRequest::class,
     '/api/undo' => App\Http\RequestHandlers\HandleUndoRequest::class,
+    '/e/{event}' => App\Http\RequestHandlers\HandleViewEventRequest::class,
+    '/api/event/claim' => App\Http\RequestHandlers\HandleClaimEventPlayerRequest::class,
+    '/api/event/vote' => App\Http\RequestHandlers\HandleVoteRequest::class,
+    '/api/event/close' => App\Http\RequestHandlers\HandleCloseVotingRequest::class,
+    '/api/event/restore' => App\Http\RequestHandlers\HandleRestoreEventSessionRequest::class,
+    '/api/event/{event}' => App\Http\RequestHandlers\HandleGetEventRequest::class,
     '/api/draft/{id}' => App\Http\RequestHandlers\HandleGetDraftRequest::class,
 ];

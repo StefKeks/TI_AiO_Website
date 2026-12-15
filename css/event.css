@@ -1,0 +1,176 @@
+/* Event page: multiple tables and the faction ban vote */
+#event .event-box {
+    padding: 20px;
+    margin-bottom: 40px;
+    border: 2px solid rgba(128, 128, 128, 0.4);
+}
+
+#event #event-status {
+    font-size: 1.3em;
+}
+
+#event h3 {
+    margin-top: 40px;
+}
+
+#event .event-box + h3,
+#event .event-table h3 {
+    margin-top: 0;
+}
+
+#event button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+#event button.small {
+    font-size: 1em;
+    padding: 0.5em 1em;
+    margin: 0;
+}
+
+#event #close-voting,
+#event #ballot,
+#event #my-passkeys {
+    display: none;
+}
+
+#event-tables {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+    gap: 15px;
+}
+
+.event-table {
+    padding: 15px;
+    border: 2px solid rgba(128, 128, 128, 0.4);
+}
+
+.event-table.mine {
+    border: 4px solid #38618f;
+    padding: 13px;
+}
+
+.event-table ul {
+    list-style: none;
+    margin-bottom: 1em;
+}
+
+.event-table li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 40px;
+}
+
+.event-table li span {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.event-table li .me {
+    font-weight: 600;
+}
+
+.event-table .state {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.event-table li button {
+    padding: 0.3em 0.7em;
+}
+
+.event-table .result {
+    margin-top: 1em;
+}
+
+.event-table details {
+    font-family: 'Source Sans Pro', sans-serif;
+}
+
+.event-table summary {
+    cursor: pointer;
+    margin-bottom: 0.5em;
+    color: #16232c;
+}
+
+.event-table table {
+    width: 100%;
+    border-collapse: collapse;
+    color: #16232c;
+}
+
+.event-table th,
+.event-table td {
+    text-align: left;
+    padding: 4px;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.4);
+}
+
+#ranking {
+    margin: 1em 0;
+    padding-left: 1.5em;
+    font-family: 'Source Sans Pro', sans-serif;
+    font-size: 1.1em;
+    line-height: 1.8em;
+    color: #16232c;
+}
+
+#ballot-factions {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+    gap: 10px;
+}
+
+#event .ballot-faction {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    text-align: left;
+    text-transform: none;
+    font-family: 'Source Sans Pro', sans-serif;
+    font-size: 1em;
+    color: #16232c;
+    background-color: rgba(128, 128, 128, 0.12);
+    border: 2px solid transparent;
+}
+
+#event .ballot-faction img {
+    width: 36px;
+}
+
+#event .ballot-faction.ban {
+    border-color: #c0392b;
+}
+
+#event .ballot-faction.backup {
+    border-color: #38618f;
+    border-style: dashed;
+}
+
+#event .ballot-faction .rank {
+    position: absolute;
+    top: 4px;
+    right: 8px;
+    font-weight: 600;
+    margin: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+    .event-table summary,
+    .event-table table,
+    #ranking,
+    #event .ballot-faction {
+        color: #FEFCF8;
+    }
+
+    .event-table.mine {
+        border-color: #6f9bcb;
+    }
+}

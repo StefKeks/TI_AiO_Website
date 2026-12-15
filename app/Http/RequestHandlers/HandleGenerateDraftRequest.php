@@ -7,14 +7,21 @@ namespace App\Http\RequestHandlers;
 use App\Draft\Commands\GenerateDraft;
 use App\Draft\Exceptions\InvalidDraftSettingsException;
 use App\Draft\Name;
+use App\Draft\Passwords;
 use App\Draft\Seed;
 use App\Draft\Settings;
+use App\Event\BanSettings;
+use App\Event\Commands\CreateEvent;
+use App\Event\EventException;
+use App\Event\TieBreak;
+use App\Event\VoteScope;
 use App\Http\HttpRequest;
 use App\Http\HttpResponse;
 use App\Http\RequestHandler;
 use App\TwilightImperium\AllianceTeamMode;
 use App\TwilightImperium\AllianceTeamPosition;
 use App\TwilightImperium\Edition;
+use App\TwilightImperium\GalacticEvent;
 
 class HandleGenerateDraftRequest extends RequestHandler
 {
@@ -29,13 +36,22 @@ class HandleGenerateDraftRequest extends RequestHandler
 
     public function handle(): HttpResponse
     {
+        if ($this->numberOfBans() == 0) {
+            // there's no vote, so drawn events are used right away
+            $this->settings->galacticEvents = [...$this->settings->galacticEvents, ...$this->drawGalacticEvents()];
+        }
+
+        if ($this->numberOfTables() != 1 || $this->numberOfBans() != 0) {
+            return $this->handleEvent();
+        }
+
         try {
             $this->settings->validate();
         } catch (InvalidDraftSettingsException $e) {
             return $this->error($e->getMessage(), 400);
         }
 
-        $draft = dispatch(new GenerateDraft($this->settingsFromRequest()));
+        $draft = dispatch(new GenerateDraft($this->settings, $this->passwordsFromRequest()));
 
         app()->repository->save($draft);
 
@@ -43,6 +59,74 @@ class HandleGenerateDraftRequest extends RequestHandler
             'id' => $draft->id,
             'admin' => $draft->secrets->adminSecret,
         ]);
+    }
+
+    private function numberOfTables(): int
+    {
+        return (int) $this->request->get('num_tables', 1);
+    }
+
+    private function numberOfBans(): int
+    {
+        return (int) $this->request->get('num_bans', 0);
+    }
+
+    /** Multiple tables and/or a ban vote */
+    private function handleEvent(): HttpResponse
+    {
+        try {
+            $event = dispatch(new CreateEvent(
+                $this->settings,
+                $this->numberOfTables(),
+                new BanSettings(
+                    $this->numberOfBans(),
+                    VoteScope::tryFrom((string) $this->request->get('vote_scope', '')) ?? VoteScope::SHARED,
+                    TieBreak::tryFrom((string) $this->request->get('tie_break', '')) ?? TieBreak::BACKUP,
+                ),
+                $this->request->get('seat_in_order') == 'on',
+                $this->passwordsFromRequest(),
+                $this->numberOfBans() == 0 ? [] : $this->drawGalacticEvents(),
+            ));
+        } catch (InvalidDraftSettingsException $e) {
+            return $this->error($e->getMessage(), 400);
+        } catch (EventException $e) {
+            return $this->error($e->getMessage(), $e->getCode());
+        }
+
+        return $this->json([
+            'event' => $event->id,
+            'admin' => $event->secrets->adminSecret,
+        ]);
+    }
+
+    /** @return array<string> */
+    private function galacticEventsMarkedAs(string $choice): array
+    {
+        $marked = array_keys((array) $this->request->get('galactic_events', []), $choice, true);
+
+        return array_values(array_intersect(array_keys(GalacticEvent::all()), $marked));
+    }
+
+    /** @return array<string> */
+    private function drawGalacticEvents(): array
+    {
+        return GalacticEvent::draw(
+            $this->galacticEventsMarkedAs('accepted'),
+            (int) $this->request->get('num_random_events', 1),
+            $this->settings->seed->getValue(),
+        );
+    }
+
+    private function passwordsFromRequest(): Passwords
+    {
+        $submitted = (array) $this->request->get('player_password', []);
+
+        $passwords = [];
+        foreach ($this->settings->playerNames as $i => $name) {
+            $passwords[$name] = trim((string) ($submitted[$i] ?? ''));
+        }
+
+        return new Passwords(trim((string) $this->request->get('admin_password', '')), $passwords);
     }
 
     private function settingsFromRequest(): Settings
@@ -91,6 +175,7 @@ class HandleGenerateDraftRequest extends RequestHandler
             $allianceMode ? AllianceTeamMode::from($this->request->get('alliance_teams')) : null,
             $allianceMode ? AllianceTeamPosition::from($this->request->get('alliance_teams_position')) : null,
             $allianceMode ? $this->request->get('force_double_picks') == 'on' : null,
+            $this->galacticEventsMarkedAs('forced'),
         );
     }
 
@@ -99,7 +184,7 @@ class HandleGenerateDraftRequest extends RequestHandler
         $sets = [Edition::BASE_GAME];
         foreach($this->request->get('tileSets', []) as $key => $value) {
             $edition = Edition::from($key);
-            if ($value == 'on' && ! in_array($edition, $sets)) {
+            if ($value == 'on' && ! in_array($edition, $sets) && ! $edition->isArchived()) {
                 $sets[] = $edition;
             }
         }
@@ -111,8 +196,9 @@ class HandleGenerateDraftRequest extends RequestHandler
     {
         $sets = [];
         foreach($this->request->get('factionSets', []) as $key => $value) {
-            if ($value == 'on') {
-                $sets[] = Edition::from($key);
+            $edition = Edition::from($key);
+            if ($value == 'on' && ! $edition->isArchived()) {
+                $sets[] = $edition;
             }
         }
 

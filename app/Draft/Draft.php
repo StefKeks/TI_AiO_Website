@@ -24,6 +24,10 @@ class Draft
         /** @var array<Pick> $log */
         public array $log = [],
         public ?PlayerId $currentPlayerId = null,
+        /** Only set if this draft is one of the tables of an event */
+        public readonly ?string $eventId = null,
+        /** @var array<string> $bannedFactions */
+        public readonly array $bannedFactions = [],
     ) {
     }
 
@@ -49,6 +53,8 @@ class Draft
             self::factionsFromJson($data['factions']),
             array_map(fn ($logData) => Pick::fromJson($logData), $data['draft']['log']),
             $data['draft']['current'] != null ? PlayerId::fromString($data['draft']['current']) : null,
+            $data['event'] ?? null,
+            $data['banned_factions'] ?? [],
         );
     }
 
@@ -100,6 +106,16 @@ class Draft
             'factions' => array_map(fn (Faction $f) => $f->name, $this->factionPool),
             'slices' => array_map(fn (Slice $s) => ['tiles' => $s->tileIds()], $this->slicePool),
         ];
+
+        if (! empty($this->secrets->playerPasswords)) {
+            // only tells who has a password, not what it is
+            $data['locked_players'] = array_keys($this->secrets->playerPasswords);
+        }
+
+        if ($this->eventId != null) {
+            $data['event'] = $this->eventId;
+            $data['banned_factions'] = $this->bannedFactions;
+        }
 
         if ($includeSecrets) {
             $data['secrets'] = $this->secrets->toArray();

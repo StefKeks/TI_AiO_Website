@@ -7,6 +7,7 @@ namespace App;
 use App\Draft\Repository\DraftRepository;
 use App\Draft\Repository\LocalDraftRepository;
 use App\Draft\Repository\S3DraftRepository;
+use App\Event\EventRepository;
 use App\Http\ErrorResponse;
 use App\Http\HttpRequest;
 use App\Http\HttpResponse;
@@ -34,6 +35,11 @@ final class Application
         } else {
             $this->repository = new LocalDraftRepository();
         }
+    }
+
+    public function events(): EventRepository
+    {
+        return new EventRepository();
     }
 
     public function run(): void
