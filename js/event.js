@@ -24,12 +24,9 @@ $(document).ready(function () {
 
     $('#event-tables').on('click', '.claim-player', function () {
         const player = event_data.players.find((p) => p.id == $(this).data('id'));
-        const data = {player: player.id};
-        if (player.locked) {
-            data.password = prompt('Password for ' + player.name + ':');
-            if (data.password === null) return;
-        }
-        send(routes.claim, data, rememberSession);
+        ask_claim_password(player.name, player.locked, (password) => {
+            send(routes.claim, {player: player.id, password: password}, rememberSession);
+        });
     });
 
     $('#event-tables').on('click', '.unclaim-player', function () {

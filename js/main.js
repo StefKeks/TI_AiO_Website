@@ -164,7 +164,7 @@ function add_player_inputs(numPlayers) {
 
         $('<p class="team_label">').text('Team ' + teamNumber).appendTo($team);
         for (let i = 0; i < 2; i++) {
-            $team.append('<div class="input player"><input type="text" placeholder="Player Name" name="player[]" /><input type="text" placeholder="Password (optional)" name="player_password[]" autocomplete="off" /></div>');
+            $team.append('<div class="input player"><input type="text" placeholder="Player Name" name="player[]" /></div>');
         }
         $('.players_inputs').append($team);
     }

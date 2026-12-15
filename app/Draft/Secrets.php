@@ -19,11 +19,11 @@ class Secrets
          */
       public array $playerSecrets = [],
         /**
-         * Players with a password can only be claimed by someone who knows it
+         * Chosen by players when they claim their name, so they can log in again. Saved as plain text.
          *
          * @var array<string, string> $playerPasswords
          */
-        public readonly array $playerPasswords = [],
+        public array $playerPasswords = [],
     ) {
     }
 
@@ -57,6 +57,7 @@ class Secrets
     public function removeSecretForPlayer(PlayerId $playerId): void
     {
         unset($this->playerSecrets[$playerId->value]);
+        unset($this->playerPasswords[$playerId->value]);
     }
 
     public function secretById(PlayerId $playerId): ?string
@@ -88,6 +89,14 @@ class Secrets
         }
 
         return isset($this->playerSecrets[$id->value]) && $secret == $this->playerSecrets[$id->value];
+    }
+
+    public function setPassword(PlayerId $id, ?string $password): void
+    {
+        $password = trim((string) $password);
+        if ($password !== '') {
+            $this->playerPasswords[$id->value] = $password;
+        }
     }
 
     public function hasPassword(PlayerId $id): bool

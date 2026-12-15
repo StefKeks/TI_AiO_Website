@@ -1108,10 +1108,29 @@ strong {
         margin:0;
     }
 }
-.player input[name="player_password[]"] {
-    margin-top: 5px;
-    font-size: 0.85em;
-    padding: 6px 10px;
+#claim-popup .content {
+    width: min(480px, 92vw);
+}
+#claim-popup input {
+    width: 100%;
+}
+#claim-popup button {
+    font-size: 1em;
+    padding: 0.5em 1em;
+    margin-top: 0;
+}
+.password-warning {
+    padding: 15px;
+    margin-bottom: 1em;
+    background-color: #b3261e;
+    border-radius: 6px;
+}
+.password-warning p, .password-warning strong {
+    color: #FFF;
+    font-size: 1.1em;
+}
+.password-warning p:first-child strong {
+    font-size: 1.3em;
 }
 .galactic-events {
     margin-top: 30px;
@@ -1139,6 +1158,31 @@ strong {
 .galactic-event select {
     padding: 5px;
     flex-shrink: 0;
+}
+.galactic-events.compact {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
+    gap: 4px 20px;
+    margin-top: 10px;
+}
+.galactic-events.compact .galactic-event {
+    align-items: flex-start;
+    min-width: 0;
+}
+.galactic-events.compact .galactic-event:has(details[open]) {
+    grid-column: 1 / -1;
+}
+.galactic-events.compact details {
+    margin: 0;
+    min-width: 0;
+}
+.galactic-events.compact summary {
+    margin: 0;
+    padding: 3px 0;
+}
+.galactic-events.compact select {
+    padding: 2px;
+    font-size: 12px;
 }
 .event-vote {
     padding: 15px;

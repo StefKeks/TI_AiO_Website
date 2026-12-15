@@ -44,6 +44,18 @@ class FactionDataTest extends TestCase
         $this->assertSame($factionData['name'], $key);
     }
 
+    #[Test]
+    public function guidesBelongToExistingFactions() {
+        $guides = json_decode(file_get_contents('data/faction-guides.json'), true);
+
+        $this->assertNotEmpty($guides);
+        $this->assertSame($guides, array_unique($guides));
+        foreach ($guides as $name => $videoId) {
+            $this->assertArrayHasKey($name, self::getJsonData());
+            $this->assertMatchesRegularExpression('/^[\w-]{11}$/', $videoId);
+        }
+    }
+
     /**
      * Changing the name of a faction would break old drafts
      *

@@ -112,6 +112,8 @@
         </div>
     </div>
 
+    <?php include 'templates/claim-popup.php'; ?>
+
     <div class="popup" id="error-popup">
         <div class="content">
             <p id="error-message"></p>
@@ -131,6 +133,7 @@
         };
     </script>
     <script src="<?= asset_url('js/vendor.js') ?>"></script>
+    <script src="<?= asset_url('js/claim.js') ?>"></script>
     <script src="<?= asset_url('js/event.js') ?>"></script>
 </body>
 </html>

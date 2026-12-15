@@ -210,13 +210,12 @@ $(document).ready(function () {
 
 
         $('.claim').on('click', function (e) {
-            let password = null;
-            if (is_locked($(this).data('id'))) {
-                password = prompt('Password for ' + find_player($(this).data('id')).name + ':');
-                if (password === null) return;
-            }
+            const player_id = $(this).data('id');
+            ask_claim_password(find_player(player_id).name, is_locked(player_id), (password) => claim(player_id, password));
+        });
 
-            $(this).hide();
+        function claim(player_id, password) {
+            $('.claim').hide();
             loading();
             $.ajax({
                 type: 'POST',
@@ -224,7 +223,7 @@ $(document).ready(function () {
                 dataType: 'json',
                 data: {
                     'draft': draft.id,
-                    'player': $(this).data('id'),
+                    'player': player_id,
                     'password': password
                 },
                 success: function (resp) {
@@ -244,7 +243,7 @@ $(document).ready(function () {
 
                 }
             });
-        });
+        }
 
         $('.unclaim').on('click', function (e) {
             $(this).hide();

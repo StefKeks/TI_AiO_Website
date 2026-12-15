@@ -7,7 +7,6 @@ namespace App\Http\RequestHandlers;
 use App\Draft\Commands\GenerateDraft;
 use App\Draft\Exceptions\InvalidDraftSettingsException;
 use App\Draft\Name;
-use App\Draft\Passwords;
 use App\Draft\Seed;
 use App\Draft\Settings;
 use App\Event\BanSettings;
@@ -51,7 +50,7 @@ class HandleGenerateDraftRequest extends RequestHandler
             return $this->error($e->getMessage(), 400);
         }
 
-        $draft = dispatch(new GenerateDraft($this->settings, $this->passwordsFromRequest()));
+        $draft = dispatch(new GenerateDraft($this->settings, $this->adminPassword()));
 
         app()->repository->save($draft);
 
@@ -84,7 +83,7 @@ class HandleGenerateDraftRequest extends RequestHandler
                     TieBreak::tryFrom((string) $this->request->get('tie_break', '')) ?? TieBreak::BACKUP,
                 ),
                 $this->request->get('seat_in_order') == 'on',
-                $this->passwordsFromRequest(),
+                $this->adminPassword(),
                 $this->numberOfBans() == 0 ? [] : $this->drawGalacticEvents(),
             ));
         } catch (InvalidDraftSettingsException $e) {
@@ -117,16 +116,11 @@ class HandleGenerateDraftRequest extends RequestHandler
         );
     }
 
-    private function passwordsFromRequest(): Passwords
+    private function adminPassword(): string
     {
-        $submitted = (array) $this->request->get('player_password', []);
+        $password = $this->request->get('admin_password', '');
 
-        $passwords = [];
-        foreach ($this->settings->playerNames as $i => $name) {
-            $passwords[$name] = trim((string) ($submitted[$i] ?? ''));
-        }
-
-        return new Passwords(trim((string) $this->request->get('admin_password', '')), $passwords);
+        return is_string($password) ? trim($password) : '';
     }
 
     private function settingsFromRequest(): Settings

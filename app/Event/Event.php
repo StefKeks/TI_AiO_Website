@@ -87,6 +87,7 @@ class Event
             throw EventException::invalid('This player has already been claimed');
         }
         $player->claimed = true;
+        $this->secrets->setPassword($id, $password);
 
         return $this->secrets->generateSecretForPlayer($id);
     }

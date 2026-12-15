@@ -35,7 +35,8 @@ class ClaimPlayer implements Command
         }
 
         $this->draft->updatePlayerData($player->claim());
-        $secret = $this->draft->secrets->generateSecretForPlayer($this->playerId);
+        $secret = $secrets->generateSecretForPlayer($this->playerId);
+        $secrets->setPassword($this->playerId, $this->password);
 
         app()->repository->save($this->draft);
 

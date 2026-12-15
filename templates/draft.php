@@ -46,7 +46,7 @@
                         <?php if ($draft->eventId != null) : ?>
                             <a class="external" href="<?= url('e/' . $draft->eventId) ?>">All tables</a>
                         <?php endif; ?>
-                        <a href="#faq">FAQ</a>
+                        <a href="#tutorials">Tutorials</a> <a href="#faq">FAQ</a>
                     </div>
                 </div>
             </nav>
@@ -100,7 +100,10 @@
 
                                         <span><?= $faction->name ?></span><br />
                                         <a href="#" data-id="<?= $faction->id ?>" class="open-reference">[reference]</a>
-                                        <a target="_blank" href="<?= $faction->linkToWiki ?>" class="more">[wiki]</a><br />
+                                        <a target="_blank" href="<?= $faction->linkToWiki ?>" class="more">[wiki]</a>
+                                        <?php if ($faction->guideUrl() != null) : ?>
+                                            <a target="_blank" rel="noopener" href="<?= htmlspecialchars($faction->guideUrl()) ?>" class="more">[guide]</a>
+                                        <?php endif; ?><br />
                                         <button class="draft" data-category="faction" data-value="<?= $faction->name ?>">Draft</button>
                                         <span class="drafted-by" data-category="faction" data-value="<?= $faction->name ?>"></span>
                                     </div>
@@ -383,7 +386,8 @@
                   </div>
                 </div>
             </div>
-            <?php require_once 'templates/faq.php'; ?>
+            <?php require_once 'templates/tutorials.php'; ?>
+        <?php require_once 'templates/faq.php'; ?>
         </div>
     </div>
 
@@ -404,6 +408,8 @@
         <a class="btn close-reference invert">&times;</a>
         <img data-base="<?= url('img/reference/r_') ?>" src="" />
     </div>
+
+    <?php include 'templates/claim-popup.php'; ?>
 
     <div class="popup" id="error-popup">
         <div class="content">
@@ -454,6 +460,7 @@
         }
     </script>
     <script src="<?= asset_url('js/vendor.js') ?>"></script>
+    <script src="<?= asset_url('js/claim.js') ?>"></script>
     <script src="<?= asset_url('js/draft.js') ?>"></script>
     <script src="<?= asset_url('js/generate-map.js') ?>"></script>
 </body>

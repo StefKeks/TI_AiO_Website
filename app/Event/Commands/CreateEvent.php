@@ -7,8 +7,8 @@ namespace App\Event\Commands;
 use App\Draft\Commands\GenerateFactionPool;
 use App\Draft\Commands\GenerateSlicePool;
 use App\Draft\DraftId;
-use App\Draft\Passwords;
 use App\Draft\PlayerId;
+use App\Draft\Secrets;
 use App\Draft\Settings;
 use App\Event\BanSettings;
 use App\Event\Event;
@@ -30,7 +30,7 @@ class CreateEvent implements Command
         private readonly int $numberOfTables,
         private readonly BanSettings $bans,
         private readonly bool $seatInOrder = false,
-        private readonly Passwords $passwords = new Passwords(),
+        private readonly ?string $adminPassword = null,
         /** @var array<string> $proposedGalacticEvents players vote on these, so this needs a ban vote */
         private readonly array $proposedGalacticEvents = [],
     ) {
@@ -52,7 +52,7 @@ class CreateEvent implements Command
 
         $event = new Event(
             DraftId::generate(),
-            $this->passwords->createSecrets(array_map(fn (EventPlayer $p) => $p->name, $players)),
+            new Secrets($this->adminPassword ?: Secrets::generateSecret()),
             $this->settings,
             $this->bans,
             $players,

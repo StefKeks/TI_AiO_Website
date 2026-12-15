@@ -74,74 +74,75 @@ class PasswordsAndGalacticEventsTest extends TestCase
     }
 
     #[Test]
-    public function draftsCanHavePasswords(): void
+    public function playersChooseAPasswordWhenTheyClaim(): void
     {
-        $result = $this->generate([
-            'player_password' => ['apple', '', ' pear ', '', '', ''],
-            'admin_password' => 'boss',
-        ]);
+        $result = $this->generate(['admin_password' => 'boss']);
         $this->assertSame('boss', $result['admin']);
 
         $draft = app()->repository->load($result['id']);
-        $this->assertStringNotContainsString('apple', json_encode($draft->toArray()));
+        $this->assertArrayNotHasKey('locked_players', $draft->toArray());
         $amy = $this->playerId($draft->players, 'Amy');
-        $this->assertContains($amy, $draft->toArray()['locked_players']);
-        $this->assertCount(2, $draft->toArray()['locked_players']);
 
         $claim = fn (string $name, array $extra = []) => $this->request('/api/claim', [
             'draft' => $result['id'], 'player' => $this->playerId($draft->players, $name), ...$extra,
         ]);
+        $secret = fn (HttpResponse $response) => json_decode($response->getBody(), true)['secret'];
 
+        $first = $claim('Amy', ['password' => ' apple ']);
+        $this->assertSame(200, $first->code);
+        $this->assertStringNotContainsString('apple', $first->getBody());
+        $this->assertSame([$amy], json_decode($first->getBody(), true)['draft']['locked_players']);
+
+        // logging in on another device
+        $this->assertSame($secret($first), $secret($claim('Amy', ['password' => 'apple'])));
         $this->assertSame(403, $claim('Amy')->code);
         $this->assertSame(403, $claim('Amy', ['password' => 'pear'])->code);
-        $first = $claim('Amy', ['password' => 'apple']);
-        $this->assertSame(200, $first->code);
-        $secret = json_decode($first->getBody(), true)['secret'];
 
-        // logging in on a second device doesn't log out the first one
-        $this->assertSame($secret, json_decode($claim('Amy', ['password' => 'apple'])->getBody(), true)['secret']);
+        // a password is optional, but without one you can't log in again
+        $this->assertSame(200, $claim('Ben', ['password' => ' '])->code);
+        $this->assertSame(400, $claim('Ben', ['password' => 'guess'])->code);
+        $this->assertSame(200, $claim('Dan', ['password' => ['not', 'text']])->code);
 
-        // a numeric name, and spaces around the password
-        $this->assertSame(200, $claim('123', ['password' => 'pear'])->code);
-
-        // without a password nothing changes
-        $this->assertSame(200, $claim('Ben')->code);
-        $this->assertSame(400, $claim('Ben')->code);
-
-        // only Amy and the admin can release her name
+        // once the admin releases a name, it can be claimed with a new password
         $this->assertSame(403, $claim('Amy', ['unclaim' => 1])->code);
         $this->assertSame(200, $claim('Amy', ['unclaim' => 1, 'admin' => 'boss'])->code);
-        $this->assertSame(403, $claim('Amy')->code);
+        $second = $claim('Amy', ['password' => 'plum']);
+        $this->assertSame(200, $second->code);
+        $this->assertNotSame($secret($first), $secret($second));
+        $this->assertSame(403, $claim('Amy', ['password' => 'apple'])->code);
     }
 
     #[Test]
-    public function passwordsWorkDuringTheVoteAndAtTheTable(): void
+    public function passwordsFromTheVoteWorkAtTheTable(): void
     {
-        $result = $this->generate([
-            'num_tables' => 2, 'num_bans' => 1, 'num_slices' => 4, 'num_factions' => 6, 'seat_in_order' => 'on',
-            'player_password' => ['apple', '', '', '', '', 'plum'],
-        ]);
+        $result = $this->generate(['num_tables' => 2, 'num_bans' => 1, 'num_slices' => 4, 'num_factions' => 6]);
         $event = app()->events()->load($result['event']);
-        $this->assertStringNotContainsString('apple', json_encode($event->toPublicArray()));
+        $amy = $this->playerId($event->players, 'Amy');
+        $claim = fn (array $extra = []) => $this->request('/api/event/claim', [
+            'event' => $event->id, 'player' => $amy, ...$extra,
+        ]);
 
-        $amy = ['event' => $event->id, 'player' => $this->playerId($event->players, 'Amy')];
-        $this->assertSame(403, $this->request('/api/event/claim', $amy)->code);
-        $response = $this->request('/api/event/claim', [...$amy, 'password' => 'apple']);
+        $response = $claim(['password' => 'apple']);
+        $this->assertStringNotContainsString('apple', $response->getBody());
         $secret = json_decode($response->getBody(), true)['secret'];
-        $again = $this->request('/api/event/claim', [...$amy, 'password' => 'apple']);
-        $this->assertSame($secret, json_decode($again->getBody(), true)['secret']);
+        $this->assertSame(403, $claim(['password' => 'wrong'])->code);
+        $this->assertSame($secret, json_decode($claim(['password' => 'apple'])->getBody(), true)['secret']);
+
+        // released by the admin
+        $this->assertSame(200, $claim(['unclaim' => 1, 'admin' => $result['admin']])->code);
+        $secret = json_decode($claim(['password' => 'plum'])->getBody(), true)['secret'];
 
         $this->request('/api/event/close', ['event' => $event->id, 'admin' => $result['admin']]);
-        $tables = app()->events()->load($event->id)->tables;
+        foreach (app()->events()->load($event->id)->tables as $table) {
+            $draft = app()->repository->load($table->draftId);
+            if (! isset($draft->players[$amy])) {
+                $this->assertSame([], $draft->secrets->playerPasswords);
 
-        $first = app()->repository->load($tables[0]->draftId);
-        $this->assertSame([$amy['player'] => 'apple'], $first->secrets->playerPasswords);
-        $this->assertSame($secret, $first->secrets->playerSecrets[$amy['player']]);
-
-        $second = app()->repository->load($tables[1]->draftId);
-        $fay = ['draft' => $second->id, 'player' => $this->playerId($second->players, 'Fay')];
-        $this->assertSame(403, $this->request('/api/claim', $fay)->code);
-        $this->assertSame(200, $this->request('/api/claim', [...$fay, 'password' => 'plum'])->code);
+                continue;
+            }
+            $login = $this->request('/api/claim', ['draft' => $draft->id, 'player' => $amy, 'password' => 'plum']);
+            $this->assertSame($secret, json_decode($login->getBody(), true)['secret']);
+        }
     }
 
     #[Test]

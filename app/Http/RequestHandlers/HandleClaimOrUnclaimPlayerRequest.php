@@ -37,7 +37,8 @@ class HandleClaimOrUnclaimPlayerRequest extends DraftRequestHandler
                 }
                 dispatch(new UnclaimPlayer($draft, $playerId));
             } else {
-                $secret = dispatch(new ClaimPlayer($draft, $playerId, $this->request->get('password')));
+                $password = $this->request->get('password');
+                $secret = dispatch(new ClaimPlayer($draft, $playerId, is_string($password) ? $password : null));
             }
 
             return $this->json([

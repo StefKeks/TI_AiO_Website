@@ -40,7 +40,7 @@
                     <a class="active" href="#generator">Generator</a>
                 </div>
                 <div class="right">
-                    <a href="#faq">FAQ</a>
+                    <a href="#tutorials">Tutorials</a> <a href="#faq">FAQ</a>
                 </div>
             </div>
         </nav>
@@ -61,7 +61,6 @@
                                 </button>
                             </div>
                             <p class="help">
-                                A player with a password can only be claimed by someone who knows it. Passwords are saved as plain text, so don't reuse a real one.<br /><br />
                                 Choose the number of players (in total, if you have multiple tables) and fill in their names. Draft order will be randomised unless otherwise specified (in the advanced settings below).
                             </p>
 
@@ -99,44 +98,36 @@
                                     <p class="team_label">Team 1</p>
                                     <div class="input player">
                                         <input type="text" placeholder="Player Name" name="player[]" value="<?php e($prefillNames, "Amy") ?>" />
-                                        <input type="text" placeholder="Password (optional)" name="player_password[]" autocomplete="off" />
                                     </div>
                                     <div class="input player">
                                         <input type="text" placeholder="Player Name" name="player[]" value="<?php e($prefillNames, "Ben") ?>" />
-                                        <input type="text" placeholder="Password (optional)" name="player_password[]" autocomplete="off" />
                                     </div>
                                 </div>
                                 <div class="alliance_team team_b">
                                     <p class="team_label">Team 2</p>
                                     <div class="input player">
                                         <input type="text" placeholder="Player Name" name="player[]" value="<?php e($prefillNames, "Charlie") ?>" />
-                                        <input type="text" placeholder="Password (optional)" name="player_password[]" autocomplete="off" />
                                     </div>
                                     <div class="input player">
                                         <input type="text" placeholder="Player Name" name="player[]" value="<?php e($prefillNames, "Desmond") ?>" />
-                                        <input type="text" placeholder="Password (optional)" name="player_password[]" autocomplete="off" />
                                     </div>
                                 </div>
                                 <div class="alliance_team team_c">
                                     <p class="team_label">Team 3</p>
                                     <div class="input player">
                                         <input type="text" placeholder="Player Name" name="player[]" value="<?php e($prefillNames, "Esther") ?>" />
-                                        <input type="text" placeholder="Password (optional)" name="player_password[]" autocomplete="off" />
                                     </div>
                                     <div class="input player">
                                         <input type="text" placeholder="Player Name" name="player[]" value="<?php e($prefillNames, "Frank") ?>" />
-                                        <input type="text" placeholder="Password (optional)" name="player_password[]" autocomplete="off" />
                                     </div>
                                 </div>
                                 <div class="alliance_team team_d">
                                     <p class="team_label">Team 4</p>
                                     <div class="input player">
                                         <input type="text" placeholder="Player Name" name="player[]" />
-                                        <input type="text" placeholder="Password (optional)" name="player_password[]" autocomplete="off" />
                                     </div>
                                     <div class="input player">
                                         <input type="text" placeholder="Player Name" name="player[]" />
-                                        <input type="text" placeholder="Password (optional)" name="player_password[]" autocomplete="off" />
                                     </div>
                                 </div>
                             </div>
@@ -221,23 +212,23 @@
                                 <span class="help">Drawn at random from the events you mark as "can be drawn". Nothing is drawn if you don't mark any.</span>
                             </div>
                             <p><a href="#" class="set-events" data-value="accepted">All can be drawn</a> / <a href="#" class="set-events" data-value="">Use none</a></p>
-                            <div class="galactic-events">
+                            <p class="help">Click a name to read its effect. The number is its complexity.</p>
+                            <div class="galactic-events compact">
                                 <?php foreach (\App\TwilightImperium\GalacticEvent::all() as $galacticEvent) : ?>
-                                    <label class="check galactic-event">
-                                        <?= htmlspecialchars($galacticEvent->name) ?>
-                                        <select name="galactic_events[<?= $galacticEvent->id ?>]">
+                                    <div class="galactic-event">
+                                        <details>
+                                            <summary><?= htmlspecialchars($galacticEvent->name) ?> <span title="Complexity">(<?= $galacticEvent->complexity ?>)</span></summary>
+                                            <p><?= implode('<br />', array_map('htmlspecialchars', $galacticEvent->effect)) ?></p>
+                                            <?php if ($galacticEvent->draftNote != null) : ?>
+                                                <p><strong>Note:</strong> <?= htmlspecialchars($galacticEvent->draftNote) ?></p>
+                                            <?php endif; ?>
+                                        </details>
+                                        <select name="galactic_events[<?= $galacticEvent->id ?>]" aria-label="<?= htmlspecialchars($galacticEvent->name) ?>">
                                             <option value="">Not used</option>
                                             <option value="accepted">Can be drawn</option>
                                             <option value="forced">Forced</option>
                                         </select>
-                                    </label>
-                                    <details>
-                                        <summary>Complexity <?= $galacticEvent->complexity ?>, show effect</summary>
-                                        <p><?= implode('<br />', array_map('htmlspecialchars', $galacticEvent->effect)) ?></p>
-                                        <?php if ($galacticEvent->draftNote != null) : ?>
-                                            <p><strong>Note:</strong> <?= htmlspecialchars($galacticEvent->draftNote) ?></p>
-                                        <?php endif; ?>
-                                    </details>
+                                    </div>
                                 <?php endforeach; ?>
                             </div>
                         </div>
@@ -578,6 +569,7 @@
             </form>
         </div>
 
+        <?php require_once 'templates/tutorials.php'; ?>
         <?php require_once 'templates/faq.php'; ?>
     </div>
 </div>
