@@ -19,7 +19,7 @@ class HandleCloseVotingRequest extends EventRequestHandler
 
             if ($event->secrets->checkAdminSecret($secret)) {
                 if ($event->isSeating()) {
-                    throw EventException::invalid('Lock in the tables first');
+                    throw EventException::invalid(t('Lock in the tables first'));
                 }
                 dispatch(new OpenTables($event, true));
             } else {
@@ -28,10 +28,10 @@ class HandleCloseVotingRequest extends EventRequestHandler
                     throw EventException::notAllowed();
                 }
                 if ($event->bans->scope == VoteScope::SHARED && count($event->tables) > 1) {
-                    throw new EventException('All tables vote together, so only the organiser can close the vote', 403);
+                    throw new EventException(t('All tables vote together, so only the organiser can close the vote'), 403);
                 }
                 if ($event->isSeating()) {
-                    throw EventException::invalid('Lock in the tables first');
+                    throw EventException::invalid(t('Lock in the tables first'));
                 }
                 dispatch(new OpenTables($event, true, $table));
             }

@@ -1,19 +1,19 @@
 const POLL_INTERVAL = 5000;
 
 const TIE_EXPLANATIONS = {
-    backup: 'settled by backup votes',
-    ranking: 'settled by how high they were ranked',
-    random: 'a complete tie, settled by a random draw',
-    split: 'divided over the tables',
-    backup_split: 'still tied after the backup votes, so divided over the tables',
+    backup: t('settled by backup votes'),
+    ranking: t('settled by how high they were ranked'),
+    random: t('a complete tie, settled by a random draw'),
+    split: t('divided over the tables'),
+    backup_split: t('still tied after the backup votes, so divided over the tables'),
 };
 
 // votes with points don't have backups
 const TIE_EXPLANATIONS_POINTS = {
     ...TIE_EXPLANATIONS,
-    backup: 'settled by how many players have chosen them',
-    ranking: 'settled by how often they were the first choice',
-    backup_split: 'chosen by the same number of players, so divided over the tables',
+    backup: t('settled by how many players have chosen them'),
+    ranking: t('settled by how often they were the first choice'),
+    backup_split: t('chosen by the same number of players, so divided over the tables'),
 };
 
 const PAGE_TITLE = document.title;
@@ -35,21 +35,21 @@ $(document).ready(function () {
         const table = tableToClose();
         const waiting = event_data.players.filter((p) => !p.voted && !tableOf(p).draft && (!table || p.table == table.number)).length;
         const question = isVote()
-            ? (table ? 'Close voting for your table? ' : 'Close voting? ') + waiting + ' player(s) have not voted yet and will not be able to anymore.'
-            : (table ? 'Start the draft at your table? ' : 'Start the draft? ') + waiting + ' player(s) have not banned anything yet and will not be able to anymore.';
+            ? (table ? t('Close voting for your table?') : t('Close voting?')) + ' ' + t('%s player(s) have not voted yet and will not be able to anymore.', waiting)
+            : (table ? t('Start the draft at your table?') : t('Start the draft?')) + ' ' + t('%s player(s) have not banned anything yet and will not be able to anymore.', waiting);
         if (confirm(question)) {
             send(routes.close, table ? {admin: adminSecretFor(table), table: table.number} : {admin: stored('admin')});
         }
     });
 
     $('#lock-tables').on('click', function () {
-        if (confirm("Lock in all tables? Players can't be moved after that.")) send(routes.lock, {locked: 1, admin: stored('admin')});
+        if (confirm(t("Lock in all tables? Players can't be moved after that."))) send(routes.lock, {locked: 1, admin: stored('admin')});
     });
 
     $('#event-tables').on('click', '.lock-table', function () {
         const table = event_data.tables.find((t) => t.number == $(this).data('table'));
         const isLast = !table.locked && event_data.tables.every((t) => t.locked || t == table);
-        if (isLast && !confirm("This is the last table, so players can't be moved after that. Lock it in?")) return;
+        if (isLast && !confirm(t("This is the last table, so players can't be moved after that. Lock it in?"))) return;
         send(routes.lock, {table: table.number, locked: table.locked ? 0 : 1, admin: adminSecretFor(table)});
     });
 
@@ -89,7 +89,7 @@ $(document).ready(function () {
     $('#event-tables').on('click', '.unclaim-player', function () {
         const id = $(this).data('id');
         const isMe = id == stored('player');
-        if (!isMe && !confirm('Release this name, so that someone else can claim it?')) return;
+        if (!isMe && !confirm(t('Release this name, so that someone else can claim it?'))) return;
 
         const table = tableOf(event_data.players.find((p) => p.id == id));
         send(routes.claim, {player: id, unclaim: 1, secret: stored('secret'), admin: adminSecretFor(table)}, () => {
@@ -112,13 +112,14 @@ $(document).ready(function () {
     $('.event-vote input').on('change', renderBallot);
 
     $('#submit-vote').on('click', function () {
-        if (!confirm(isVote() ? "Submit your vote? You can't change it afterwards." : 'Ban ' + ranking.join(' and ') + "? You can't change it afterwards.")) return;
+        const factions = ranking.map((faction) => t(faction)).join(' ' + t('and') + ' ');
+        if (!confirm(isVote() ? t("Submit your vote? You can't change it afterwards.") : t("Ban %s? You can't change it afterwards.", factions))) return;
         submitVote({ballot: ranking});
     });
 
     $('#pass-vote').on('click', function () {
         const player = votingFor();
-        if (confirm(player.id == stored('player') ? "Don't ban anything?" : 'Skip ' + player.name + '?')) submitVote({pass: 1});
+        if (confirm(player.id == stored('player') ? t("Don't ban anything?") : t('Skip %s?', player.name))) submitVote({pass: 1});
     });
 
     $('#restore-form').on('submit', function (e) {
@@ -248,7 +249,7 @@ function send(url, data, onSuccess) {
         if (onSuccess) onSuccess(resp);
         window.event_data = resp.event;
     }).fail(function (xhr) {
-        showError(xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : 'Something went wrong, please try again.');
+        showError(xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : t('Something went wrong, please try again.'));
     }).always(function () {
         version++;
         $('#event button').prop('disabled', false);
@@ -269,13 +270,13 @@ function poll() {
 
 function copyLink() {
     const link = window.location.origin + window.location.pathname;
-    const done = () => $('#copy-link').text('Link copied!');
+    const done = () => $('#copy-link').text(t('Link copied!'));
 
     // the clipboard is only available on https
     if (navigator.clipboard) {
-        navigator.clipboard.writeText(link).then(done, () => prompt('Copy this link:', link));
+        navigator.clipboard.writeText(link).then(done, () => prompt(t('Copy this link:'), link));
     } else {
-        prompt('Copy this link:', link);
+        prompt(t('Copy this link:'), link);
     }
 }
 
@@ -318,63 +319,69 @@ function tellMyTurn() {
     const mine = !!me() && event_data.turns.includes(me().id);
     if (mine && !was_my_turn && sound_is_on()) play_turn_sound();
     was_my_turn = mine;
-    document.title = (mine ? 'Your turn! ' : '') + PAGE_TITLE;
+    document.title = (mine ? t('Your turn!') + ' ' : '') + PAGE_TITLE;
 }
 
 function seatingStatus() {
     const mover = event_data.players.find((p) => p.id == moving);
     if (mover) {
-        return 'Who swaps places with ' + mover.name + '?' + (event_data.preset_teams ? ' Their teammates come along.' : '');
+        return t('Who swaps places with %s?', mover.name) + (event_data.preset_teams ? ' ' + t('Their teammates come along.') : '');
     }
 
     const locked = event_data.tables.filter((t) => t.locked).length;
-    const progress = locked ? ' ' + locked + ' of ' + event_data.tables.length + ' tables are locked in.' : '';
+    const progress = locked ? ' ' + t('%s of %s tables are locked in.', locked, event_data.tables.length) : '';
+    if (anyAdminSecret()) {
+        return t('You can still move players to another table. Lock in the tables when everyone is in the right place.') + progress;
+    }
 
-    return (anyAdminSecret()
-        ? 'You can still move players to another table. Lock in the tables when everyone is in the right place.'
-        : 'Tables can still change. ' + (!event_data.bans.count ? 'The draft' : isVote() ? 'The vote' : 'Banning') + ' starts as soon as they are locked in.'
+    return t('Tables can still change.') + ' ' + (!event_data.bans.count
+        ? t('The draft starts as soon as they are locked in.')
+        : isVote() ? t('The vote starts as soon as they are locked in.') : t('Banning starts as soon as they are locked in.')
     ) + progress;
 }
 
 function turnStatus(player) {
-    if (player && event_data.turns.includes(player.id)) return "It's your turn to ban.";
+    if (player && event_data.turns.includes(player.id)) return t("It's your turn to ban.");
 
     const current = event_data.turns.map((id) => event_data.players.find((p) => p.id == id)).sort((a, b) => a.table - b.table);
     const here = current.find((p) => player && p.table == player.table) || (current.length == 1 ? current[0] : null);
-    if (here) return "It's " + here.name + "'s turn to ban.";
+    if (here) return t("It's %s's turn to ban.", here.name);
 
-    return 'Their turn to ban: ' + current.map((p) => p.name + ' (table ' + p.table + ')').join(', ') + '.';
+    return t('Their turn to ban: %s.', current.map((p) => t('%s (table %s)', p.name, p.table)).join(', '));
 }
 
 function renderStatus() {
     const player = me();
     const voting = event_data.tables.some((t) => !t.draft);
     const voted = event_data.players.filter((p) => p.voted).length;
-    const progress = voted + ' of ' + event_data.players.length + ' players ' + (isVote() ? 'have voted. ' : 'are done banning. ');
+    const progress = (isVote() ? t('%s of %s players have voted.', voted, event_data.players.length) : t('%s of %s players are done banning.', voted, event_data.players.length)) + ' ';
     let status;
 
     if (event_data.seating) {
         status = seatingStatus();
     } else if (!voting) {
-        status = event_data.tables.length > 1 ? 'All tables can start drafting.' : 'You can start drafting.';
+        status = event_data.tables.length > 1 ? t('All tables can start drafting.') : t('You can start drafting.');
     } else if (player && tableOf(player).draft) {
-        status = 'Your table can start drafting.';
+        status = t('Your table can start drafting.');
     } else if (inTurns()) {
-        status = turnStatus(player) + ' ' + progress + (player ? '' : 'Claim your name to take part.');
+        status = turnStatus(player) + ' ' + progress + (player ? '' : t('Claim your name to take part.'));
     } else if (!player) {
-        status = progress + 'Claim your name to ' + (isVote() ? 'vote.' : 'ban a faction.');
+        status = progress + (isVote() ? t('Claim your name to vote.') : t('Claim your name to ban a faction.'));
     } else if (player.voted) {
-        status = progress + (isVote() ? 'You have voted.' : "You're done.") + ' This page updates by itself.';
+        status = progress + (isVote() ? t('You have voted.') : t("You're done.")) + ' ' + t('This page updates by itself.');
     } else {
-        status = progress + 'You still have to ' + (isVote() ? 'vote.' : 'choose what to ban.');
+        status = progress + (isVote() ? t('You still have to vote.') : t('You still have to choose what to ban.'));
     }
 
     $('#event-status').text(status);
     $('#toggle-sound').toggle(voting);
     $('#lock-tables').toggle(event_data.seating && !!stored('admin') && !moving);
+    const onlyMyTable = !!tableToClose() && event_data.tables.length > 1;
     $('#close-voting')
         .toggle(!event_data.seating && ((voting && !!stored('admin')) || !!tableToClose()))
-        .text((isVote() ? 'Close voting' : 'Stop banning') + (tableToClose() && event_data.tables.length > 1 ? ' for my table' : ' now'));
+        .text(isVote()
+            ? (onlyMyTable ? t('Close voting for my table') : t('Close voting now'))
+            : (onlyMyTable ? t('Stop banning for my table') : t('Stop banning now')));
 }
 
 function renderTables() {
@@ -385,8 +392,8 @@ function renderTables() {
         const $table = $('<div class="event-table">').toggleClass('mine', !!player && player.table == table.number);
 
         if (event_data.tables.length > 1) {
-            $('<h3>').text('Table ' + table.number)
-                .append(event_data.seating && table.locked ? $('<span class="locked">').text('Locked in \u2713') : null)
+            $('<h3>').text(t('Table %s', table.number))
+                .append(event_data.seating && table.locked ? $('<span class="locked">').text(t('Locked in') + ' \u2713') : null)
                 .appendTo($table);
         }
 
@@ -398,11 +405,11 @@ function renderTables() {
 
         if (event_data.seating && adminSecretFor(table) && !moving) {
             $('<button type="button" class="small lock-table">').toggleClass('quiet', table.locked).data('table', table.number)
-                .text(table.locked ? 'Unlock' : 'Lock in this table').appendTo($table);
+                .text(table.locked ? t('Unlock') : t('Lock in this table')).appendTo($table);
         }
 
         if (table.draft) {
-            $('<a class="btn">').attr('href', routes.draft + table.draft).text('Go to draft').appendTo($table);
+            $('<a class="btn">').attr('href', routes.draft + table.draft).text(t('Go to draft')).appendTo($table);
         }
         if (table.bans) {
             $table.append(renderResult(table, open.includes(table.number)));
@@ -416,49 +423,49 @@ function renderPlayer(p, table, player) {
     const isMe = !!player && p.id == player.id;
     const $state = $('<span class="state">');
     const $name = $('<span>').append(
-        $('<span>').toggleClass('me', isMe).text(p.name + (isMe ? ' (you)' : '')),
-        p.admin ? $('<span class="table-admin">').text('Admin') : null,
+        $('<span>').toggleClass('me', isMe).text(isMe ? t('%s (you)', p.name) : p.name),
+        p.admin ? $('<span class="table-admin">').text(t('Admin')) : null,
     );
 
     if (moving) {
         // nothing else is possible until that's done
         if (p.id == moving) {
-            $('<button type="button" class="move-player">').data('id', p.id).text('Cancel').appendTo($state);
+            $('<button type="button" class="move-player">').data('id', p.id).text(t('Cancel')).appendTo($state);
         } else if (!table.locked && table.number != event_data.players.find((q) => q.id == moving).table) {
-            $('<button type="button" class="swap-player">').data('id', p.id).text('Swap').appendTo($state);
+            $('<button type="button" class="swap-player">').data('id', p.id).text(t('Swap')).appendTo($state);
         }
         return $('<li>').toggleClass('moving', p.id == moving).append($name, $state);
     }
 
     const isTurn = event_data.turns.includes(p.id);
     if (p.bans.length) {
-        $('<small class="banned">').text('Banned ' + p.bans.join(', ')).appendTo($name);
+        $('<small class="banned">').text(t('Banned %s', p.bans.map((faction) => t(faction)).join(', '))).appendTo($name);
     } else if (inTurns() && p.voted) {
-        $('<small class="banned">').text('Banned nobody').appendTo($name);
+        $('<small class="banned">').text(t('Banned nobody')).appendTo($name);
     } else if (isTurn) {
-        $('<small class="banned">').text(isMe ? 'Your turn to ban' : 'Is banning now').appendTo($name);
+        $('<small class="banned">').text(isMe ? t('Your turn to ban') : t('Is banning now')).appendTo($name);
         if (!isMe && adminSecretFor(table)) {
-            $('<button type="button" class="ban-for">').data('id', p.id).text('Ban for them').appendTo($state);
+            $('<button type="button" class="ban-for">').data('id', p.id).text(t('Ban for them')).appendTo($state);
         }
     }
 
     if (!table.draft) {
-        if (p.voted && !inTurns()) $('<span>').text((isVote() ? 'Voted ' : 'Done ') + '\u2713').appendTo($state);
+        if (p.voted && !inTurns()) $('<span>').text((isVote() ? t('Voted') : t('Done')) + ' \u2713').appendTo($state);
 
         if ((!p.claimed || p.locked) && !player) {
-            $('<button type="button" class="claim-player">').data('id', p.id).text(p.claimed ? 'Log in' : 'This is me').appendTo($state);
+            $('<button type="button" class="claim-player">').data('id', p.id).text(p.claimed ? t('Log in') : t('This is me')).appendTo($state);
         }
         if (p.claimed && ((isMe && !p.voted) || (!isMe && adminSecretFor(table)))) {
-            $('<button type="button" class="unclaim-player">').data('id', p.id).text(isMe ? 'Not me' : 'Release').appendTo($state);
+            $('<button type="button" class="unclaim-player">').data('id', p.id).text(isMe ? t('Not me') : t('Release')).appendTo($state);
         }
         if (event_data.seating && !table.locked && anyAdminSecret()) {
-            $('<button type="button" class="move-player">').data('id', p.id).text('Move').appendTo($state);
+            $('<button type="button" class="move-player">').data('id', p.id).text(t('Move')).appendTo($state);
         }
     }
 
     if (stored('admin')) {
-        $('<button type="button" class="toggle-admin">').data('id', p.id).text(p.admin ? 'Remove admin' : 'Make admin')
-            .attr('title', 'Admins can pick for others, undo picks and release names at their own table').appendTo($state);
+        $('<button type="button" class="toggle-admin">').data('id', p.id).text(p.admin ? t('Remove admin') : t('Make admin'))
+            .attr('title', t('Admins can pick for others, undo picks and release names at their own table')).appendTo($state);
     }
 
     return $('<li>').toggleClass('turn', isTurn).append($name, $state);
@@ -467,34 +474,35 @@ function renderPlayer(p, table, player) {
 function renderResult(table, isOpen) {
     const bans = table.bans;
     const $result = $('<div class="result">');
+    const names = (factions) => factions.map((faction) => t(faction)).join(', ');
 
     $('<p>').append(
-        'Banned: ',
-        $('<strong>').text(bans.banned.length ? bans.banned.join(', ') : isVote() ? 'nothing, nobody voted' : 'nothing'),
+        t('Banned:') + ' ',
+        $('<strong>').text(bans.banned.length ? names(bans.banned) : isVote() ? t('nothing, nobody voted') : t('nothing')),
     ).appendTo($result);
 
     if (bans.decided_by) {
         const explanations = event_data.bans.mode == 'weighted' ? TIE_EXPLANATIONS_POINTS : TIE_EXPLANATIONS;
-        $('<p>').text('Tie between ' + bans.tied.join(', ') + ': ' + explanations[bans.decided_by] + '.').appendTo($result);
+        $('<p>').text(t('Tie between %s: %s.', names(bans.tied), explanations[bans.decided_by])).appendTo($result);
     }
 
     event_data.proposed_galactic_events.forEach((proposed) => {
         const votes = table.galactic_event_votes[proposed.id];
-        const outcome = votes.accept > votes.decline ? 'accepted' : 'declined';
         $('<p>').append(
-            'Galactic event: ',
-            $('<strong>').text(proposed.name + ' ' + outcome),
-            ' (' + votes.accept + ' for, ' + votes.decline + ' against)',
+            t('Galactic event:') + ' ',
+            $('<strong>').text(votes.accept > votes.decline ? t('%s accepted', proposed.name) : t('%s declined', proposed.name)),
+            ' ' + t('(%s for, %s against)', votes.accept, votes.decline),
         ).appendTo($result);
     });
 
     if (bans.tally.length) {
+        const columns = event_data.bans.mode == 'weighted' ? [t('Faction'), t('Points'), t('Players')] : [t('Faction'), t('Votes'), t('Backups')];
         $('<details>').data('table', table.number).prop('open', isOpen).append(
-            $('<summary>').text('All votes'),
+            $('<summary>').text(t('All votes')),
             $('<table>').append(
-                $('<tr>').append(event_data.bans.mode == 'weighted' ? '<th>Faction</th><th>Points</th><th>Players</th>' : '<th>Faction</th><th>Votes</th><th>Backups</th>'),
+                $('<tr>').append(columns.map((column) => $('<th>').text(column))),
                 bans.tally.map((row) => $('<tr>').append(
-                    $('<td>').text(row.faction),
+                    $('<td>').text(t(row.faction)),
                     $('<td>').text(row.votes),
                     $('<td>').text(row.backups),
                 )),
@@ -531,13 +539,13 @@ function renderBallot() {
 
     $('#ballot .voting-only').toggle(!!player);
     $('#ballot .galactic-events').toggle(isMe);
-    $('#ban-turn').text(!inTurns() ? '' : player && !isMe ? "You're choosing for " + player.name + '.' : turnStatus(me()));
-    $('#pass-vote').text(player && !isMe ? 'Skip ' + player.name : 'Ban nobody');
+    $('#ban-turn').text(!inTurns() ? '' : player && !isMe ? t("You're choosing for %s.", player.name) : turnStatus(me()));
+    $('#pass-vote').text(player && !isMe ? t('Skip %s', player.name) : t('Ban nobody'));
 
     const $slots = [];
     for (let i = 0; i < bans.ballot_size; i++) {
-        const place = bans.mode == 'weighted' ? 2 * (bans.ballot_size - i) + 1 + ' points: ' : i < bans.count ? 'Ban: ' : 'Backup: ';
-        $slots.push($('<li>').text(place + (ranking[i] || '\u2026')));
+        const place = bans.mode == 'weighted' ? t('%s points:', 2 * (bans.ballot_size - i) + 1) : i < bans.count ? t('Ban:') : t('Backup:');
+        $slots.push($('<li>').text(place + ' ' + (ranking[i] ? t(ranking[i]) : '\u2026')));
     }
     $('#ranking').empty().append($slots).toggleClass('single', bans.ballot_size == 1);
 
@@ -552,7 +560,7 @@ function renderBallot() {
             .toggleClass('backup', isBackup)
             .attr('aria-pressed', position >= 0)
             .find('.rank').text(position >= 0 && bans.ballot_size > 1 ? position + 1 : '');
-        $(el).find('.banned-by').text(taken.has(faction) ? 'Banned by ' + taken.get(faction) : '');
+        $(el).find('.banned-by').text(taken.has(faction) ? t('Banned by %s', taken.get(faction)) : '');
     });
 
     const answered = !isMe || Object.keys(eventVotes()).length == event_data.proposed_galactic_events.length;
@@ -561,11 +569,11 @@ function renderBallot() {
 }
 function renderSession() {
     const lines = [];
-    if (stored('admin')) lines.push('Admin passkey: ' + stored('admin'));
-    if (stored('secret')) lines.push('Your passkey: ' + stored('secret'));
+    if (stored('admin')) lines.push(t('Admin passkey: %s', stored('admin')));
+    if (stored('secret')) lines.push(t('Your passkey: %s', stored('secret')));
 
     $('#my-passkeys').toggle(lines.length > 0).empty().append(
         lines.map((line) => $('<strong>').text(line).add('<br />')),
-        'Write this down, you need it if you want to continue on another device.',
+        t('Write this down, you need it if you want to continue on another device.'),
     );
 }

@@ -38,7 +38,7 @@ class HandleTableAdminRequest extends EventRequestHandler implements ChangesDraf
 
     private function changeEvent(Event $event): Event
     {
-        $player = $event->players[$this->playerId()->value] ?? throw EventException::invalid('Player not found');
+        $player = $event->players[$this->playerId()->value] ?? throw EventException::invalid(t('Player not found'));
         $atThisTable = array_filter($event->players, fn (EventPlayer $p) => $p->table == $player->table);
 
         $this->change($event->secrets, array_keys($atThisTable));
@@ -55,7 +55,7 @@ class HandleTableAdminRequest extends EventRequestHandler implements ChangesDraf
     private function changeDraft(Draft $draft): void
     {
         if (! isset($draft->players[$this->playerId()->value])) {
-            throw EventException::invalid('Player not found');
+            throw EventException::invalid(t('Player not found'));
         }
         $this->change($draft->secrets, array_keys($draft->players));
         app()->repository->save($draft);
@@ -65,13 +65,13 @@ class HandleTableAdminRequest extends EventRequestHandler implements ChangesDraf
     private function change(Secrets $secrets, array $atThisTable): void
     {
         if (! $secrets->checkAdminSecret($this->stringParameter('admin'))) {
-            throw new EventException('Only the organiser can choose admins', 403);
+            throw new EventException(t('Only the organiser can choose admins'), 403);
         }
 
         $isAdmin = $this->stringParameter('table_admin') == '1';
         $others = array_diff(array_intersect($secrets->tableAdmins, $atThisTable), [$this->playerId()->value]);
         if (! $isAdmin && $secrets->isTableAdmin($this->playerId()) && empty($others)) {
-            throw EventException::invalid('This table needs at least one admin. Choose someone else first.');
+            throw EventException::invalid(t('This table needs at least one admin. Choose someone else first.'));
         }
 
         $secrets->setTableAdmin($this->playerId(), $isAdmin);
@@ -82,7 +82,7 @@ class HandleTableAdminRequest extends EventRequestHandler implements ChangesDraf
         try {
             return app()->repository->load($id);
         } catch (DraftRepositoryException) {
-            throw new EventException('Draft not found', 404);
+            throw new EventException(t('Draft not found'), 404);
         }
     }
 

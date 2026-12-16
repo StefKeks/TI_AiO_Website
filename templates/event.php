@@ -13,7 +13,7 @@
     $title = $event->settings->name . ' | TI4 - Milty Draft';
     $styles = ['event'];
     $heading = $event->settings->name;
-    $subtitle = $multipleTables ? 'Find your table' : 'Before the draft';
+    $subtitle = $multipleTables ? t('Find your table') : t('Before the draft');
     include 'templates/head.php';
 ?>
 <body>
@@ -23,99 +23,106 @@
             <div class="card">
                 <p id="event-status" role="status"></p>
                 <div class="buttons">
-                    <button type="button" class="quiet" id="copy-link">Copy link to share</button>
-                    <button type="button" class="quiet show-qr">Show QR code</button>
+                    <button type="button" class="quiet" id="copy-link"><?= t('Copy link to share') ?></button>
+                    <button type="button" class="quiet show-qr"><?= t('Show QR code') ?></button>
                     <?php if ($mode == \App\Event\BanMode::TURNS) : ?>
                         <button type="button" class="quiet" id="toggle-sound"><?= \App\Http\Navigation::icon('sound') ?> <span></span></button>
                     <?php endif; ?>
-                    <button type="button" id="lock-tables">Lock in all tables</button>
-                    <button type="button" id="close-voting">Close voting now</button>
+                    <button type="button" id="lock-tables"><?= t('Lock in all tables') ?></button>
+                    <button type="button" id="close-voting"><?= t('Close voting now') ?></button>
                 </div>
             </div>
 
-            <h2><?= $multipleTables ? 'Tables' : 'Players' ?></h2>
+            <h2><?= $multipleTables ? t('Tables') : t('Players') ?></h2>
             <div id="event-tables"></div>
 
             <?php
                 $settings = $event->settings;
                 // without a vote, drawn events are in this list as well
                 if ($event->bans->enabled()) {
-                    $galacticEventsTitle = 'Galactic events that are always in play';
+                    $galacticEventsTitle = t('Galactic events that are always in play');
                 }
                 include 'templates/galactic-events.php';
             ?>
 
             <?php if ($event->bans->enabled()) : ?>
                 <div id="ballot" class="card">
-                    <h3 id="ballot-title"><?= $mode->isVote() ? 'Your vote' : 'Bans' ?></h3>
+                    <h3 id="ballot-title"><?= $mode->isVote() ? t('Your vote') : t('Bans') ?></h3>
                     <?php if ($mode->isVote()) : ?>
                         <?php if ($event->factionPool !== null) : ?>
                             <p>
-                                These <strong><?= count($event->factionPool) ?> factions</strong> were drawn for the draft.
-                                <strong><?= $number == 1 ? 'One of them gets' : $number . ' of them get' ?> banned</strong>,
-                                and you draft from the other <?= count($event->factionPool) - $number ?>.
+                                <?= t('These <strong>%s factions</strong> were drawn for the draft.', count($event->factionPool)) ?>
+                                <?= $number == 1
+                                    ? t('<strong>One of them gets banned</strong>, and you draft from the other %s.', count($event->factionPool) - $number)
+                                    : t('<strong>%s of them get banned</strong>, and you draft from the other %s.', $number, count($event->factionPool) - $number) ?>
                             </p>
                         <?php endif; ?>
                         <p>
-                            Choose <strong><?= $size ?></strong> factions, the one you want to get rid of the most goes first.
+                            <?= t('Choose <strong>%s</strong> factions, the one you want to get rid of the most goes first.', $size) ?>
                             <?php if ($mode == \App\Event\BanMode::WEIGHTED) : ?>
-                                It gets <?= 2 * $size + 1 ?> points, every one after that 2 less.
-                                The <?= $number == 1 ? 'faction' : $number . ' factions' ?> with the most points <?= $number == 1 ? 'is' : 'are' ?> banned.
+                                <?= t('It gets %s points, every one after that 2 less.', 2 * $size + 1) ?>
+                                <?= $number == 1 ? t('The faction with the most points is banned.') : t('The %s factions with the most points are banned.', $number) ?>
                             <?php else : ?>
-                                The first <?= $number == 1 ? 'one is your ban vote' : $number . ' are your ban votes' ?>.
-                                The last <?= \App\Event\BanSettings::BACKUP_VOTES ?> are backups<?= $splitTies ? '' : ', they only count if there is a tie' ?>.
+                                <?= $number == 1 ? t('The first one is your ban vote.') : t('The first %s are your ban votes.', $number) ?>
+                                <?= $splitTies
+                                    ? t('The last %s are backups.', \App\Event\BanSettings::BACKUP_VOTES)
+                                    : t('The last %s are backups, they only count if there is a tie.', \App\Event\BanSettings::BACKUP_VOTES) ?>
                             <?php endif; ?>
                         </p>
                         <?php if ($splitTies) : ?>
-                            <p>If there is a tie, the tied factions are divided over the tables.<?= $mode == \App\Event\BanMode::VOTE ? ' Backups decide which table comes first.' : '' ?></p>
+                            <p><?= t('If there is a tie, the tied factions are divided over the tables.') ?><?= $mode == \App\Event\BanMode::VOTE ? ' ' . t('Backups decide which table comes first.') : '' ?></p>
                         <?php elseif ($splitLastTies) : ?>
-                            <p>If factions are still tied after counting <?= $mode == \App\Event\BanMode::VOTE ? 'the backups' : 'how many players have chosen them' ?>, they are divided over the tables.</p>
+                            <p><?= $mode == \App\Event\BanMode::VOTE
+                                ? t('If factions are still tied after counting the backups, they are divided over the tables.')
+                                : t('If factions are still tied after counting how many players have chosen them, they are divided over the tables.') ?></p>
                         <?php endif; ?>
                         <p>
-                            <?= $perTable && $multipleTables ? 'Your vote only counts for your own table.' : 'Everyone votes together.' ?>
-                            Votes are saved without your name. Others can see that you voted, but not what you voted for. You can't change your vote afterwards.
+                            <?= $perTable && $multipleTables ? t('Your vote only counts for your own table.') : t('Everyone votes together.') ?>
+                            <?= t('Votes are saved without your name. Others can see that you voted, but not what you voted for. You can\'t change your vote afterwards.') ?>
                         </p>
                     <?php else : ?>
                         <p>
-                            These <strong><?= count($event->factionPool ?? []) ?> factions</strong> were drawn for the draft.
-                            <strong>Everyone bans <?= $number == 1 ? 'one' : $number ?></strong>, and you draft from what's left.
-                            <?= ! $multipleTables ? '' : ($perTable ? 'Bans only count for your own table.' : 'Bans count for all tables.') ?>
+                            <?= t('These <strong>%s factions</strong> were drawn for the draft.', count($event->factionPool ?? [])) ?>
+                            <?= $number == 1
+                                ? t('<strong>Everyone bans one</strong>, and you draft from what\'s left.')
+                                : t('<strong>Everyone bans %s</strong>, and you draft from what\'s left.', $number) ?>
+                            <?= ! $multipleTables ? '' : ($perTable ? t('Bans only count for your own table.') : t('Bans count for all tables.')) ?>
                         </p>
                         <?php if ($mode == \App\Event\BanMode::SECRET) : ?>
-                            <p>Nobody sees what you ban, it's saved without your name. The banned factions are shown when everyone is done. If several players ban the same one, there's more left to draft.</p>
+                            <p><?= t('Nobody sees what you ban, it\'s saved without your name. The banned factions are shown when everyone is done. If several players ban the same one, there\'s more left to draft.') ?></p>
                         <?php endif; ?>
                         <p id="ban-turn" role="status"></p>
                     <?php endif; ?>
 
                     <?php if (! empty($event->proposedGalacticEvents)) : ?>
                         <div class="galactic-events">
-                            <h4><?= count($event->proposedGalacticEvents) > 1 ? 'Do you want to play with these galactic events?' : 'Do you want to play with this galactic event?' ?></h4>
-                            <p class="help">Drawn at random. Only used if more players accept than decline, so not if there is a tie.</p>
+                            <h4><?= count($event->proposedGalacticEvents) > 1 ? t('Do you want to play with these galactic events?') : t('Do you want to play with this galactic event?') ?></h4>
+                            <p class="help"><?= t('Drawn at random. Only used if more players accept than decline, so not if there is a tie.') ?></p>
                             <?php foreach ($event->proposedGalacticEvents as $id) : ?>
                                 <?php $galacticEvent = \App\TwilightImperium\GalacticEvent::all()[$id]; ?>
-                                <fieldset class="event-vote" data-id="<?= $id ?>" aria-label="<?= htmlspecialchars($galacticEvent->name) ?>">
+                                <fieldset class="event-vote" data-id="<?= $id ?>" aria-label="<?= htmlspecialchars(t($galacticEvent->name)) ?>">
                                     <p class="event-title"><?php include 'templates/galactic-event-title.php'; ?></p>
-                                    <p class="event-summary"><?= htmlspecialchars($galacticEvent->summary) ?></p>
+                                    <p class="event-summary"><?= htmlspecialchars(t($galacticEvent->summary)) ?></p>
                                     <div class="answers">
-                                        <label><input type="radio" name="event_<?= $id ?>" value="accept" /> Accept</label>
-                                        <label><input type="radio" name="event_<?= $id ?>" value="decline" /> Decline</label>
+                                        <label><input type="radio" name="event_<?= $id ?>" value="accept" /> <?= t('Accept') ?></label>
+                                        <label><input type="radio" name="event_<?= $id ?>" value="decline" /> <?= t('Decline') ?></label>
                                     </div>
                                     <details class="event-more">
-                                        <summary>What exactly does it do?</summary>
+                                        <summary><?= t('What exactly does it do?') ?></summary>
                                         <?php include 'templates/galactic-event-effect.php'; ?>
                                     </details>
                                 </fieldset>
                             <?php endforeach; ?>
                         </div>
-                        <h4 class="voting-only">Which factions do you want to ban?</h4>
+                        <h4 class="voting-only"><?= t('Which factions do you want to ban?') ?></h4>
                     <?php endif; ?>
 
                     <div class="voting-only">
                         <ol id="ranking"></ol>
                         <p class="buttons">
-                            <button type="button" id="submit-vote" disabled><?= $mode->isVote() ? 'Submit vote' : 'Ban' ?></button>
+                            <button type="button" id="submit-vote" disabled><?= $mode->isVote() ? t('Submit vote') : t('Ban') ?></button>
                             <?php if (! $mode->isVote()) : ?>
-                                <button type="button" class="quiet" id="pass-vote">Ban nobody</button>
+                                <button type="button" class="quiet" id="pass-vote"><?= t('Ban nobody') ?></button>
                             <?php endif; ?>
                         </p>
                     </div>
@@ -125,22 +132,22 @@
                             <button type="button" class="ballot-faction" aria-pressed="false" data-faction="<?= htmlspecialchars($faction->name) ?>">
                                 <span class="rank"></span>
                                 <img src="<?= url('img/factions/ti_' . $faction->id . '.png') ?>" alt="" />
-                                <span class="name"><?= htmlspecialchars($faction->name) ?> <small class="banned-by"></small></span>
+                                <span class="name"><?= htmlspecialchars(t($faction->name)) ?> <small class="banned-by"></small></span>
                             </button>
                         <?php endforeach; ?>
                     </div>
-                    <p class="help">Not sure about a faction? Everything about each one is in the <a target="_blank" rel="noopener" href="<?= url('rules') ?>">rules overview</a>, under "Factions".</p>
+                    <p class="help"><?= t('Not sure about a faction? Everything about each one is in the %srules overview%s, under "Factions".', '<a target="_blank" rel="noopener" href="' . url('rules') . '">', '</a>') ?></p>
                 </div>
             <?php endif; ?>
 
             <div id="event-session" class="card">
-                <h3>Passkey</h3>
+                <h3><?= t('Passkey') ?></h3>
                 <p id="my-passkeys"></p>
                 <form id="restore-form">
-                    <p>Switching to another device? Enter your passkey there to continue.</p>
+                    <p><?= t('Switching to another device? Enter your passkey there to continue.') ?></p>
                     <div class="inline-form">
-                        <input type="text" name="secret" placeholder="Passkey" aria-label="Passkey" autocomplete="off" />
-                        <button type="submit">Continue</button>
+                        <input type="text" name="secret" placeholder="<?= t('Passkey') ?>" aria-label="<?= t('Passkey') ?>" autocomplete="off" />
+                        <button type="submit"><?= t('Continue') ?></button>
                     </div>
                 </form>
             </div>
@@ -152,7 +159,7 @@
     <div class="popup" id="error-popup">
         <div class="content">
             <p id="error-message"></p>
-            <div class="buttons"><button type="button" id="close-error">Ok</button></div>
+            <div class="buttons"><button type="button" id="close-error"><?= t('Ok') ?></button></div>
         </div>
     </div>
 

@@ -19,7 +19,7 @@ class HandleSwapPlayersRequest extends EventRequestHandler
         $playerId = $this->playerId();
         $otherId = trim($this->stringParameter('other'));
         if ($otherId == '') {
-            throw EventException::invalid('Player not found');
+            throw EventException::invalid(t('Player not found'));
         }
 
         return app()->events()->update($eventId, function (Event $event) use ($playerId, $otherId) {

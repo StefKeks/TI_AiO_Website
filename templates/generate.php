@@ -372,7 +372,9 @@
 
     <?php require_once 'templates/rules.php'; ?>
     <?php require_once 'templates/tutorials.php'; ?>
-    <?php require_once 'templates/faq.php'; ?>
+    <?php include 'templates/downloads.php'; ?>
+    <?php include 'templates/faq.php'; ?>
+    <?php include 'templates/credits.php'; ?>
 </main>
 
 <?php include 'templates/loading.php'; ?>

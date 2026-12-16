@@ -6,6 +6,12 @@ namespace App\Http;
 
 use App\Draft\Commands\GenerateDraft;
 use App\Draft\Draft;
+use App\Event\BanMode;
+use App\Event\BanSettings;
+use App\Event\Commands\CreateEvent;
+use App\Event\Event;
+use App\Event\TieBreak;
+use App\Event\VoteScope;
 use App\Testing\CompletesDrafts;
 use App\Testing\Factories\DraftSettingsFactory;
 use App\Testing\TestCase;
@@ -21,6 +27,7 @@ class LanguageTest extends TestCase
     private const ROOT = __DIR__ . '/../../';
 
     private ?Draft $draft = null;
+    private ?Event $event = null;
 
     #[After]
     protected function cleanUp(): void
@@ -29,6 +36,9 @@ class LanguageTest extends TestCase
         unset($_COOKIE[Language::COOKIE]);
         if ($this->draft != null) {
             app()->repository->delete($this->draft->id);
+        }
+        if ($this->event != null) {
+            app()->events()->delete($this->event->id);
         }
         if (file_exists('tmp/test-drafts/history.jsonl')) {
             unlink('tmp/test-drafts/history.jsonl');
@@ -150,7 +160,7 @@ class LanguageTest extends TestCase
     #[DataProvider('translations')]
     public function longTextsHaveTheSameParts(string $language): void
     {
-        foreach (['rules-game', 'rules-credits'] as $template) {
+        foreach (['rules-game', 'rules-credits', 'faq'] as $template) {
             $tags = function (string $language) use ($template): array {
                 preg_match_all('/<(\/?[a-z0-9]+)/', (string) file_get_contents(self::ROOT . "templates/$template.$language.php"), $matches);
 
@@ -160,7 +170,7 @@ class LanguageTest extends TestCase
         }
     }
 
-    /** @return array<string> what visitors can read on a page, without the FAQ and the originals of translated names */
+    /** @return array<string> what visitors can read on a page, without the originals of translated names */
     private static function sentences(string $html): array
     {
         $html = preg_replace('/<script\b.*?<\/script>|<style\b.*?<\/style>|<small class="original".*?<\/small>/s', '', $html);
@@ -172,6 +182,64 @@ class LanguageTest extends TestCase
 
         // names can be the same in every language, also lists of them: "Harka Leeds / Odlynn Myrr"
         return array_values(array_filter($texts, fn (string $text) => preg_match('/\s[a-z]{2}/', $text) && str_word_count($text) > (preg_match('/[.?!]$/', $text) ? 2 : 5)));
+    }
+
+    /** Compares a page in English with the translated one */
+    private function assertTranslated(string $language, string $route, int $minimum): void
+    {
+        Language::use(Language::DEFAULT);
+        $english = app()->handlerForRequest($route)->handle()->getBody();
+        $this->assertStringContainsString('<html lang="en"', $english);
+        $this->assertStringNotContainsString('class="original"', $english);
+
+        Language::use($language);
+        $translated = app()->handlerForRequest($route)->handle()->getBody();
+        $this->assertStringContainsString('<html lang="' . $language . '"', $translated);
+
+        $this->assertGreaterThan($minimum, count(self::sentences($english)), $route);
+        $this->assertSame([], array_values(array_intersect(self::sentences($translated), self::sentences($english))), $route);
+    }
+
+    /** @return iterable<string, array{string, int, BanSettings}> */
+    public static function votes(): iterable
+    {
+        foreach (array_keys(array_diff_key(Language::ALL, [Language::DEFAULT => ''])) as $language) {
+            yield $language . ', one table' => [$language, 1, new BanSettings(1)];
+            yield $language . ', tables vote together' => [$language, 2, new BanSettings(2, VoteScope::SHARED, TieBreak::SPLIT)];
+            yield $language . ', tables vote on their own' => [$language, 2, new BanSettings(1, VoteScope::TABLE)];
+            yield $language . ', points' => [$language, 2, new BanSettings(2, VoteScope::SHARED, TieBreak::BOTH, BanMode::WEIGHTED)];
+            yield $language . ', in turns' => [$language, 2, new BanSettings(1, VoteScope::SHARED, mode: BanMode::TURNS)];
+            yield $language . ', in secret' => [$language, 2, new BanSettings(2, VoteScope::TABLE, mode: BanMode::SECRET)];
+        }
+    }
+
+    #[Test]
+    #[DataProvider('votes')]
+    public function theVotingPageIsTranslated(string $language, int $tables, BanSettings $bans): void
+    {
+        $this->event = (new CreateEvent(DraftSettingsFactory::make([
+            'name' => 'Test',
+            'playerNames' => ['Amy', 'Ben', 'Cat', 'Dan', 'Eve', 'Fay'],
+            'numberOfSlices' => 7,
+            'numberOfFactions' => 12,
+            'customFactions' => [],
+            'minimumLegendaryPlanets' => 0,
+            'minimumTwoAlphaBetaWormholes' => false,
+        ]), $tables, $bans))->handle();
+
+        $this->assertTranslated($language, '/e/' . $this->event->id, 5);
+        $this->assertSame('Diesen Zugangscode hat niemand', $this->errorFor('/api/event/restore', ['event' => $this->event->id, 'secret' => 'nope']));
+    }
+
+    private function errorFor(string $route, array $data): string
+    {
+        $_POST = $data;
+
+        try {
+            return json_decode(app()->handlerForRequest($route)->handle()->getBody(), true)['error'];
+        } finally {
+            $_POST = [];
+        }
     }
 
     #[Test]
@@ -191,31 +259,18 @@ class LanguageTest extends TestCase
             'minimumTwoAlphaBetaWormholes' => false,
         ])))->handle();
 
-        $compare = function (string $route, int $minimum) use ($language): void {
-            Language::use(Language::DEFAULT);
-            $english = app()->handlerForRequest($route)->handle()->getBody();
-            $this->assertStringContainsString('<html lang="en"', $english);
-            $this->assertStringNotContainsString('class="original"', $english);
-
-            Language::use($language);
-            $translated = app()->handlerForRequest($route)->handle()->getBody();
-            $this->assertStringContainsString('<html lang="' . $language . '"', $translated);
-
-            $this->assertGreaterThan($minimum, count(self::sentences($english)), $route);
-            $this->assertSame([], array_values(array_intersect(self::sentences($translated), self::sentences($english))), $route);
-        };
-
         app()->repository->save($this->draft);
         foreach (['' => 15, '/game' => 0, '/components' => 0] as $page => $minimum) {
-            $compare('/d/' . $this->draft->id . $page, $minimum);
+            $this->assertTranslated($language, '/d/' . $this->draft->id . $page, $minimum);
         }
 
         $this->completeDraft($this->draft);
         app()->repository->save($this->draft);
         foreach (['' => 15, '/game' => 2, '/components' => 3] as $page => $minimum) {
-            $compare('/d/' . $this->draft->id . $page, $minimum);
+            $this->assertTranslated($language, '/d/' . $this->draft->id . $page, $minimum);
         }
-        $compare('/rules', 500);
-        $compare('/d/doesnotexist', 0);
+        $this->assertTranslated($language, '/rules', 500);
+        $this->assertTranslated($language, '/', 100);
+        $this->assertTranslated($language, '/d/doesnotexist', 0);
     }
 }

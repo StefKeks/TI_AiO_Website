@@ -19,7 +19,7 @@ class HandleRestoreEventSessionRequest extends EventRequestHandler
         }
 
         $playerId = $event->secrets->playerIdBySecret($secret)
-            ?? throw new EventException('Nobody has that passkey', 403);
+            ?? throw new EventException(t('Nobody has that passkey'), 403);
 
         return $this->eventJson($event, ['player' => $playerId->value, 'secret' => $secret]);
     }

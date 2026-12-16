@@ -62,6 +62,23 @@ class NavigationTest extends TestCase
         $this->assertSame(url('d/' . $this->testDraft->id . '#map'), Navigation::items('game', $this->testDraft)['map']['href']);
     }
 
+    /** They only work if the page has that part */
+    #[Test]
+    public function partsThatAreLinkedExist(): void
+    {
+        $pages = ['generate.php' => Navigation::items('setup'), 'draft.php' => Navigation::items('draft', $this->testDraft)];
+        foreach ($pages as $file => $items) {
+            $content = (string) file_get_contents('templates/' . $file);
+            foreach (array_filter($items, fn (array $i) => str_starts_with($i['href'], '#')) as $item) {
+                $id = substr($item['href'], 1);
+                $this->assertTrue(
+                    str_contains($content, 'id="' . $id . '"') || str_contains($content, "'templates/$id.php'"),
+                    "$file has no part called $id",
+                );
+            }
+        }
+    }
+
     #[Test]
     public function theGameIsHiddenUntilTheDraftIsDone(): void
     {

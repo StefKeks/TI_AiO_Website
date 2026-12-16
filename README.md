@@ -55,6 +55,10 @@ To make this app as lean and mean (and easy to understand for anyone) as possibl
 3. That Draft ID is also the Draft URL: APP_URL/d/{draft-id} (URL rewriting is done via Caddy locally)
 4. Players (or the Admin) make draft choices, which updates the draft json file (with very loose security, since we're assuming a very low amount of bad actors)
 
+### Downloads
+
+The tab is `templates/downloads.php`. It only links to the PDFs of the publishers and to the pages of the 3D models, so check these links now and then. Don't add files of others here, also not changed versions, unless their licence allows it.
+
 ### Translations
 
 The site is written in English, and visitors can switch to German with the flags at the top. Their choice is saved in a cookie (see `app/Http/Language.php`).
@@ -62,9 +66,9 @@ The site is written in English, and visitors can switch to German with the flags
 * Texts are looked up with `t('English text')`, both in PHP and in JavaScript. Values go where it says `%s`: `t('Round %s started', $round)`.
 * The translations are in `data/de`: `names.json`, `cards.json` and `factions.json` for the game, `interface.json` for pages and `scripts.json` for JavaScript. The English text is the key. If it isn't in there, visitors see the English text.
 * If a word has two meanings, add a note behind a line: `t('Warfare|color')`. The note is never shown.
-* The long texts of the rules overview are templates of their own: `templates/rules-game.de.php` and `templates/rules-credits.de.php`. Change them together with the English ones.
+* Long texts are templates of their own: `templates/rules-game.de.php`, `templates/rules-credits.de.php` and `templates/faq.de.php`. Change them together with the English ones.
 * Data, drafts and games are always saved in English, so everyone at a table can use their own language.
-* Not translated: the FAQ, the voting page, the overview of an event, the history, notifications and error messages of the draft.
+* Not translated: the overview of an event, the history, notifications and error messages of the draft.
 
 When you change or add an English text, `LanguageTest` tells you which translations are missing.
 

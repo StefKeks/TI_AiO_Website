@@ -21,8 +21,8 @@ class Navigation
 
     /** Parts of the same page, links to them don't have to load anything */
     private const TABS = [
-        'setup' => ['generator', 'rules', 'tutorials', 'faq'],
-        'draft' => ['draft', 'map', 'regen', 'log', 'config', 'session', 'rules', 'tutorials', 'faq'],
+        'setup' => ['generator', 'rules', 'tutorials', 'downloads', 'faq', 'credits'],
+        'draft' => ['draft', 'map', 'regen', 'log', 'config', 'session', 'rules', 'tutorials', 'downloads', 'faq', 'credits'],
     ];
 
     private const ICONS = [
@@ -40,6 +40,8 @@ class Navigation
         'config' => '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/>',
         'session' => '<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M15.5 7.5l3 3"/>',
         'tutorials' => '<path d="M7 4l13 8-13 8z"/>',
+        'downloads' => '<path d="M6 3h8l4 4v14H6zM14 3v4h4M12 10v7M9 14l3 3 3-3"/>',
+        'credits' => '<path d="M12 20c-4.5-3.2-8-6.3-8-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 8 2.4c0 3.9-3.5 7-8 10.2z"/>',
         'faq' => '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>',
         'more' => '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
         'install' => '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
@@ -69,7 +71,9 @@ class Navigation
                 'history' => ['History', url('stats'), self::BAR],
                 'rules' => ['Rules', url('rules'), self::BAR],
                 'tutorials' => ['Tutorials', url('#tutorials'), self::WIDE],
+                'downloads' => ['Downloads', url('#downloads'), self::WIDE],
                 'faq' => ['FAQ', url('#faq'), self::MENU],
+                'credits' => ['Credits', url('#credits'), self::MENU],
             ],
         };
 
@@ -111,7 +115,9 @@ class Navigation
             'config' => ['Settings used', $url . '#config', self::MENU],
             'history' => ['History', url('stats'), self::WIDE],
             'tutorials' => ['Tutorials', url('#tutorials'), self::MENU],
+            'downloads' => ['Downloads', url('#downloads'), self::MENU],
             'faq' => ['FAQ', url('#faq'), self::MENU],
+            'credits' => ['Credits', url('#credits'), self::MENU],
             'new' => ['New draft', url(''), self::MENU],
         ]);
     }
@@ -125,7 +131,9 @@ class Navigation
             'rules' => ['Rules', url('rules'), self::BAR],
             'history' => ['History', url('stats'), self::WIDE],
             'tutorials' => ['Tutorials', url('#tutorials'), self::MENU],
+            'downloads' => ['Downloads', url('#downloads'), self::MENU],
             'faq' => ['FAQ', url('#faq'), self::MENU],
+            'credits' => ['Credits', url('#credits'), self::MENU],
             'new' => ['New draft', url(''), self::MENU],
         ];
     }

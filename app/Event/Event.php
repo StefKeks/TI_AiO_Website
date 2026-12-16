@@ -108,7 +108,7 @@ class Event
         $player = $this->playerBeforeDraft($id);
 
         if (! $this->secrets->checkPassword($id, $password)) {
-            throw new EventException('Wrong password', 403);
+            throw new EventException(t('Wrong password'), 403);
         }
 
         // the password also works to continue on another device
@@ -117,7 +117,7 @@ class Event
             return $existingSecret;
         }
         if ($player->claimed) {
-            throw EventException::invalid('This player has already been claimed');
+            throw EventException::invalid(t('This player has already been claimed'));
         }
         $player->claimed = true;
         $this->secrets->setPassword($id, $password);
@@ -160,20 +160,20 @@ class Event
             throw EventException::notAllowed();
         }
         if (! $this->isSeating()) {
-            throw EventException::invalid("The tables are locked in, players can't be moved anymore");
+            throw EventException::invalid(t('The tables are locked in, players can\'t be moved anymore'));
         }
 
-        $player = $this->players[$id->value] ?? throw EventException::invalid('Player not found');
-        $other = $this->players[$otherId->value] ?? throw EventException::invalid('Player not found');
+        $player = $this->players[$id->value] ?? throw EventException::invalid(t('Player not found'));
+        $other = $this->players[$otherId->value] ?? throw EventException::invalid(t('Player not found'));
         if ($player->table != $table || $other->table != $otherTable) {
-            throw EventException::invalid('Someone else has just moved one of these players, please try again');
+            throw EventException::invalid(t('Someone else has just moved one of these players, please try again'));
         }
         if ($table == $otherTable) {
-            throw EventException::invalid('These players are already at the same table');
+            throw EventException::invalid(t('These players are already at the same table'));
         }
         foreach ($this->tables as $t) {
             if ($t->locked && in_array($t->number, [$table, $otherTable], true)) {
-                throw EventException::invalid(sprintf('Table %d is already locked in', $t->number));
+                throw EventException::invalid(t('Table %s is already locked in', $t->number));
             }
         }
 
@@ -186,7 +186,7 @@ class Event
         }
         foreach ($hadAdmin as $number) {
             if (! $this->hasAdminAt($number)) {
-                throw EventException::invalid(sprintf('Table %d would be left without an admin, so swap them with another admin', $number));
+                throw EventException::invalid(t('Table %s would be left without an admin, so swap them with another admin', $number));
             }
         }
     }
@@ -223,12 +223,12 @@ class Event
             throw EventException::notAllowed();
         }
         if (! $this->isSeating()) {
-            throw EventException::invalid('All tables are already locked in');
+            throw EventException::invalid(t('All tables are already locked in'));
         }
 
         $tables = array_filter($this->tables, fn (EventTable $t) => in_array($number, [null, $t->number], true));
         if ($tables == []) {
-            throw EventException::invalid('Table not found');
+            throw EventException::invalid(t('Table not found'));
         }
         foreach ($tables as $table) {
             $table->locked = $locked;
@@ -285,13 +285,13 @@ class Event
             throw EventException::notAllowed();
         }
         if ($this->isSeating()) {
-            throw EventException::invalid('This starts as soon as all tables are locked in');
+            throw EventException::invalid(t('This starts as soon as all tables are locked in'));
         }
         if ($player->voted) {
-            throw EventException::invalid($this->bans->mode->isVote() ? 'You have already voted' : 'This player has already had their turn');
+            throw EventException::invalid($this->bans->mode->isVote() ? t('You have already voted') : t('This player has already had their turn'));
         }
         if ($inTurns && ! in_array($id->value, $this->currentBanners(), true)) {
-            throw EventException::invalid("It's someone else's turn to ban");
+            throw EventException::invalid(t('It\'s someone else\'s turn to ban'));
         }
 
         $ranking = $pass && ! $this->bans->mode->isVote() ? [] : $this->validRanking($player, $ranking);
@@ -323,7 +323,7 @@ class Event
             count(array_filter($ranking, fn ($f) => in_array($f, $allowed, true))) != $size ||
             count(array_unique($ranking)) != $size
         ) {
-            throw EventException::invalid($size == 1 ? 'Choose a faction' : sprintf('Choose %d different factions', $size));
+            throw EventException::invalid($size == 1 ? t('Choose a faction') : t('Choose %s different factions', $size));
         }
 
         $sameBans = array_filter(
@@ -332,7 +332,7 @@ class Event
         );
         $taken = array_intersect($ranking, $this->bansOf($sameBans));
         if ($taken != []) {
-            throw EventException::invalid(sprintf('%s is already banned', reset($taken)));
+            throw EventException::invalid(t('%s is already banned', t(reset($taken))));
         }
 
         return array_values($ranking);
@@ -346,7 +346,7 @@ class Event
             $galacticEventVotes[$galacticEvent] = match (is_array($galacticEvents) ? $galacticEvents[$galacticEvent] ?? null : null) {
                 'accept' => true,
                 'decline' => false,
-                default => throw EventException::invalid('Accept or decline every galactic event'),
+                default => throw EventException::invalid(t('Accept or decline every galactic event')),
             };
         }
 
@@ -355,11 +355,11 @@ class Event
 
     private function playerBeforeDraft(PlayerId $id): EventPlayer
     {
-        $player = $this->players[$id->value] ?? throw EventException::invalid('Player not found');
+        $player = $this->players[$id->value] ?? throw EventException::invalid(t('Player not found'));
 
         foreach ($this->tables as $table) {
             if ($table->number == $player->table && $table->isOpen()) {
-                throw EventException::invalid('This table has already started drafting');
+                throw EventException::invalid(t('This table has already started drafting'));
             }
         }
 
@@ -386,7 +386,7 @@ class Event
             'seating' => $this->isSeating(),
             'preset_teams' => $this->hasPresetTeams(),
             'proposed_galactic_events' => array_map(
-                fn (string $id) => ['id' => $id, 'name' => GalacticEvent::all()[$id]->name],
+                fn (string $id) => ['id' => $id, 'name' => t(GalacticEvent::all()[$id]->name)],
                 $this->proposedGalacticEvents,
             ),
         ];

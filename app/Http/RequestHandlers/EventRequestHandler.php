@@ -42,7 +42,7 @@ abstract class EventRequestHandler extends RequestHandler
     {
         $id = $this->stringParameter('player');
         if (trim($id) == '') {
-            throw EventException::invalid('Player not found');
+            throw EventException::invalid(t('Player not found'));
         }
 
         return PlayerId::fromString($id);

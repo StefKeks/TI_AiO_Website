@@ -1388,6 +1388,44 @@ button.slice-graph:hover {
   margin-top: 30px;
 }
 
+/* ---- Downloads and credits ---- */
+
+.downloads {
+  margin-bottom: 10px;
+  list-style: none;
+}
+
+.downloads li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.downloads li > span {
+  flex: 1 1 auto;
+}
+
+.downloads .files {
+  display: flex;
+  gap: 8px;
+}
+
+#downloads .btn small {
+  font-weight: 400;
+}
+
+#downloads .buttons:not(:last-child) {
+  margin-bottom: 14px;
+}
+
+#credits ul, .question ul {
+  margin-bottom: 1em;
+  padding-left: 1.2em;
+}
+
 /* ---- Galactic events ---- */
 
 .galactic-events {

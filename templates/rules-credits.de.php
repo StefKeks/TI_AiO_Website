@@ -1,10 +1,6 @@
 <h4>Woher das kommt</h4>
 <p>
-    Alles hier ist gekürzt. Im Zweifel entscheidet die Karte oder das Regelheft (Links auf Englisch):
-    <a target="_blank" rel="noopener" href="https://images-cdn.fantasyflightgames.com/filer_public/f3/c6/f3c66512-8e19-4f30-a0d4-d7d75701fd37/ti-k0289_learn_to_playcompressed.pdf">Spielregeln</a>,
-    <a target="_blank" rel="noopener" href="https://images-cdn.fantasyflightgames.com/filer_public/51/55/51552c7f-c05c-445b-84bf-4b073456d008/ti10_pok_living_rules_reference_20_web.pdf">Referenzhandbuch</a>,
-    <a target="_blank" rel="noopener" href="https://images-cdn.fantasyflightgames.com/filer_public/c4/b9/c4b94e1e-d392-4ef8-a305-a37bb5660be3/ti10_rulebook_web.pdf">Prophezeiung der Könige</a>,
-    <a target="_blank" rel="noopener" href="https://images-cdn.fantasyflightgames.com/filer_public/ca/e7/cae7706f-cdb5-4ee1-a20c-7f76a13d135c/te_rulebook_web.pdf">Thunder's Edge</a>.
+    Alles hier ist gekürzt. Im Zweifel entscheidet die Karte oder das Regelheft. Alle Regelhefte gibt es unter <a href="<?= $page == 'rules' ? url('#downloads') : '#downloads' ?>">Downloads</a>.
     Bei kniffligen Fragen helfen die Anmerkungen auf vielen Seiten im <a target="_blank" rel="noopener" href="https://twilight-imperium.fandom.com/wiki/Twilight_Imperium_Wiki">Twilight Imperium Wiki</a> (Englisch).
 </p>
 <p>
