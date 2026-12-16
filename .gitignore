@@ -3,6 +3,7 @@ vendor
 draft_*.json
 event_*.json
 game_*.json
+push_*.json
 history.jsonl
 drafts.lock
 last_cleanup

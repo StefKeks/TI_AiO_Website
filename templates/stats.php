@@ -1,39 +1,29 @@
 <?php
     /** @var \App\Stats\Statistics $stats */
     $percent = fn (float $share) => round($share * 100) . '%';
+
+    $page = 'history';
+    $title = 'History and statistics | TI4 - Milty Draft';
+    $heading = 'History';
+    $subtitle = 'and statistics';
+    include 'templates/head.php';
 ?>
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>History and statistics | TI4 - Milty Draft</title>
-    <link rel="stylesheet" href="<?= asset_url('css/style.css') ?>">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,300;0,600;1,300&family=Staatliches&display=swap" rel="stylesheet">
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
-</head>
-
 <body>
-    <div class="container" id="stats">
-        <h1>History and statistics</h1>
-        <h2>Milty Draft</h2>
-
+    <?php include 'templates/header.php'; ?>
+    <main class="container" id="stats">
         <div class="content-wrap">
-            <p><a href="<?= url('') ?>">Create a new draft</a></p>
+            <section class="card">
+                <h2>Your drafts</h2>
+                <p>Drafts you have opened on this device. Nobody else can see this list.</p>
+                <ul id="history"></ul>
+            </section>
 
-            <h3>Your drafts</h3>
-            <p>Drafts you have opened on this device. Nobody else can see this list.</p>
-            <ul id="history"></ul>
-
+            <section class="card">
             <?php if ($stats->numberOfDrafts() == 0) : ?>
-                <h3>Statistics</h3>
+                <h2>Statistics</h2>
                 <p>No completed drafts yet. Once there are, you can see here which factions and slices are the most popular.</p>
             <?php else : ?>
-                <h3>Most popular factions</h3>
+                <h2>Most popular factions</h2>
                 <p>
                     Based on <strong><?= $stats->numberOfDrafts() ?></strong> completed draft<?= $stats->numberOfDrafts() == 1 ? '' : 's' ?>,
                     <?= $stats->numberOfDraftsWithBans() ?> of them with bans. Every table counts as a draft.
@@ -69,7 +59,9 @@
                     </table>
                 </div>
 
-                <h3>What makes a slice popular</h3>
+            </section>
+            <section class="card">
+                <h2>What makes a slice popular</h2>
                 <p>The average slice that was picked first, second, and so on. If legendary planets or tech specialties are mostly at the top, your group values them highly.</p>
                 <div class="table-wrap">
                     <table>
@@ -94,14 +86,18 @@
                     </table>
                 </div>
 
-                <h3>What players pick first</h3>
+            </section>
+            <section class="card">
+                <h2>What players pick first</h2>
                 <p>
                     <?php foreach ($stats->firstPicks() as $category => $share) : ?>
                         <?= ucfirst($category) ?>: <strong><?= $percent($share) ?></strong><br />
                     <?php endforeach; ?>
                 </p>
 
-                <h3>Positions</h3>
+            </section>
+            <section class="card">
+                <h2>Positions</h2>
                 <p>When each position goes, compared to the other positions.</p>
                 <div class="table-wrap">
                     <table>
@@ -115,13 +111,15 @@
                     </table>
                 </div>
             <?php endif; ?>
+            </section>
         </div>
-    </div>
+    </main>
 
     <script>
         window.routes = {"draft": "<?= url('d/') ?>", "event": "<?= url('e/') ?>"};
     </script>
     <script src="<?= asset_url('js/vendor.js') ?>"></script>
+    <script src="<?= asset_url('js/nav.js') ?>"></script>
     <script src="<?= asset_url('js/share.js') ?>"></script>
     <script>$(document).ready(render_history);</script>
 </body>

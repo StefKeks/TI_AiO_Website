@@ -92,9 +92,12 @@ if (! function_exists('url')) {
 }
 
 if (! function_exists('asset_url')) {
+    /** Link that changes whenever the file does, so that browsers never use an old version */
     function asset_url($uri): string
     {
-        return url($uri . '?v=' . (env('DEBUG', false) ? (string) time() : env('VERSION')));
+        $changed = @filemtime(dirname(__DIR__) . '/' . $uri);
+
+        return url($uri . '?v=' . ($changed !== false ? base_convert((string) $changed, 10, 36) : env('VERSION')));
     }
 }
 

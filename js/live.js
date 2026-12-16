@@ -70,7 +70,7 @@ function receive_draft(resp) {
 
 /** Called every time the status of the draft is shown */
 function update_turn(is_my_turn) {
-    $('.when-done').toggle(draft.done);
+    $('#nav .nav-game, #nav .nav-components').toggleClass('gone', !draft.done);
     $('#turn').toggleClass('mine', is_my_turn);
     document.title = (is_my_turn ? '▶ Your turn! | ' : '') + page_title;
 

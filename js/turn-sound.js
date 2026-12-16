@@ -21,7 +21,7 @@ function sound_is_on() {
 }
 
 function render_sound_button() {
-    $('#toggle-sound').text('Turn sound: ' + (sound_is_on() ? 'on' : 'off')).attr('aria-pressed', sound_is_on());
+    $('#toggle-sound').attr('aria-pressed', sound_is_on()).find('span').text('Sound: ' + (sound_is_on() ? 'on' : 'off'));
 }
 
 function unlock_audio() {

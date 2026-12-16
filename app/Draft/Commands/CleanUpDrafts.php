@@ -6,6 +6,7 @@ namespace App\Draft\Commands;
 
 use App\Draft\Repository\LocalDraftRepository;
 use App\Event\EventTable;
+use App\Push\PushRepository;
 use App\Shared\Command;
 use App\Stats\DraftRecord;
 use App\Stats\RecordArchive;
@@ -46,6 +47,7 @@ class CleanUpDrafts implements Command
             }
             $this->drafts->delete($id);
             app()->games()->delete($id);
+            (new PushRepository())->delete($id);
             $deleted++;
         }
 

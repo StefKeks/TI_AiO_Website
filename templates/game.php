@@ -4,47 +4,34 @@
     $seats = array_values($draft->players);
     usort($seats, fn ($a, $b) => (int) $a->pickedPosition <=> (int) $b->pickedPosition);
     $alliance = $draft->settings->allianceMode;
+
+    $page = 'game';
+    $title = 'Game: ' . $draft->settings->name . ' | TI4 - Milty Draft';
+    $styles = ['game'];
+    $heading = $draft->settings->name;
+    $subtitle = 'Game tracker';
+    include 'templates/head.php';
 ?>
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Game: <?= $draft->settings->name ?> | TI4 - Milty Draft</title>
-    <link rel="stylesheet" href="<?= asset_url('css/style.css') ?>">
-    <link rel="stylesheet" href="<?= asset_url('css/game.css') ?>">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,300;0,600;1,300&family=Staatliches&display=swap" rel="stylesheet">
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
-</head>
-
 <body>
-    <div class="container" id="game">
-        <h1><?= $draft->settings->name ?></h1>
-        <h2 id="game-subtitle">Game tracker</h2>
-
+    <?php include 'templates/header.php'; ?>
+    <main class="container" id="game">
         <div class="content-wrap">
-            <p class="page-tools">
-                <a class="btn small" href="<?= url('d/' . $draft->id) ?>">Draft and map</a>
-                <a class="btn small" href="<?= url('d/' . $draft->id . '/components') ?>">Component checklist</a>
-                <a class="btn small" target="_blank" href="<?= url('rules?draft=' . $draft->id) ?>">Rules</a>
-                <button type="button" class="small show-qr">Show QR code</button>
-                <button type="button" class="small" id="toggle-sound"></button>
+            <div class="page-tools">
+                <button type="button" class="small show-qr"><?= \App\Http\Navigation::icon('qr') ?> QR code</button>
+                <button type="button" class="small" id="toggle-sound"><?= \App\Http\Navigation::icon('sound') ?> <span></span></button>
+                <button type="button" class="small" id="toggle-push" hidden><?= \App\Http\Navigation::icon('bell') ?> <span></span></button>
                 <button type="button" class="small" id="toggle-wake-lock">Keep screen on</button>
                 <button type="button" class="small only-started" id="toggle-all"></button>
                 <button type="button" class="small only-started" id="toggle-clock"></button>
                 <button type="button" class="small only-started" id="end-game">End the game</button>
-            </p>
-            <p id="spectator-help" style="display: none">You're watching. To enter something, claim your name on the <a href="<?= url('d/' . $draft->id) ?>">draft page</a> first.</p>
+            </div>
+            <p id="spectator-help" class="notice" style="display: none">You're watching. To enter something, claim your name on the <a href="<?= url('d/' . $draft->id) ?>">draft page</a> first.</p>
 
-            <div id="not-started">
+            <div id="not-started" class="card reading">
                 <?php if (! $draft->isDone) : ?>
                     <p>The game can start as soon as the <a href="<?= url('d/' . $draft->id) ?>">draft</a> is done.</p>
                 <?php else : ?>
-                    <h3>Ready to play?</h3>
+                    <h2>Ready to play?</h2>
                     <p>Everything from the draft is already here. Players sit in this order, clockwise:</p>
                     <ol class="seats">
                         <?php foreach ($seats as $i => $player) : ?>
@@ -61,7 +48,7 @@
                         <?php if ($alliance) : ?>
                             <p>In an alliance game, one of you needs this many points, and the other one at least <?= \App\Game\GameOptions::ALLY_TARGET ?>.</p>
                         <?php endif; ?>
-                        <p><label for="clock"><input type="checkbox" id="clock" checked /> Show how long everyone is thinking</label></p>
+                        <p><label class="check" for="clock"><input type="checkbox" id="clock" checked /> Show how long everyone is thinking</label></p>
                         <p><button type="submit">Start the game</button></p>
                     </form>
                     <p id="claim-first">One of the players has to start the game. To do that on this device, claim your name on the <a href="<?= url('d/' . $draft->id) ?>">draft page</a> first.</p>
@@ -94,9 +81,9 @@
                 </details>
             </div>
         </div>
-    </div>
+    </main>
 
-    <div id="bar" class="only-started" style="display: none">
+    <div id="bar" class="bottom-bar only-started" style="display: none">
         <div id="bar-text" role="status"></div>
         <div id="bar-buttons"></div>
         <div id="bar-footer">
@@ -130,6 +117,7 @@
 
     <script>
         window.draft_id = <?= json_encode($draft->id) ?>;
+        window.push_key = <?= json_encode(\App\Push\PushKeys::publicKey()) ?>;
         window.table_admins = <?= json_encode($draft->secrets->tableAdmins) ?>;
         window.seat_order = <?= json_encode(array_map(fn ($p) => $p->id->value, $seats)) ?>;
         window.game_data = <?= json_encode($game, JSON_HEX_TAG) ?>;
@@ -140,13 +128,16 @@
             "action": "<?= url('api/game/' . $draft->id . '/action') ?>",
             "delete": "<?= url('api/game/' . $draft->id . '/delete') ?>",
             "draft": "<?= url('d/') ?>",
+            "push": "<?= url('api/push') ?>",
             "faction_images": "<?= url('img/factions/ti_') ?>"
         };
     </script>
     <script src="<?= asset_url('js/vendor.js') ?>"></script>
+    <script src="<?= asset_url('js/nav.js') ?>"></script>
     <script src="<?= asset_url('js/qrcode.js') ?>"></script>
     <script src="<?= asset_url('js/share.js') ?>"></script>
     <script src="<?= asset_url('js/turn-sound.js') ?>"></script>
+    <script src="<?= asset_url('js/push.js') ?>"></script>
     <script src="<?= asset_url('js/game.js') ?>"></script>
 </body>
 </html>

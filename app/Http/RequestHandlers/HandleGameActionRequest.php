@@ -7,6 +7,7 @@ namespace App\Http\RequestHandlers;
 use App\Draft\Draft;
 use App\Game\Game;
 use App\Http\HttpResponse;
+use App\Push\TurnNotifier;
 
 class HandleGameActionRequest extends GameRequestHandler
 {
@@ -17,13 +18,18 @@ class HandleGameActionRequest extends GameRequestHandler
     {
         $name = $this->nameOfParticipant($draft);
 
-        return $this->gameJson(app()->games()->update($draft->id, function (Game $game) use ($name): void {
+        $before = null;
+        $game = app()->games()->update($draft->id, function (Game $game) use ($name, &$before): void {
+            $before = $game->state()->thinking();
             if ($this->stringParameter('type') == 'undo') {
                 $game->undo((int) $this->stringParameter('revision'));
             } else {
                 $game->act($this->action(), $name, time(), $this->stringParameter('confirmed') == '1');
             }
-        }));
+        });
+        app()->afterResponse(fn () => (new TurnNotifier($draft))->gameChanged($game, $before));
+
+        return $this->gameJson($game);
     }
 
     private function action(): array

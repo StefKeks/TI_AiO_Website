@@ -1,0 +1,729 @@
+{
+    "Sardakk N'orr": {
+        "commodities": 3,
+        "abilities": [
+            {"name": "Unrelenting", "text": ["+1 to all combat rolls of your units."]}
+        ],
+        "leaders": [
+            {"name": "T'ro", "type": "agent", "text": ["At the end of a player's tactical action: exhaust this card, and that player may place 2 infantry on a planet they control in the active system."]},
+            {"name": "G'hom Sek'kus", "type": "commander", "unlock": "Control 5 planets outside of home systems.", "text": ["When you commit ground forces, you can add up to 1 from each other planet in the active system, and from each planet in adjacent systems without one of your command tokens."]},
+            {"name": "Sh'val, Harbinger", "type": "hero", "text": ["After you move ships into the active system, you may go straight to committing ground forces. Once they've landed, purge this card and return all of your ships in the system to your reinforcements."]}
+        ],
+        "mech": [
+            {"name": "Valkyrie Exoskeleton", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE", "After it uses SUSTAIN DAMAGE in a ground combat, it produces 1 hit against your opponent's ground forces on the planet."]}
+        ],
+        "flagship": [
+            {"name": "C'morran N'orr", "stats": "Cost 8, combat 6 (x2), move 1, capacity 3", "text": ["SUSTAIN DAMAGE", "+1 to combat rolls of your other ships in this system."]}
+        ],
+        "units": [
+            {"name": "Exotrireme I", "stats": "Cost 4, combat 5, move 1, capacity 1", "text": ["SUSTAIN DAMAGE, BOMBARDMENT 4 (x2)"]}
+        ],
+        "promissory_notes": [
+            {"name": "Tekklar Legion", "text": ["At the start of an invasion combat: +1 to your units' combat rolls during it. If you're fighting N'orr, they get -1 as well."]}
+        ]
+    },
+    "The Arborec": {
+        "commodities": 3,
+        "abilities": [
+            {"name": "Mitosis", "text": ["Your space docks can't produce infantry. Instead, place 1 infantry on any planet you control at the start of the status phase."]}
+        ],
+        "leaders": [
+            {"name": "Letani Ospha", "type": "agent", "text": ["Action: exhaust this card and choose a player's ship, but no fighter. They may replace it with one that costs up to 2 more."]},
+            {"name": "Dirzuga Rophal", "type": "commander", "unlock": "Have 12 ground forces on planets you control.", "text": ["After another player activates a system with one of your units that has PRODUCTION, you may produce 1 unit there."]},
+            {"name": "Letani Miasmiala", "type": "hero", "text": ["Action: produce any number of units in any number of systems with your ground forces. Then purge this card."]}
+        ],
+        "mech": [
+            {"name": "Letani Behemoth", "stats": "Cost 2, combat 6", "text": ["PLANETARY SHIELD, SUSTAIN DAMAGE, PRODUCTION 2", "DEPLOY: when you use Mitosis, you may replace 1 of your infantry with a mech instead."]}
+        ],
+        "flagship": [
+            {"name": "Duha Menaimon", "stats": "Cost 8, combat 7 (x2), move 1, capacity 5", "text": ["SUSTAIN DAMAGE", "After you activate its system, you may produce up to 5 units there."]}
+        ],
+        "units": [
+            {"name": "Letani Warrior I", "stats": "Cost 1 (x2), combat 8", "text": ["PRODUCTION 1"]}
+        ],
+        "promissory_notes": [
+            {"name": "Stymie", "codex": "I", "text": ["After another player moves ships into a system with your units: place 1 command token from that player's reinforcements in any non-home system."]}
+        ]
+    },
+    "The Barony of Letnev": {
+        "commodities": 2,
+        "abilities": [
+            {"name": "Munitions Reserves", "text": ["At the start of each round of space combat, you may spend 2 trade goods to reroll any number of your dice in that round."]},
+            {"name": "Armada", "text": ["You can have 2 more non-fighter ships in each system than you have tokens in your fleet pool."]}
+        ],
+        "leaders": [
+            {"name": "Viscount Unlenn", "type": "agent", "text": ["At the start of a round of space combat: exhaust this card to choose 1 ship. It rolls 1 more die in that round."]},
+            {"name": "Rear Admiral Farran", "type": "commander", "unlock": "Have 5 non-fighter ships in one system.", "text": ["After one of your units uses SUSTAIN DAMAGE, you may gain 1 trade good."]},
+            {"name": "Darktalon Treilla", "type": "hero", "text": ["Action: for the rest of this game round, neither your fleet pool nor laws limit how many ships you can have in a system. Purge this card at the end of the round."]}
+        ],
+        "mech": [
+            {"name": "Dunlain Reaper", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE", "DEPLOY: at the start of a round of ground combat, you may spend 2 resources to replace 1 of your infantry there with a mech."]}
+        ],
+        "flagship": [
+            {"name": "Arc Secundus", "stats": "Cost 8, combat 5 (x2), move 1, capacity 3", "text": ["SUSTAIN DAMAGE, BOMBARDMENT 5 (x3)", "Other players' units in this system lose PLANETARY SHIELD. At the start of each round of space combat, repair this ship."]}
+        ],
+        "units": [],
+        "promissory_notes": [
+            {"name": "War Funding", "codex": "I", "text": ["After both sides have rolled in a space combat: you may reroll all of your opponent's dice and any number of your own."]}
+        ]
+    },
+    "The Clan of Saar": {
+        "commodities": 3,
+        "abilities": [
+            {"name": "Scavenge", "text": ["After you gain control of a planet, gain 1 trade good."]},
+            {"name": "Nomadic", "text": ["You can score objectives even if you don't control the planets in your home system."]}
+        ],
+        "leaders": [
+            {"name": "Captain Mendosa", "type": "agent", "text": ["When a player activates a system: exhaust this card, and one of that player's ships gets the same move value as the fastest ship on the board."]},
+            {"name": "Rowl Sarrig", "type": "commander", "unlock": "Have 3 space docks on the board.", "text": ["When you produce fighters or infantry, you may place each of them at any of your space docks that isn't blockaded."]},
+            {"name": "Gurno Aggero", "type": "hero", "text": ["Action: choose a system next to one of your space docks. Destroy all infantry and fighters of other players there. Then purge this card."]}
+        ],
+        "mech": [
+            {"name": "Scavenger Zeta", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE", "DEPLOY: after you gain control of a planet, you may spend 1 trade good to place a mech on it."]}
+        ],
+        "flagship": [
+            {"name": "Son of Ragh", "stats": "Cost 8, combat 5 (x2), move 1, capacity 3", "text": ["SUSTAIN DAMAGE, ANTI-FIGHTER BARRAGE 6 (x4)"]}
+        ],
+        "units": [
+            {"name": "Floating Factory I", "stats": "Move 1, capacity 4", "text": ["PRODUCTION 5", "Is placed in space and moves like a ship. It's destroyed if it's blockaded."]}
+        ],
+        "promissory_notes": [
+            {"name": "Ragh's Call", "text": ["After you commit units to a planet: move all of Saar's ground forces from there to another planet that Saar controls."]}
+        ]
+    },
+    "The Embers of Muaat": {
+        "commodities": 4,
+        "abilities": [
+            {"name": "Star Forge", "text": ["Action: spend 1 token from your strategy pool to place 2 fighters or 1 destroyer in a system with one of your war suns."]},
+            {"name": "Gashlai Physiology", "text": ["Your ships can move through supernovas."]}
+        ],
+        "leaders": [
+            {"name": "Umbat", "type": "agent", "text": ["Action: exhaust this card and choose a player. They may produce up to 2 units that cost 4 or less each, in a system with their flagship or one of their war suns."]},
+            {"name": "Magmus", "type": "commander", "unlock": "Produce a war sun.", "text": ["After you spend a token from your strategy pool, you may gain 1 trade good."]},
+            {"name": "Adjudicator Ba'al", "type": "hero", "text": ["After you move a war sun into a non-home system other than Mecatol Rex: you may destroy all other players' units there and replace the tile with the Muaat supernova. Then purge this card and the planet cards of that tile."]}
+        ],
+        "mech": [
+            {"name": "Ember Colossus", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE", "When you use Star Forge in this system or an adjacent one, you may place 1 infantry with this unit."]}
+        ],
+        "flagship": [
+            {"name": "The Inferno", "stats": "Cost 8, combat 5 (x2), move 1, capacity 3", "text": ["SUSTAIN DAMAGE", "Action: spend 1 token from your strategy pool to place 1 cruiser in its system."]}
+        ],
+        "units": [
+            {"name": "Prototype War Sun I", "stats": "Cost 12, combat 3 (x3), move 1, capacity 6", "text": ["SUSTAIN DAMAGE, BOMBARDMENT 3 (x3)", "Other players' units in this system lose PLANETARY SHIELD."]}
+        ],
+        "promissory_notes": [
+            {"name": "Fires of the Gashlai", "text": ["Action: take 1 token out of Muaat's fleet pool. Then gain your own War Sun technology."]}
+        ]
+    },
+    "The Emirates of Hacan": {
+        "commodities": 6,
+        "abilities": [
+            {"name": "Masters of Trade", "text": ["You can use the secondary ability of the Trade strategy card without spending a command token."]},
+            {"name": "Guild Ships", "text": ["You can trade with players who aren't your neighbors."]},
+            {"name": "Arbiters", "text": ["Action cards can be part of your transactions."]}
+        ],
+        "leaders": [
+            {"name": "Carth of Golden Sands", "type": "agent", "text": ["During the action phase: exhaust this card to gain 2 commodities, or to replenish another player's commodities."]},
+            {"name": "Gila the Silvertongue", "type": "commander", "unlock": "Have 10 trade goods.", "text": ["When you vote, you may spend trade goods for 2 more votes each."]},
+            {"name": "Harrugh Gefhara", "type": "hero", "text": ["When your units use PRODUCTION: everything you produce this time is free. Then purge this card."]}
+        ],
+        "mech": [
+            {"name": "Pride of Kenara", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE", "This planet's card can be part of a transaction. If you trade it away, move all of your units from here to another planet you control."]}
+        ],
+        "flagship": [
+            {"name": "Wrath of Kenara", "stats": "Cost 8, combat 7 (x2), move 1, capacity 3", "text": ["SUSTAIN DAMAGE", "After you roll a die in a space combat in this system, you may spend 1 trade good to add 1 to the result."]}
+        ],
+        "units": [],
+        "promissory_notes": [
+            {"name": "Trade Convoys", "text": ["Action: place this card in front of you. You can trade with players who aren't your neighbors, until you activate a system with Hacan units."]}
+        ]
+    },
+    "The Federation of Sol": {
+        "commodities": 4,
+        "abilities": [
+            {"name": "Orbital Drop", "text": ["Action: spend 1 token from your strategy pool to place 2 infantry on a planet you control."]},
+            {"name": "Versatile", "text": ["You gain 1 more command token in the status phase."]}
+        ],
+        "leaders": [
+            {"name": "Evelyn DeLouis", "type": "agent", "text": ["At the start of a round of ground combat: exhaust this card to choose 1 ground force. It rolls 1 more die in that round."]},
+            {"name": "Claire Gibson", "type": "commander", "unlock": "Control planets with at least 12 resources in total.", "text": ["At the start of a ground combat on a planet you control, you may place 1 infantry there."]},
+            {"name": "Jace X, 4th Air Legion", "type": "hero", "text": ["Action: return all of your command tokens from the board to your reinforcements. Then purge this card."]}
+        ],
+        "mech": [
+            {"name": "ZS Thunderbolt M2", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE", "DEPLOY: after you use Orbital Drop, you may spend 3 resources to place a mech on that planet."]}
+        ],
+        "flagship": [
+            {"name": "Genesis", "stats": "Cost 8, combat 5 (x2), move 1, capacity 12", "text": ["SUSTAIN DAMAGE", "At the end of the status phase, place 1 infantry in the space area of its system."]}
+        ],
+        "units": [
+            {"name": "Advanced Carrier I", "stats": "Cost 3, combat 9, move 1, capacity 6", "text": []},
+            {"name": "Spec Ops I", "stats": "Cost 1 (x2), combat 7", "text": []}
+        ],
+        "promissory_notes": [
+            {"name": "Military Support", "text": ["At the start of Sol's turn: Sol loses 1 token from their strategy pool if they have one. Then you may place 2 infantry on a planet you control."]}
+        ]
+    },
+    "The Ghosts of Creuss": {
+        "commodities": 4,
+        "abilities": [
+            {"name": "Quantum Entanglement", "text": ["For you, all systems with an alpha or beta wormhole are adjacent to each other. Nothing can prevent that."]},
+            {"name": "Slipstream", "text": ["During your tactical actions, +1 move for your ships that start in your home system or in a system with an alpha or beta wormhole."]},
+            {"name": "Creuss Gate", "text": ["The Creuss Gate (tile 17) takes the place of your home system on the map, but isn't a home system. Your home system (tile 51) stays in front of you."]}
+        ],
+        "leaders": [
+            {"name": "Emissary Taivra", "type": "agent", "text": ["After a player activates a system with a wormhole, but not a delta one: exhaust this card, and the system is adjacent to all other systems with a wormhole during this tactical action."]},
+            {"name": "Sai Seravus", "type": "commander", "unlock": "Have units in 3 systems with alpha or beta wormholes.", "text": ["After your ships move, you may place 1 fighter with each ship that has capacity and moved through a wormhole, if the active system has room for it."]},
+            {"name": "Riftwalker Meian", "type": "hero", "text": ["Action: swap two systems that contain wormholes or your units. Your home system, Ahk Creuxx, the wormhole nexus and The Fracture can't be swapped. Then purge this card."]}
+        ],
+        "mech": [
+            {"name": "Icarus Drive", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE", "After any player activates a system, you may remove this unit from the board to place or move a Creuss wormhole token into that system."]}
+        ],
+        "flagship": [
+            {"name": "Hil Colish", "stats": "Cost 8, combat 5, move 1, capacity 3", "text": ["SUSTAIN DAMAGE", "Its system contains a delta wormhole. It may move before or after your other ships."]}
+        ],
+        "units": [],
+        "promissory_notes": [
+            {"name": "Creuss Iff", "text": ["At the start of your turn: place or move a Creuss wormhole token into a system with a planet you control, or into a non-home system without other players' ships."]}
+        ]
+    },
+    "The L1z1x Mindnet": {
+        "commodities": 2,
+        "abilities": [
+            {"name": "Assimilate", "text": ["When you gain control of a planet, replace all PDS and space docks on it with your own."]},
+            {"name": "Harrow", "text": ["After each round of ground combat, your ships in the system may use BOMBARDMENT against the ground forces of your opponent there."]}
+        ],
+        "leaders": [
+            {"name": "I48S", "type": "agent", "text": ["After a player activates a system: exhaust this card, and they may replace 1 of their infantry there with a mech."]},
+            {"name": "2RAM", "type": "commander", "unlock": "Have 4 dreadnoughts on the board.", "text": ["PLANETARY SHIELD doesn't prevent you from using BOMBARDMENT."]},
+            {"name": "The Helmsman", "type": "hero", "text": ["Action: choose a system without other players' ships. You may move your flagship and any number of your dreadnoughts there from anywhere. Then purge this card."]}
+        ],
+        "mech": [
+            {"name": "Annihilator", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE, BOMBARDMENT 8", "While it isn't in a ground combat, it can use its BOMBARDMENT on planets in its system as if it were a ship."]}
+        ],
+        "flagship": [
+            {"name": "[0.0.1]", "stats": "Cost 8, combat 5 (x2), move 1, capacity 5", "text": ["SUSTAIN DAMAGE", "Your opponent has to assign hits from this ship and from your dreadnoughts here to non-fighter ships, if possible."]}
+        ],
+        "units": [
+            {"name": "Super Dreadnought I", "stats": "Cost 4, combat 5, move 1, capacity 2", "text": ["SUSTAIN DAMAGE, BOMBARDMENT 5"]}
+        ],
+        "promissory_notes": [
+            {"name": "Cybernetic Enhancements", "codex": "I", "text": ["When you gain command tokens in the status phase: gain 1 more."]}
+        ]
+    },
+    "The Mentak Coalition": {
+        "commodities": 2,
+        "abilities": [
+            {"name": "Ambush", "text": ["At the start of a space combat, you may roll 1 die each for up to 2 of your cruisers or destroyers there. Each one that reaches the ship's combat value produces 1 hit."]},
+            {"name": "Pillage", "text": ["After one of your neighbors gains trade goods or makes a transaction, you may take 1 of their trade goods or commodities if they have 3 or more trade goods."]}
+        ],
+        "leaders": [
+            {"name": "Suffi An", "type": "agent", "text": ["After Pillage is used against another player: exhaust this card, and both of you draw 1 action card."]},
+            {"name": "S'ula Mentarion", "type": "commander", "unlock": "Have 4 cruisers on the board.", "text": ["After you win a space combat, you may make your opponent give you 1 promissory note from their hand."]},
+            {"name": "Ipswitch, Loose Cannon", "type": "hero", "text": ["At the start of a space combat you're in: purge this card. For each ship of another player that is destroyed in it, you place 1 ship of the same type there."]}
+        ],
+        "mech": [
+            {"name": "Moll Terminus", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE", "Other players' ground forces on this planet can't use SUSTAIN DAMAGE."]}
+        ],
+        "flagship": [
+            {"name": "Fourth Moon", "stats": "Cost 8, combat 7 (x2), move 1, capacity 3", "text": ["SUSTAIN DAMAGE", "Other players' ships in this system can't use SUSTAIN DAMAGE."]}
+        ],
+        "units": [],
+        "promissory_notes": [
+            {"name": "Promise of Protection", "text": ["Action: place this card in front of you. Mentak can't use Pillage against you, until you activate a system with Mentak units."]}
+        ]
+    },
+    "The Naalu Collective": {
+        "commodities": 3,
+        "abilities": [
+            {"name": "Telepathic", "text": ["At the end of the strategy phase, place the Naalu \"0\" token on your strategy card: you're first in initiative order."]},
+            {"name": "Foresight", "text": ["After another player moves ships into a system with your ships, you may place 1 token from your strategy pool in an adjacent system without other players' ships and move yours there."]}
+        ],
+        "leaders": [
+            {"name": "Z'eu", "type": "agent", "only": "TE", "text": ["After a player's command token is placed in a system: exhaust this card to return the token to that player's reinforcements."]},
+            {"name": "Z'eu", "type": "agent", "only": "without TE", "codex": "III", "text": ["Action: exhaust this card and choose a player. They may do a tactical action in a non-home system without placing a command token."]},
+            {"name": "M'aban", "type": "commander", "codex": "III", "unlock": "Have ground forces in or next to the Mecatol Rex system.", "text": ["At any time, you may look at your neighbors' promissory notes, and at the top and bottom card of the agenda deck."]},
+            {"name": "The Oracle", "type": "hero", "text": ["At the end of the status phase: each other player has to give you 1 promissory note from their hand. Then purge this card."]}
+        ],
+        "mech": [
+            {"name": "Iconoclast", "stats": "Cost 2, combat 6", "only": "TE", "text": ["SUSTAIN DAMAGE", "DEPLOY: when another player gains a relic, place a mech on any planet you control."]},
+            {"name": "Iconoclast", "stats": "Cost 2, combat 6", "only": "without TE", "codex": "III", "text": ["SUSTAIN DAMAGE", "Other players can't use ANTI-FIGHTER BARRAGE against your units in this system."]}
+        ],
+        "flagship": [
+            {"name": "Matriarch", "stats": "Cost 8, combat 9 (x2), move 1, capacity 6", "text": ["SUSTAIN DAMAGE", "When you invade planets in this system, fighters can land as if they were ground forces. They return to space after the combat."]}
+        ],
+        "units": [
+            {"name": "Hybrid Crystal Fighter I", "stats": "Cost 1 (x2), combat 8", "text": []}
+        ],
+        "promissory_notes": [
+            {"name": "Gift of Prescience", "text": ["At the end of the strategy phase: place this card and the Naalu \"0\" token in front of you, you're first in initiative order. Naalu can't use Telepathic this round. Return both at the end of the status phase."]}
+        ]
+    },
+    "The Nekro Virus": {
+        "commodities": 3,
+        "abilities": [
+            {"name": "Galactic Threat", "text": ["You can't vote. Once per agenda phase, you may predict the outcome of an agenda. If you're right, gain 1 technology of a player who voted for it."]},
+            {"name": "Technological Singularity", "text": ["Once per combat, after one of your opponent's units is destroyed, you may gain 1 of their technologies."]},
+            {"name": "Propagation", "text": ["You can't research. Whenever you would, gain 3 command tokens instead."]}
+        ],
+        "leaders": [
+            {"name": "Nekro Malleon", "type": "agent", "text": ["During the action phase: exhaust this card and choose a player. They may discard 1 action card or spend 1 command token to gain 2 trade goods."]},
+            {"name": "Nekro Acidos", "type": "commander", "unlock": "Own 3 technologies. Valefar Assimilators only count if their token is on a technology.", "text": ["After you gain a technology, you may draw 1 action card."]},
+            {"name": "UNIT.DSGN.FLAYESH", "type": "hero", "text": ["Action: choose a planet with a technology specialty in a system with your units. Destroy all other players' units on it, gain trade goods equal to its resources plus influence, and 1 technology of its color. Then purge this card."]}
+        ],
+        "mech": [
+            {"name": "Mordred", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE", "+2 to its combat rolls against opponents with an X or Y token on one of their technologies."]}
+        ],
+        "flagship": [
+            {"name": "The Alastor", "stats": "Cost 8, combat 9 (x2), move 1, capacity 3", "text": ["SUSTAIN DAMAGE", "At the start of a space combat, choose any number of your ground forces in this system. They fight as if they were ships."]}
+        ],
+        "units": [],
+        "promissory_notes": [
+            {"name": "Antivirus", "text": ["At the start of a combat: place this card in front of you. Nekro can't use Technological Singularity against you, until you activate a system with Nekro units."]}
+        ]
+    },
+    "The Universities of Jol-Nar": {
+        "commodities": 4,
+        "abilities": [
+            {"name": "Fragile", "text": ["-1 to all combat rolls of your units."]},
+            {"name": "Brilliant", "text": ["When you spend a token for the secondary ability of the Technology strategy card, you may use the primary ability instead."]},
+            {"name": "Analytical", "text": ["You may ignore 1 prerequisite when you research a technology that isn't a unit upgrade."]}
+        ],
+        "leaders": [
+            {"name": "Doctor Sucaban", "type": "agent", "text": ["When a player spends resources to research: exhaust this card, and they may remove any number of their infantry from the board to pay 1 less for each."]},
+            {"name": "Agnlan Oln", "type": "commander", "note": "In Prophecy of Kings, this card is called \"Ta Zern\".", "unlock": "Own 8 technologies.", "text": ["After you roll dice for a unit ability, you may reroll any of them."]},
+            {"name": "Rin, the Master's Legacy", "type": "hero", "text": ["Action: you may replace each of your technologies that isn't a unit upgrade with any other one of the same color from your deck. Then purge this card."]}
+        ],
+        "mech": [
+            {"name": "Shield Paling", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE", "Your infantry on this planet aren't affected by Fragile."]}
+        ],
+        "flagship": [
+            {"name": "J.N.S. Hylarim", "stats": "Cost 8, combat 6 (x2), move 1, capacity 3", "text": ["SUSTAIN DAMAGE", "Each 9 or 10 it rolls in combat, before modifiers, produces 2 additional hits."]}
+        ],
+        "units": [],
+        "promissory_notes": [
+            {"name": "Research Agreement", "text": ["After Jol-Nar researches a technology, unless it's a faction technology: gain it as well."]}
+        ]
+    },
+    "The Winnu": {
+        "commodities": 3,
+        "abilities": [
+            {"name": "Blood Ties", "text": ["You don't have to spend influence to remove the custodians token from Mecatol Rex."]},
+            {"name": "Reclamation", "text": ["After a tactical action in which you gained control of Mecatol Rex, you may place 1 PDS and 1 space dock on it."]}
+        ],
+        "leaders": [
+            {"name": "Berekar Berekon", "type": "agent", "text": ["When a player's units use PRODUCTION: exhaust this card to reduce the total cost by 2."]},
+            {"name": "Rickar Rickani", "type": "commander", "unlock": "Control Mecatol Rex, or enter a combat in its system.", "text": ["+2 to combat rolls of your units in the Mecatol Rex system, in your home system and in systems with a legendary planet."]},
+            {"name": "Mathis Mathinus", "type": "hero", "text": ["Action: use the primary ability of any strategy card, and choose which of the others may use its secondary ability. Then purge this card."]}
+        ],
+        "mech": [
+            {"name": "Reclaimer", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE", "After a tactical action in which you gained control of this planet, you may place 1 PDS or 1 space dock on it."]}
+        ],
+        "flagship": [
+            {"name": "Salai Sai Corian", "stats": "Cost 8, combat 7, move 1, capacity 3", "text": ["SUSTAIN DAMAGE", "In combat, it rolls as many dice as your opponent has non-fighter ships in this system."]}
+        ],
+        "units": [],
+        "promissory_notes": [
+            {"name": "Acquiescence", "codex": "I", "text": ["When Winnu does a strategic action: you don't have to spend or place a command token to use the secondary ability."]}
+        ]
+    },
+    "The Xxcha Kingdom": {
+        "commodities": 4,
+        "abilities": [
+            {"name": "Peace Accords", "text": ["After you use the primary or secondary ability of the Diplomacy strategy card, you may gain control of 1 planet without units, in a system adjacent to a planet you control. Not Mecatol Rex."]},
+            {"name": "Quash", "text": ["When an agenda is revealed, you may spend 1 token from your strategy pool to discard it and reveal the next one instead."]}
+        ],
+        "leaders": [
+            {"name": "Ggrocuto Rinn", "type": "agent", "text": ["Action: exhaust this card to ready any planet. If it's in a system adjacent to a planet you control, you may remove 1 infantry from it."]},
+            {"name": "Elder Qanoj", "type": "commander", "unlock": "Control planets with at least 12 influence in total.", "text": ["Each planet you exhaust to vote gives you 1 more vote. Nothing can prevent you from voting."]},
+            {"name": "Xxekir Grom", "type": "hero", "title": "Planetary Defense Nexus", "only": "TE", "text": ["Action: place up to 4 PDS or mechs on planets you control, and ready those planets. Then purge this card."]},
+            {"name": "Xxekir Grom", "type": "hero", "title": "Political Data Nexus", "only": "without TE", "codex": "III", "text": ["When you exhaust planets, add up their resources and influence. You can use the sum as either of them. This card stays for the rest of the game."]}
+        ],
+        "mech": [
+            {"name": "Indomitus", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE, SPACE CANNON 8", "Can use its SPACE CANNON against ships in adjacent systems."]}
+        ],
+        "flagship": [
+            {"name": "Loncara Ssodu", "stats": "Cost 8, combat 7 (x2), move 1, capacity 3", "text": ["SUSTAIN DAMAGE, SPACE CANNON 5 (x3)", "Can use its SPACE CANNON against ships in adjacent systems."]}
+        ],
+        "units": [],
+        "promissory_notes": [
+            {"name": "Political Favor", "text": ["When an agenda is revealed: remove 1 token from the strategy pool of Xxcha. Then discard the agenda and reveal the next one instead."]}
+        ]
+    },
+    "The Yin Brotherhood": {
+        "commodities": 2,
+        "abilities": [
+            {"name": "Indoctrination", "text": ["At the start of a ground combat, you may spend 2 influence to replace 1 of your opponent's infantry with one of yours."]},
+            {"name": "Devotion", "text": ["After each round of space combat, you may destroy 1 of your cruisers or destroyers there to produce 1 hit. You choose the ship it hits."]}
+        ],
+        "leaders": [
+            {"name": "Brother Milor", "type": "agent", "codex": "III", "text": ["After a player's unit is destroyed in combat: exhaust this card, and they may place 2 fighters in its system if it was a ship, or 2 infantry on its planet if it was a ground force."]},
+            {"name": "Brother Omar", "type": "commander", "codex": "III", "unlock": "Use one of your faction abilities.", "text": ["This card counts as a green prerequisite. When you research a technology that another player owns, you may return 1 of your infantry to your reinforcements to ignore its prerequisites."]},
+            {"name": "Dannel of the Tenth", "type": "hero", "codex": "III", "text": ["Action: place up to 3 infantry from your reinforcements on any non-home planets and fight the ground combats there. SPACE CANNON can't be used against them. Then purge this card."]}
+        ],
+        "mech": [
+            {"name": "Moyin's Ashes", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE", "DEPLOY: when you use Indoctrination, you may spend 1 more influence to replace your opponent's unit with a mech instead of infantry."]}
+        ],
+        "flagship": [
+            {"name": "Van Hauge", "stats": "Cost 8, combat 9 (x2), move 1, capacity 3", "text": ["SUSTAIN DAMAGE", "When it's destroyed, all ships in its system are destroyed as well."]}
+        ],
+        "units": [],
+        "promissory_notes": [
+            {"name": "Greyfire Mutagen", "codex": "I", "text": ["At the start of a ground combat against 2 or more ground forces, but not those of Yin: replace 1 of your opponent's infantry with one of yours."]}
+        ]
+    },
+    "The Yssaril Tribes": {
+        "commodities": 3,
+        "abilities": [
+            {"name": "Stall Tactics", "text": ["Action: discard 1 action card."]},
+            {"name": "Scheming", "text": ["Whenever you draw action cards, draw 1 more. Then discard 1 of your choice."]},
+            {"name": "Crafty", "text": ["There's no limit to the number of action cards in your hand. Nothing can prevent that."]}
+        ],
+        "leaders": [
+            {"name": "Ssruu", "type": "agent", "text": ["This card has the abilities of all other players' agents, even if those are exhausted."]},
+            {"name": "So Ata", "type": "commander", "unlock": "Have 7 action cards.", "text": ["After another player activates a system with your units, you may look at their action cards, promissory notes or secret objectives."]},
+            {"name": "Kyver, Blade and Key", "type": "hero", "text": ["Action: each other player shows you 1 action card. For each of them, take that card or make them discard 3 random ones. Then purge this card."]}
+        ],
+        "mech": [
+            {"name": "Blackshade Infiltrator", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE", "DEPLOY: after you use Stall Tactics, you may place a mech on a planet you control."]}
+        ],
+        "flagship": [
+            {"name": "Y'sia Y'ssrila", "stats": "Cost 8, combat 5 (x2), move 2, capacity 3", "text": ["SUSTAIN DAMAGE", "Can move through systems with other players' ships."]}
+        ],
+        "units": [],
+        "promissory_notes": [
+            {"name": "Spy Net", "text": ["At the start of your turn: look at the action cards of Yssaril and take one of them."]}
+        ]
+    },
+    "The Argent Flight": {
+        "commodities": 3,
+        "abilities": [
+            {"name": "Zeal", "text": ["You always vote first. If you cast at least 1 vote, you get 1 more for each player in the game, including yourself."]},
+            {"name": "Raid Formation", "text": ["When you use ANTI-FIGHTER BARRAGE, each hit beyond your opponent's number of fighters damages one of their ships with SUSTAIN DAMAGE. You choose which one."]}
+        ],
+        "leaders": [
+            {"name": "Trilossa Aun Mirik", "type": "agent", "text": ["When a player produces ground forces: exhaust this card, and they may place them on any planets they control in that system and adjacent ones."]},
+            {"name": "Trrakan Aun Zulok", "type": "commander", "unlock": "Have 6 units with ANTI-FIGHTER BARRAGE, SPACE CANNON or BOMBARDMENT on the board.", "text": ["When your units roll for a unit ability, one of them may roll 1 more die."]},
+            {"name": "Mirik Aun Sissiri", "type": "hero", "text": ["Action: move any number of your ships to other systems that contain one of your command tokens and no other players' ships. Then purge this card."]}
+        ],
+        "mech": [
+            {"name": "Aerie Sentinel", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE", "Doesn't need capacity while it's transported, or in a space area with one of your ships that has capacity."]}
+        ],
+        "flagship": [
+            {"name": "Quetzecoatl", "stats": "Cost 8, combat 7 (x2), move 1, capacity 3", "text": ["SUSTAIN DAMAGE", "Other players can't use SPACE CANNON against your ships in this system."]}
+        ],
+        "units": [
+            {"name": "Strike Wing Alpha I", "stats": "Cost 1, combat 8, move 2, capacity 1", "text": ["ANTI-FIGHTER BARRAGE 9 (x2)"]}
+        ],
+        "promissory_notes": [
+            {"name": "Strike Wing Ambuscade", "text": ["When your units roll for a unit ability: one of them rolls 1 more die."]}
+        ]
+    },
+    "The Empyrean": {
+        "commodities": 4,
+        "abilities": [
+            {"name": "Voidborn", "text": ["Nebulae don't affect the movement of your ships."]},
+            {"name": "Aetherpassage", "text": ["After a player activates a system, you may allow them to move through systems with your ships."]},
+            {"name": "Dark Whispers", "text": ["You have a second promissory note."]}
+        ],
+        "leaders": [
+            {"name": "Acamar", "type": "agent", "text": ["After a player moves ships into a system without planets: exhaust this card, and they gain 1 command token."]},
+            {"name": "Xuange", "type": "commander", "unlock": "Be neighbors with all other players.", "text": ["After another player moves ships into a system with one of your command tokens, you may return that token to your reinforcements."]},
+            {"name": "Conservator Procyon", "type": "hero", "text": ["Action: place a frontier token in each system without planets that has none. Then explore the ones in systems with your ships. Then purge this card."]}
+        ],
+        "mech": [
+            {"name": "Watcher", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE", "To cancel an action card, you may remove this unit from the board. The player of the card must have units in its system or an adjacent one."]}
+        ],
+        "flagship": [
+            {"name": "Dynamo", "stats": "Cost 8, combat 5 (x2), move 1, capacity 3", "text": ["SUSTAIN DAMAGE", "After any unit in this system or an adjacent one uses SUSTAIN DAMAGE, you may spend 2 influence to repair it."]}
+        ],
+        "units": [],
+        "promissory_notes": [
+            {"name": "Blood Pact", "text": ["Action: place this card in front of you. When you and Empyrean vote for the same outcome, cast 4 more votes for it. This ends when you activate a system with Empyrean units."]},
+            {"name": "Dark Pact", "text": ["Action: place this card in front of you. When you give Empyrean as many commodities as your commodity value, you both gain 1 trade good. This ends when you activate a system with Empyrean units."]}
+        ]
+    },
+    "The Mahact Gene-sorcerers": {
+        "commodities": 3,
+        "abilities": [
+            {"name": "Edict", "text": ["When you win a combat, put 1 command token from your opponent's reinforcements in your fleet pool, unless you already have one of theirs. These tokens raise your fleet limit, but you can't redistribute them."]},
+            {"name": "Imperia", "text": ["You can use the commander of each player whose token is in your fleet pool, if it's unlocked."]},
+            {"name": "Hubris", "text": ["You don't have an \"Alliance\" promissory note, and nobody can give you theirs."]}
+        ],
+        "leaders": [
+            {"name": "Jae Mir Kan", "type": "agent", "text": ["When you would spend a command token for a secondary ability: exhaust this card to take one of the active player's command tokens off the board and use it instead."]},
+            {"name": "Il Na Viroset", "type": "commander", "unlock": "Have command tokens of 2 other factions in your fleet pool.", "text": ["During your tactical actions, you can activate systems that already contain one of your command tokens. If you do, return both tokens to your reinforcements and end your turn."]},
+            {"name": "Airo Shir Aur", "type": "hero", "text": ["Action: move all units from the space area of any system to an adjacent system with a different player's ships. They fight a space combat and can't retreat. Then purge this card."]}
+        ],
+        "mech": [
+            {"name": "Starlancer", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE", "After a player whose token is in your fleet pool activates this system, you may give them that token back to end their turn."]}
+        ],
+        "flagship": [
+            {"name": "Arvicon Rex", "stats": "Cost 8, combat 5 (x2), move 1, capacity 3", "text": ["SUSTAIN DAMAGE", "+2 to its combat rolls against opponents whose command token isn't in your fleet pool."]}
+        ],
+        "units": [
+            {"name": "Crimson Legionnaire I", "stats": "Cost 1 (x2), combat 8", "text": ["After this unit is destroyed, gain 1 commodity or convert 1 to a trade good."]}
+        ],
+        "promissory_notes": [
+            {"name": "Scepter of Dominion", "text": ["At the start of the strategy phase: choose a non-home system with your units. Each other player whose token is in the fleet pool of Mahact places a token from their reinforcements there."]}
+        ]
+    },
+    "The Naaz-Rokha Alliance": {
+        "commodities": 3,
+        "abilities": [
+            {"name": "Distant Suns", "text": ["When you explore a planet with one of your mechs, you may draw 2 cards and choose 1."]},
+            {"name": "Fabrication", "text": ["Action: purge 2 relic fragments of the same type to gain a relic, or 1 fragment to gain a command token."]}
+        ],
+        "leaders": [
+            {"name": "Garv and Gunn", "type": "agent", "text": ["At the end of a player's turn: exhaust this card, and they may explore 1 of their planets."]},
+            {"name": "Dart and Tai", "type": "commander", "unlock": "Have mechs in 3 systems.", "text": ["After you gain control of a planet from another player, you may explore it."]},
+            {"name": "Hesh and Prit", "type": "hero", "text": ["Action: gain 1 relic, and use the secondary ability of up to 2 strategy cards that are ready or weren't chosen. Take the command tokens for that from your reinforcements. Then purge this card."]}
+        ],
+        "mech": [
+            {"name": "Eidolon / Z-Grav Eidolon", "stats": "Cost 2, combat 6 (x2)", "text": ["SUSTAIN DAMAGE", "If it's in space at the start of a space combat in the active system, flip it to Z-Grav Eidolon: then it's also a ship, hits on 8 and can't use SUSTAIN DAMAGE. Flip it back after the combat."]}
+        ],
+        "flagship": [
+            {"name": "Visz El Vir", "stats": "Cost 8, combat 9 (x2), move 1, capacity 4", "text": ["SUSTAIN DAMAGE", "Your mechs in this system roll 1 more die in combat."]}
+        ],
+        "units": [],
+        "promissory_notes": [
+            {"name": "Black Market Forgery", "text": ["Action: purge 2 of your relic fragments of the same type to gain a relic."]}
+        ]
+    },
+    "The Nomad": {
+        "commodities": 4,
+        "abilities": [
+            {"name": "The Company", "text": ["You have 3 agents."]},
+            {"name": "Future Sight", "text": ["After an agenda ends with the outcome you voted for or predicted, gain 1 trade good."]}
+        ],
+        "leaders": [
+            {"name": "Field Marshal Mercer", "type": "agent", "text": ["At the end of a player's turn: exhaust this card, and they may move up to 2 of their ground forces from anywhere to planets they control in the active system."]},
+            {"name": "The Thundarian", "type": "agent", "text": ["After dice were rolled in a combat: exhaust this card. Nobody assigns hits, and both sides roll again."]},
+            {"name": "Artuno the Betrayer", "type": "agent", "text": ["When you gain trade goods from the supply: exhaust this card and put the same number of trade goods on it. Gain them when it readies."]},
+            {"name": "Navarch Feng", "type": "commander", "unlock": "Have 1 scored secret objective.", "text": ["You can produce your flagship for free."]},
+            {"name": "Ahk-Syl Siven", "type": "hero", "text": ["Action: for the rest of this game round, your flagship and the units it transports can move out of systems with your command tokens. Purge this card at the end of the round."]}
+        ],
+        "mech": [
+            {"name": "Quantum Manipulator", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE", "While it's in space during a combat, it can use SUSTAIN DAMAGE to cancel a hit against your ships there."]}
+        ],
+        "flagship": [
+            {"name": "Memoria I", "stats": "Cost 8, combat 7 (x2), move 1, capacity 3", "text": ["SUSTAIN DAMAGE, ANTI-FIGHTER BARRAGE 8 (x3)", "You may treat this flagship as adjacent to systems with your mechs."]}
+        ],
+        "units": [],
+        "promissory_notes": [
+            {"name": "The Cavalry", "text": ["At the start of a space combat, but not against Nomad: until it ends, one of your non-fighter ships has SUSTAIN DAMAGE, and the combat and ANTI-FIGHTER BARRAGE values of Nomad's flagship."]}
+        ]
+    },
+    "The Titans of Ul": {
+        "commodities": 2,
+        "abilities": [
+            {"name": "Terragenesis", "text": ["After you explore a planet without a sleeper token, you may place one there or move one to it."]},
+            {"name": "Awaken", "text": ["After you activate a system with your sleeper tokens, you may replace each of them with a PDS."]},
+            {"name": "Coalescence", "text": ["If Awaken or your flagship puts your units in the same place as another player's units, they have to fight in this tactical action."]}
+        ],
+        "leaders": [
+            {"name": "Tellurian", "type": "agent", "text": ["Before a hit is assigned: exhaust this card to cancel it."]},
+            {"name": "Tungstantus", "type": "commander", "unlock": "Have 5 structures on the board.", "text": ["When your units use PRODUCTION, you may gain 1 trade good."]},
+            {"name": "Ul the Progenitor", "type": "hero", "text": ["Action: ready your home planet Elysium and attach this card to it. It gets +3 resources, +3 influence and SPACE CANNON 5 (x3)."]}
+        ],
+        "mech": [
+            {"name": "Hecatoncheires", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE", "DEPLOY: when you would place a PDS on a planet, you may place 1 mech and 1 infantry there instead."]}
+        ],
+        "flagship": [
+            {"name": "Ouranos", "stats": "Cost 8, combat 7 (x2), move 1, capacity 3", "text": ["SUSTAIN DAMAGE", "DEPLOY: after you activate a system with your PDS, you may replace one of them with this flagship."]}
+        ],
+        "units": [
+            {"name": "Saturn Engine I", "stats": "Cost 2, combat 7, move 2, capacity 1", "text": []},
+            {"name": "Hel-Titan I", "stats": "Combat 7", "text": ["PLANETARY SHIELD, SUSTAIN DAMAGE, SPACE CANNON 6, PRODUCTION 1", "Is both a structure and a ground force, and can't be transported."]}
+        ],
+        "promissory_notes": [
+            {"name": "Terraform", "text": ["Action: attach this card to a non-home planet you control, but not Mecatol Rex. It gets +1 resource and +1 influence and counts as cultural, hazardous and industrial. The card stays there."]}
+        ]
+    },
+    "The Vuil'raith Cabal": {
+        "commodities": 2,
+        "abilities": [
+            {"name": "Devour", "text": ["Capture your opponent's units that are destroyed in combat, except structures."]},
+            {"name": "Amalgamation", "text": ["When you produce a unit, you may return a captured unit of that type to produce it for free."]},
+            {"name": "Riftmeld", "text": ["When you research a unit upgrade, you may return a captured unit of that type to ignore all prerequisites."]}
+        ],
+        "leaders": [
+            {"name": "The Stillness of Stars", "type": "agent", "text": ["After another player replenishes commodities: exhaust this card to turn those into trade goods, and capture 1 unit from their reinforcements that costs no more than their commodity value."]},
+            {"name": "That Which Molds Flesh", "type": "commander", "unlock": "Have units in 3 gravity rifts.", "text": ["When you produce fighters or infantry, up to 2 of them don't count against your PRODUCTION limit."]},
+            {"name": "It Feeds on Carrion", "type": "hero", "text": ["Action: each other player rolls a die for each of their non-fighter ships in or next to a system with a dimensional tear. On 1 to 3 you capture it, together with ground forces and fighters that lose their transport. Then purge this card."]}
+        ],
+        "mech": [
+            {"name": "Reanimator", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE", "When your infantry on this planet are destroyed, capture them."]}
+        ],
+        "flagship": [
+            {"name": "The Terror Between", "stats": "Cost 8, combat 5 (x2), move 1, capacity 3", "text": ["SUSTAIN DAMAGE, BOMBARDMENT 5", "Capture all other units that are destroyed in this system, even your own, except structures."]}
+        ],
+        "units": [
+            {"name": "Dimensional Tear I", "stats": "", "text": ["PRODUCTION 5", "This system is a gravity rift, but your ships don't roll for it. Up to 6 fighters here don't count against your ships' capacity."]}
+        ],
+        "promissory_notes": [
+            {"name": "Crucible", "text": ["After you activate a system: this time your ships don't roll for gravity rifts, and get another +1 move when they leave or pass through one."]}
+        ]
+    },
+    "The Council Keleres": {
+        "commodities": 2,
+        "abilities": [
+            {"name": "The Tribunii", "text": ["Before the game, choose a hero of a faction nobody plays (Mentak, Xxcha or Argent). You take that faction's home system, command tokens and control tokens."]},
+            {"name": "Council Patronage", "text": ["At the start of the strategy phase, replenish your commodities and gain 1 trade good."]},
+            {"name": "Law's Order", "text": ["At the start of any player's turn, you may spend 1 trade good or commodity. Then laws have no effect until the end of that turn."]}
+        ],
+        "leaders": [
+            {"name": "Xander Alexin Victori III", "type": "agent", "text": ["At any time: exhaust this card, and a player can spend commodities as if they were trade goods."]},
+            {"name": "Suffi An", "type": "commander", "unlock": "Spend 1 trade good after you play an action card with a component action.", "text": ["After you perform a component action, you may perform another action."]},
+            {"name": "Harka Leeds", "type": "hero", "title": "Home of the Mentak", "text": ["Action: reveal action cards until you have 3 with a component action. Draw those and shuffle the rest back. Then purge this card."]},
+            {"name": "Odlynn Myrr", "type": "hero", "title": "Home of the Xxcha", "text": ["After an agenda is revealed: you may cast up to 6 more votes, and predict an outcome. Gain 1 trade good and 1 command token for each player who abstains or votes for something else. Then purge this card."]},
+            {"name": "Kuuasi Aun Jalatai", "type": "hero", "title": "Home of the Argent Flight", "text": ["At the start of a round of space combat in a system with a planet you control: place your flagship and up to 2 cruisers or destroyers there. Then purge this card."]}
+        ],
+        "mech": [
+            {"name": "Omniopiares", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE", "Other players have to spend 1 influence to commit ground forces to this planet."]}
+        ],
+        "flagship": [
+            {"name": "Artemiris", "stats": "Cost 8, combat 7 (x2), move 1, capacity 6", "text": ["SUSTAIN DAMAGE", "Other players have to spend 2 influence to activate its system."]}
+        ],
+        "units": [],
+        "promissory_notes": [
+            {"name": "Keleres Rider", "text": ["After an agenda is revealed: you can't vote on it, but predict the outcome. If you're right, draw 1 action card and gain 2 trade goods."]}
+        ]
+    },
+    "Last Bastion": {
+        "commodities": 1,
+        "abilities": [
+            {"name": "Liberate", "text": ["When you gain control of a planet, ready it if you have at least as many infantry there as its resource value. Otherwise place 1 infantry on it."]},
+            {"name": "Galvanize", "text": ["Galvanized units have a token beneath them. They roll 1 more die in combat and for unit abilities."]},
+            {"name": "Phoenix Standard", "text": ["At the end of a combat, you may galvanize 1 of your units that took part."]}
+        ],
+        "leaders": [
+            {"name": "Dame Briar", "type": "agent", "text": ["When a player's unit is destroyed: exhaust this card to galvanize another one of their units in that system."]},
+            {"name": "Nip and Tuck", "type": "commander", "unlock": "3 galvanized units are on the board.", "text": ["Your action cards can't be canceled by \"Sabotage\". Nekro can't place assimilator tokens on your components."]},
+            {"name": "Lyra Keen", "type": "hero", "text": ["When one of your galvanized units is destroyed: purge this card and roll 1 die for each unit of other players in that system. If the die reaches the combat value of your unit, destroy the unit you rolled for."]}
+        ],
+        "mech": [
+            {"name": "A3 Valiance", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE", "If it was galvanized when it's destroyed, galvanize up to 3 of your infantry in its system."]}
+        ],
+        "flagship": [
+            {"name": "The Egeiro", "stats": "Cost 8, combat 9, move 1, capacity 3", "text": ["SUSTAIN DAMAGE, PRODUCTION 1", "+1 to its combat rolls for each non-home system with a planet you control."]}
+        ],
+        "units": [
+            {"name": "4X41C \"Helios\" V1", "stats": "", "text": ["PRODUCTION: 2 more than the planet's resource value, which is increased by 1.", "Up to 3 fighters in this system don't count against your ships' capacity."]}
+        ],
+        "promissory_notes": [
+            {"name": "Raise the Standard", "text": ["At the end of a combat: galvanize 1 of your units that took part."]}
+        ]
+    },
+    "The Ral Nel Consortium": {
+        "commodities": 4,
+        "abilities": [
+            {"name": "Survival Instinct", "text": ["After another player activates a system with your ships, you may move up to 2 more ships there from adjacent systems without your command tokens."]},
+            {"name": "Miniaturization", "text": ["Any of your ships can transport your structures, without using capacity. They can't use unit abilities in space. At the end of your tactical actions, you may place them on planets you control in their system."]}
+        ],
+        "leaders": [
+            {"name": "Kan Kip Rel", "type": "agent", "text": ["Action: exhaust this card to draw 2 action cards. Give 1 of them to another player."]},
+            {"name": "Watchful Ojz", "type": "commander", "unlock": "Be the last player to pass in the action phase.", "text": ["When you announce a retreat, retreat with up to 2 ships right away to an adjacent system without other players' ships. Place a command token from your reinforcements there."]},
+            {"name": "Director Nel", "type": "hero", "text": ["After the last player passes: you may decide that you haven't passed after all. If you do, gain 2 command tokens, draw 1 action card and purge this card."]}
+        ],
+        "mech": [
+            {"name": "Alarum", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE", "After a round of combat on this planet, you may move up to 2 of your ground forces here from planets in adjacent systems."]}
+        ],
+        "flagship": [
+            {"name": "Last Dispatch", "stats": "Cost 8, combat 8 (x2), move 2, capacity 4", "text": ["SUSTAIN DAMAGE", "When it retreats, you may destroy 1 ship in the active system that doesn't have SUSTAIN DAMAGE."]}
+        ],
+        "units": [
+            {"name": "Linkship I", "stats": "Cost 1, combat 9, move 3", "text": ["ANTI-FIGHTER BARRAGE 9 (x2)", "Can use the SPACE CANNON of one of your structures in its space area. Each structure can only be used once."]}
+        ],
+        "promissory_notes": [
+            {"name": "Nano-Link Permit", "text": ["After you activate a system: you may move your structures from adjacent systems without your command tokens to planets you control in the active system."]}
+        ]
+    },
+    "The Deepwrought Scholarate": {
+        "commodities": 3,
+        "abilities": [
+            {"name": "Research Team", "text": ["When ground forces are committed to a planet with your units, you may choose that they coexist."]},
+            {"name": "Oceanbound", "text": ["When your units begin coexisting on a planet, gain an ocean card and ready it. If you have more ocean cards than planets where your units coexist, discard the extra ones."]}
+        ],
+        "leaders": [
+            {"name": "Doctor Carrina", "type": "agent", "text": ["When another player researches a technology: exhaust this card, and they may ignore 1 prerequisite. If they do, you may place 1 infantry on a non-home planet they control, where it coexists."]},
+            {"name": "Aello", "type": "commander", "unlock": "Have an ocean card in play.", "text": ["When another player spends resources to research, they may pay 1 less. If they do, gain 1 commodity or convert 1 to a trade good."]},
+            {"name": "Ta Zern", "type": "hero", "text": ["Action: purge this card and a technology from your deck or in front of you, but no unit upgrade. It's purged for all other players as well. Everyone who owned it researches another one."]}
+        ],
+        "mech": [
+            {"name": "Eanautic", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE, PRODUCTION 1", "When another player activates this system while this unit coexists, you may move it and any of your infantry here to a planet you control in your home system."]}
+        ],
+        "flagship": [
+            {"name": "D.W.S. Luminous", "stats": "Cost 8, combat 7 (x2), move 1, capacity 6", "text": ["SUSTAIN DAMAGE", "Can move through systems with your units, even past other players' units, and gets +1 move for each of those systems."]}
+        ],
+        "units": [],
+        "promissory_notes": [
+            {"name": "Share Knowledge", "text": ["Action: place this card in front of you and gain 1 general technology of Deepwrought that isn't a unit upgrade. Return both at the end of the status phase."]}
+        ]
+    },
+    "The Crimson Rebellion": {
+        "commodities": 2,
+        "abilities": [
+            {"name": "Sundered", "text": ["You can only use epsilon wormholes. Other players' units that enter your home system are destroyed."]},
+            {"name": "Incursion", "text": ["When you activate a system with a breach, you may flip it. Systems with active breaches are adjacent. At the end of the status phase, players with ships at an active breach may remove it."]},
+            {"name": "The Sorrow", "text": ["The Sorrow (tile 94) takes the place of your home system on the map, with an inactive breach, but isn't a home system. Your home system (tile 118) stays in front of you."]}
+        ],
+        "leaders": [
+            {"name": "Ahk Ravin", "type": "agent", "text": ["Action: exhaust this card and choose a player. They may swap 2 of their ships in any systems, together with the units they transport."]},
+            {"name": "Ahk Siever", "type": "commander", "unlock": "Place a breach in a system with another player's unit.", "text": ["After any combat between players, gain 1 commodity or convert 1 to a trade good."]},
+            {"name": "Homesick Phantom", "type": "hero", "text": ["When you produce ships, you may put any of them on this card. At the start of a space combat, you may purge the card to place all of them in the active system."]}
+        ],
+        "mech": [
+            {"name": "Revenant", "stats": "Cost 2, combat 6", "text": ["SUSTAIN DAMAGE", "DEPLOY: when you commit ground forces in a system with an active breach, you may commit 1 mech from your reinforcements, even if you have no units there."]}
+        ],
+        "flagship": [
+            {"name": "Quietus", "stats": "Cost 8, combat 5 (x2), move 1, capacity 3", "text": ["SUSTAIN DAMAGE", "While it's in a system with an active breach, other players' units in all systems with active breaches lose their unit abilities."]}
+        ],
+        "units": [
+            {"name": "Exile I", "stats": "Cost 1, combat 8, move 2", "text": ["ANTI-FIGHTER BARRAGE 9 (x2)", "At the end of any combat in this system or an adjacent one, you may place 1 inactive breach there."]}
+        ],
+        "promissory_notes": [
+            {"name": "Sever", "text": ["Action: place this card in front of you and the sever token in a system with your units. Wormholes there have no effect on movement. Return both at the end of the status phase."]}
+        ]
+    },
+    "The Firmament / The Obsidian": {
+        "commodities": 3,
+        "abilities": [
+            {"name": "Plots Within Plots", "text": ["You can score secret objectives that others have already scored, beyond your normal limits. Instead of a victory point, you get a facedown plot card with that player's control token on it."]},
+            {"name": "Puppets of the Blade", "text": ["With at least 1 plot card, you can do this as an action: purge the sheet, leaders, planet cards and promissory note of The Firmament, and become The Obsidian."]},
+            {"name": "Nocturne", "of": "The Obsidian", "text": ["Nobody can choose this faction at the start."]},
+            {"name": "The Blade's Orchestra", "of": "The Obsidian", "text": ["When you become The Obsidian, flip your home system, your double-sided components and all of your plot cards. Ready your home planets if you control them."]},
+            {"name": "Marionettes", "of": "The Obsidian", "text": ["Players whose control token is on a plot card are the puppeted players of that plot."]}
+        ],
+        "leaders": [
+            {"name": "Myru Vos", "type": "agent", "of": "The Firmament", "text": ["When a player moves ships: exhaust this card, and SPACE CANNON can't be used against them. If they don't transport anything, they can also move through other players' ships."]},
+            {"name": "Vos Hollow", "type": "agent", "of": "The Obsidian", "text": ["When a player's ship is destroyed in combat: exhaust this card, and their opponent has to destroy one of their own ships of the same type there."]},
+            {"name": "Captain Aroz", "type": "commander", "of": "The Firmament", "unlock": "Have a plot card in play.", "text": ["For secret objectives, you may count planets in systems with your ships as if you controlled them."]},
+            {"name": "Aroz Hollow", "type": "commander", "of": "The Obsidian", "unlock": "Have units in The Fracture.", "text": ["+1 to all combat rolls of your units in The Fracture."]},
+            {"name": "Sharsiss", "type": "hero", "of": "The Firmament", "text": ["Action: put one more of your plot cards into play with any other player's control token. You may also add a player's token to a plot that's already in play. Then purge this card."]},
+            {"name": "Sharsiss Hollow", "type": "hero", "of": "The Obsidian", "text": ["Action: ready all of your planets. Then purge this card."]}
+        ],
+        "mech": [
+            {"name": "Viper EX-23", "stats": "Cost 2, combat 6", "of": "The Firmament", "text": ["SUSTAIN DAMAGE", "When ground forces are committed to this planet, you may choose that your units coexist."]},
+            {"name": "Viper Hollow", "stats": "Cost 2, combat 6", "of": "The Obsidian", "text": ["SUSTAIN DAMAGE", "If it was coexisting when the card flipped, you gain control of the planet. The units of the other player coexist from then on."]}
+        ],
+        "flagship": [
+            {"name": "Heaven's Eye", "stats": "Cost 8, combat 5 (x2), move 1, capacity 3", "of": "The Firmament", "text": ["SUSTAIN DAMAGE", "If the active system has units of a player whose control token is on one of your plots, it gets +1 move, and is repaired after every round of combat."]},
+            {"name": "Heaven's Hollow", "stats": "Cost 8, combat 5 (x3), move 1, capacity 3", "of": "The Obsidian", "text": ["SUSTAIN DAMAGE"]}
+        ],
+        "units": [],
+        "promissory_notes": [
+            {"name": "Black Ops", "of": "The Firmament", "text": ["When you receive this card: The Firmament may put a facedown plot card with your control token into play. You gain 2 command tokens and 2 trade goods. Then purge this card."]},
+            {"name": "Malevolency", "of": "The Obsidian", "text": ["At the end of your tactical actions, you can spend 1 influence to give this card to a neighbor, even if you are The Obsidian. Everyone else who has it at the end of the status phase loses 1 token from their fleet pool."]}
+        ],
+        "cards": {
+            "title": "Plot cards",
+            "text": [
+                {"name": "Assail", "text": ["+1 to your combat and unit ability rolls against the puppeted player."]},
+                {"name": "Enervate", "text": ["You use secondary abilities of the puppeted player's strategy cards without command tokens. With Leadership, you can use the primary ability instead."]},
+                {"name": "Extract", "text": ["When it's revealed, gain 1 general technology of the puppeted player. Later, whenever they gain one, you may spend 4 resources to gain it as well."]},
+                {"name": "Seethe", "text": ["When it's revealed, destroy all units on a non-home planet of the puppeted player. At the start of each status phase, destroy 1 of their infantry."]},
+                {"name": "Siphon", "text": ["When the puppeted player gains commodities, you gain the same number of trade goods."]}
+            ]
+        }
+    }
+}

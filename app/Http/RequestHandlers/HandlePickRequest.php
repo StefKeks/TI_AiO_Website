@@ -11,6 +11,7 @@ use App\Draft\PlayerId;
 use App\Http\ChangesDrafts;
 use App\Http\HttpResponse;
 use App\Http\JsonResponse;
+use App\Push\TurnNotifier;
 
 class HandlePickRequest extends DraftRequestHandler implements ChangesDrafts
 {
@@ -37,11 +38,13 @@ class HandlePickRequest extends DraftRequestHandler implements ChangesDrafts
             );
         }
 
+        $before = $draft->currentPlayerId?->value;
         dispatch(new PlayerPick($draft, new Pick(
             $playerId,
             PickCategory::from($this->request->get('category')),
             $this->request->get('value'),
         )));
+        app()->afterResponse(fn () => (new TurnNotifier($draft))->draftChanged($before));
 
         return new JsonResponse([
             'draft' => $draft->toArray(),

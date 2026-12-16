@@ -68,6 +68,8 @@ class HandleViewRulesRequestTest extends TestCase
             'factionSets' => $editions,
             'includeCouncilKeleresFaction' => false,
             'customFactions' => [],
+            // the base game doesn't have any
+            'minimumLegendaryPlanets' => 0,
         ])))->handle();
         app()->repository->save($this->draft);
 
@@ -75,12 +77,16 @@ class HandleViewRulesRequestTest extends TestCase
         $this->assertSame(! in_array(Edition::PROPHECY_OF_KINGS, $editions), str_contains($body, 'hide-pok'));
         $this->assertSame(! in_array(Edition::THUNDERS_EDGE, $editions), str_contains($body, 'hide-te'));
 
-        $own = substr($body, (int) strpos($body, 'Factions in this draft'), strpos($body, 'For all factions') - strpos($body, 'Factions in this draft'));
-        preg_match_all('/<h4>(.*)<\/h4>/', $own, $names);
-        $this->assertEqualsCanonicalizing(
-            array_map(fn (Faction $f) => htmlspecialchars($f->name), $this->draft->factionPool),
-            $names[1],
-        );
+        // once for everything about the factions, once for their technologies
+        $lists = array_slice(explode('Factions in this draft', $body), 1);
+        $this->assertCount(2, $lists);
+        foreach ($lists as $list) {
+            preg_match_all('/<h4>(.*)<\/h4>/', explode('<h3>', $list)[0], $names);
+            $this->assertEqualsCanonicalizing(
+                array_map(fn (Faction $f) => htmlspecialchars($f->name), $this->draft->factionPool),
+                $names[1],
+            );
+        }
     }
 
     #[Test]

@@ -1,10 +1,24 @@
 <div class="tab" id="faq">
-    <div class="question content-wrap">
-        <h3>FAQ</h3>
+    <div class="content-wrap">
+        <div class="card reading question">
+        <h2>FAQ</h2>
 
         <h4>What am I supposed to do when it's my turn?</h4>
         <p>
-            You should pick either a faction, a slice or a position relative to speaker.
+            You should pick either a faction, a slice or a position relative to speaker.<br />
+            If you don't know a faction yet, "Details" next to its name shows everything it has: abilities, leaders, units, promissory note and technologies.
+        </p>
+
+        <h4>Can I get a notification when it's my turn?</h4>
+        <p>
+            Yes: claim your name, then tap "Notifications" at the top of the draft or the game. You'll get one when it's your turn, even if the page is closed. That works on up to 5 devices per name, and you can turn it off in the same place.<br />
+            On an iPhone or iPad, you have to install the website as an app first.
+        </p>
+
+        <h4>Can I install this as an app?</h4>
+        <p>
+            Yes, without an app store. If your browser supports it, there's "Install as an app" under "More". In Chrome and Edge that's enough. On an iPhone or iPad, open the page in Safari, tap the Share button and choose "Add to Home Screen".<br />
+            The app is this website with its own icon and without the address bar. The rules overview also works without internet. Drafts and games need a connection, because everyone changes them together.
         </p>
 
         <?php if (($daysToKeep = (int) env('KEEP_DRAFTS_DAYS', 180)) > 0) : ?>
@@ -77,6 +91,7 @@
         <h4>What's your privacy policy?</h4>
         <p>
             As you can see, links are public to anyone who has them, so there's technically no guarantee to privacy. I'd say: be mindful of any information you enter as player names.<br />
+            If you turn on notifications, your browser creates an address for them at its maker (like Google, Apple or Mozilla), which is saved with the draft. It's deleted when you turn them off, or together with the draft.<br />
             Other than that we collect no personal data from you.
         </p>
 
@@ -89,7 +104,7 @@
 
         <h4>Can players be admins as well?</h4>
         <p>
-            Yes, whoever created the draft (the organiser) can choose them: either in the setup, or later with the "Make admin" button next to a name. Any number of players can be an admin, but once you use this every table keeps at least one.<br />
+            Yes, whoever created the draft (the organiser) can choose them: either in the setup, or later with "Manage players" on the draft page. Any number of players can be an admin, but once you use this every table keeps at least one.<br />
             They can pick for others, undo picks, release names, change the player order and restart the game tracker, but only at their own table. Slices and factions are the same for all tables, so with several tables only the organiser can change those. Only the organiser can choose admins.<br />
             Being an admin belongs to the name, so whoever claims that name first is the admin. Admins should claim their name early, preferably with a password.
         </p>
@@ -111,7 +126,8 @@
 
         <h4>Oh no, I did something wrong! How do I fix it?</h4>
         <p>
-            You can ask the admin to Undo the last pick. The undo button can be found in the admin's "Log" tab.
+            You can ask the admin to Undo the last pick. The button for that is in the log (under "More").
         </p>
+        </div>
     </div>
 </div>

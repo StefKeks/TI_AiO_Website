@@ -1,35 +1,12 @@
 /* Component checklist */
 #components {
-    --line: rgba(128, 128, 128, 0.4);
-    --box: rgba(128, 128, 128, 0.12);
-    --complete: #2e7d32;
-    --text: #16232c;
-    font-family: 'Source Sans Pro', sans-serif;
-    color: var(--text);
-    padding-bottom: 60px;
+    --complete: var(--mine);
 }
-
-@media (prefers-color-scheme: dark) {
-    #components {
-        --text: #FEFCF8;
-    }
-}
-
-#components h2 {
-    margin-bottom: 20px;
-}
-
-#components label {
-    width: auto;
-    margin: 0;
-    font-size: 16px;
-    line-height: 1.35;
-}
-
 .player-list {
     margin: 20px 0;
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--radius);
+    background-color: var(--surface);
 }
 
 .player-list > summary {
@@ -43,9 +20,7 @@
 }
 
 .player-list > summary strong {
-    font-family: inherit;
     font-weight: 600;
-    color: var(--text);
 }
 
 .player-list > summary .progress {
@@ -53,8 +28,9 @@
 }
 
 .progress {
-    font-family: 'Source Sans Pro', sans-serif;
+    font-family: var(--body);
     font-size: 16px;
+    letter-spacing: 0;
     font-weight: 600;
     text-transform: none;
     white-space: nowrap;
@@ -78,8 +54,8 @@
 
 .group {
     padding: 14px;
-    border-radius: 8px;
-    background-color: var(--box);
+    border-radius: var(--radius-small);
+    background-color: var(--raised);
 }
 
 .group h3 {
@@ -97,7 +73,7 @@
     margin-bottom: 10px;
 }
 
-#components label.item {
+#components .item {
     display: grid;
     grid-template-columns: 22px 1.5em 1fr;
     align-items: baseline;
@@ -143,11 +119,6 @@
 }
 
 #components select {
-    font-family: inherit;
-    font-size: 16px;
-    padding: 0.4em;
-    border-radius: 6px;
-    border: 1px solid var(--line);
     border-left-width: 14px;
 }
 
@@ -179,7 +150,7 @@
         grid-template-columns: 1fr 1fr;
     }
 
-    #components label.item {
+    #components .item {
         padding: 3px 0;
     }
 }

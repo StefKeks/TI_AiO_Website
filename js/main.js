@@ -1,4 +1,3 @@
-let advanced_open = false;
 let alliance_mode = false;
 
 const EDITIONS = {
@@ -26,29 +25,6 @@ $(document).ready(function () {
         toggleExpansion($(e.currentTarget))
     });
 
-    $('#tabs nav a:not(.external)').on('click', function (e) {
-        e.preventDefault();
-        $('#tabs nav a, .tab').removeClass('active');
-        $(this).addClass('active');
-        $('.tab' + $(this).attr('href')).addClass('active');
-    });
-
-    $('#more').on('click', function (e) {
-        e.preventDefault();
-        advanced_open = !advanced_open
-        $('#advanced').slideToggle();
-        if (advanced_open) {
-            $(this).html('hide');
-        } else {
-            $(this).html('show');
-        }
-    });
-
-
-    if (window.location.hash != '' && $('.tab' + window.location.hash).length != 0) {
-        $('#tabs nav a[href="' + window.location.hash + '"]').click();
-    }
-
     $('#select-all').on('click', function (e) {
         e.preventDefault();
         $('.custom_faction:not(:disabled)').prop('checked', true);
@@ -58,16 +34,34 @@ $(document).ready(function () {
         $('.custom_faction').prop('checked', false);
     });
 
-    $('#add-player').on('click', function (e) {
-        e.preventDefault();
-        var step = $("#alliance_toggle").is(':checked') ? 2 : 1;
-        $('#num_players').val(parseInt($('#num_players').val()) + step);
-        update_player_count();
-    })
+    $('.stepper [data-step]').on('click', function () {
+        const input = $(this).siblings('input')[0];
+        // also respects the step of alliance mode
+        $(this).data('step') > 0 ? input.stepUp() : input.stepDown();
+        $(input).trigger('change');
+    });
+
+    $('input[name="amount"]').on('change', function () {
+        update_amounts();
+        if (this.value == 'custom') open_fold('#fold-slices').find('#num_slices').trigger('focus');
+    });
+    $('#num_slices, #num_factions').on('change', () => $('#amount_custom').prop('checked', true));
+    $('input[name^="tileSets"], input[name^="factionSets"], input[data-toggle-expansion]').on('change', update_amounts);
+
+    // whatever was changed, and whatever that changed
+    $('#generate-form').on('change input click', () => setTimeout(update_summaries));
 
     $('#generate-form').on('submit', function (e) {
         e.preventDefault();
         $('#error').hide();
+
+        const invalid = this.querySelector(':invalid:not(fieldset)');
+        if (invalid) {
+            // browsers can't show what's wrong if it's folded away
+            open_fold($(invalid).parents('details'));
+            invalid.reportValidity();
+            return;
+        }
 
         loading();
 
@@ -109,15 +103,6 @@ $(document).ready(function () {
 
     });
 
-    $('#enable_alliance_mode').on('click', function() {
-        $('#alliance_toggle').prop('checked', true);
-        update_alliance_mode();
-    });
-    $('#disable_alliance_mode').on('click', function() {
-        $('#alliance_toggle').prop('checked', false);
-        update_alliance_mode();
-    });
-
     $("#alliance_toggle").on('change', update_alliance_mode);
 
     $("input[name='alliance_teams']").on('change', update_alliance_teams);
@@ -140,9 +125,109 @@ $(document).ready(function () {
 
     update_alliance_mode();
     init_player_count();
+    update_summaries();
 });
 
 const MAX_PLAYERS_PER_TABLE = 8;
+
+/** How many slices and factions there are for each player, on top of one for everyone */
+const AMOUNTS = {
+    recommended: {slices: 1, factions: 3},
+    more: {slices: 2, factions: 5},
+    less: {slices: 0, factions: 1},
+};
+// with more than this, the limits for the values of a slice have to be changed as well
+const MAX_SLICES = 9;
+const MAX_SLICES_BASE_GAME = 5;
+const LEGENDARY_PLANETS = {PoK: 2, TE: 5, DSPlus: 5};
+
+function players_per_table() {
+    return Math.ceil((parseInt($('#num_players').val()) || 3) / number_of_tables());
+}
+
+function only_base_game_tiles() {
+    return !$('.draft-tiles:checked:not(#tiles_base)').length;
+}
+
+function amounts_for(choice) {
+    const players = players_per_table();
+    const max_slices = only_base_game_tiles() ? MAX_SLICES_BASE_GAME : MAX_SLICES;
+    const factions = $('.custom_faction:not(:disabled)').length;
+
+    return {
+        slices: Math.max(players, Math.min(max_slices, players + AMOUNTS[choice].slices)),
+        factions: Math.max(players, Math.min(factions, players + AMOUNTS[choice].factions)),
+    };
+}
+
+/** Fills in how many slices and factions there are, unless someone chose their own numbers */
+function update_amounts() {
+    for (const choice in AMOUNTS) {
+        const amounts = amounts_for(choice);
+        $('#amount_' + choice).parent().find('small').text(amounts.slices + ' slices, ' + amounts.factions + ' factions');
+    }
+
+    const choice = $('input[name="amount"]:checked').val();
+    if (AMOUNTS[choice]) {
+        $('#num_slices').val(amounts_for(choice).slices);
+        $('#num_factions').val(amounts_for(choice).factions);
+    }
+
+    // there are none in the base game
+    const legendaries = $('.draft-tiles:checked').toArray()
+        .reduce((sum, el) => sum + (LEGENDARY_PLANETS[el.name.slice(9, -1)] || 0), 0);
+    const $legendaries = $('#min_legendaries').attr('max', legendaries);
+    if ($legendaries.val() > legendaries) {
+        $legendaries.data('wanted', $legendaries.val()).val(legendaries);
+    } else if ($legendaries.data('wanted') && legendaries > $legendaries.val()) {
+        $legendaries.val(Math.min(legendaries, $legendaries.data('wanted'))).removeData('wanted');
+    }
+}
+
+function open_fold(fold) {
+    return $(fold).prop('open', true);
+}
+
+/** What's in the folded parts, so you only have to open them to change something */
+function update_summaries() {
+    const is_on = (id) => $(id).is(':checked');
+    const count = (n, one, many) => n + ' ' + (n == 1 ? one : many || one + 's');
+    const label = (input) => $(input).parent().text().trim();
+    const bans = parseInt($('#num_bans').val()) || 0;
+    const several = number_of_tables() > 1;
+    const events = (value) => $('.galactic-event select').filter((_, el) => el.value == value).length;
+    const drawn = Math.min(parseInt($('#num_random_events').val()) || 0, events('accepted'));
+    const left_out = $('.custom_faction:not(:disabled):not(:checked)').length;
+    const slices = $('#custom_slices').val().trim() ? 'your own slices' : count($('#num_slices').val(), 'slice');
+    const factions = count($('#num_factions').val(), 'faction');
+
+    const summaries = {
+        bans: bans ? 'Vote to ban ' + count(bans, 'faction') + (several && $('input[name="vote_scope"]:checked').val() == 'table' ? ' per table' : '') : 'No vote',
+        events: [
+            events('forced') ? events('forced') + ' forced' : '',
+            drawn ? drawn + ' drawn from ' + events('accepted') : '',
+        ].filter((text) => text).join(', ') || 'None',
+        alliance: alliance_mode
+            ? 'Teams of two' + ($('input[name="alliance_teams"]:checked').val() == 'random' ? ', random' : '')
+            : 'Off',
+        slices: slices + (only_base_game_tiles() ? ', base game tiles' : ', at least ' + count($('#min_legendaries').val() || 0, 'legendary planet')),
+        factions: factions + (left_out ? ', ' + left_out + ' left out' : ', out of ' + $('.custom_faction:not(:disabled)').length),
+        more: [
+            $('#game_name').val().trim() || 'Random name',
+            $('#admin_password').val().trim() ? 'own password' : '',
+            is_on('#show_timer') ? 'timer' : '',
+            $('#seed').val() ? 'seed' : '',
+        ].filter((text) => text).join(', '),
+    };
+    for (const id in summaries) {
+        $('#fold-' + id + ' .fold-summary').first().text(summaries[id]);
+    }
+
+    $('#setup-summary').text(
+        count($('#num_players').val(), 'player') + (several ? ' at ' + number_of_tables() + ' tables' : '') + ' · ' + slices + ' · ' + factions
+        + (bans ? ' · first a vote' : '')
+    );
+}
 
 function number_of_tables() {
     return Math.max(1, Math.min(20, parseInt($('#num_tables').val()) || 1));
@@ -200,7 +285,9 @@ function add_player_inputs(numPlayers) {
 
         $('<p class="team_label">').text('Team ' + teamNumber).appendTo($team);
         for (let i = 0; i < 2; i++) {
-            $team.append('<div class="input player"><input type="text" placeholder="Player Name" name="player[]" /></div>');
+            const number = $('.players_inputs .player').length + i + 1;
+            $team.append($('<div class="player">').append($('<input type="text" name="player[]" autocomplete="off" maxlength="60" />')
+                .attr({placeholder: 'Player ' + number, 'aria-label': 'Name of player ' + number})));
         }
         $('.players_inputs').append($team);
     }
@@ -320,7 +407,6 @@ function update_alliance_mode() {
         $(".alliance_only input").prop("disabled", false);
         $(".alliance_only").show();
         $(".players_inputs").addClass("alliance_on");
-        $('#enable_alliance_mode').hide();
         update_alliance_teams();
         init_player_count();
     }
@@ -329,7 +415,6 @@ function update_alliance_mode() {
         $(".alliance_only input").prop("disabled", true);
         $(".alliance_only").hide();
         $(".players_inputs").removeClass("alliance_on");
-        $('#enable_alliance_mode').show();
     }
 
 }
@@ -373,10 +458,10 @@ function update_player_count() {
 
     numPlayers = Math.max(3, Math.min(maxPlayers, numPlayers));
     $('#num_players').attr('max', maxPlayers).val(numPlayers);
-    $('#add-player').toggle(numPlayers < maxPlayers);
     update_table_options(numPlayers);
     const $unused = $('.player:gt(' + (numPlayers - 1) + ')').hide();
     $unused.find('input[type=text]').val('');
     $unused.find('input[type=checkbox]').prop('checked', false);
     update_admin_options();
+    update_amounts();
 }

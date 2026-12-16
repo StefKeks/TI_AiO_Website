@@ -5,43 +5,28 @@
     $canSplit = $multipleTables && ! $perTable;
     $splitTies = $canSplit && $event->bans->tieBreak == \App\Event\TieBreak::SPLIT;
     $splitLastTies = $canSplit && $event->bans->tieBreak == \App\Event\TieBreak::BOTH;
+
+    $page = 'event';
+    $title = $event->settings->name . ' | TI4 - Milty Draft';
+    $styles = ['event'];
+    $heading = $event->settings->name;
+    $subtitle = $multipleTables ? 'Find your table' : 'Before the draft';
+    include 'templates/head.php';
 ?>
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= $event->settings->name ?> | TI4 - Milty Draft</title>
-    <link rel="stylesheet" href="<?= asset_url('css/style.css') ?>">
-    <link rel="stylesheet" href="<?= asset_url('css/event.css') ?>">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,300;0,600;1,300&family=Staatliches&display=swap" rel="stylesheet">
-
-    <meta property="og:image" content="<?= asset_url('og.png') ?>" />
-
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
-</head>
-
 <body>
-    <div class="container" id="event">
-        <h1><?= $event->settings->name ?></h1>
-        <h2>Milty Draft</h2>
-
+    <?php include 'templates/header.php'; ?>
+    <main class="container" id="event">
         <div class="content-wrap">
-            <div class="event-box">
+            <div class="card">
                 <p id="event-status" role="status"></p>
-                <p>
-                    <button type="button" id="copy-link">Copy link to share</button>
-                    <button type="button" class="show-qr">Show QR code</button>
-                    <a class="btn small" href="<?= url('e/' . $event->id . '/overview') ?>">Overview of all tables</a>
+                <div class="buttons">
+                    <button type="button" class="quiet" id="copy-link">Copy link to share</button>
+                    <button type="button" class="quiet show-qr">Show QR code</button>
                     <button type="button" id="close-voting">Close voting now</button>
-                </p>
+                </div>
             </div>
 
-            <h3><?= $multipleTables ? 'Find your table' : 'Players' ?></h3>
+            <h2><?= $multipleTables ? 'Tables' : 'Players' ?></h2>
             <div id="event-tables"></div>
 
             <?php
@@ -52,7 +37,7 @@
             ?>
 
             <?php if ($event->bans->enabled()) : ?>
-                <div id="ballot">
+                <div id="ballot" class="card">
                     <h3>Your vote</h3>
                     <p>
                         Choose <strong><?= $event->bans->ballotSize() ?></strong> factions, the one you want to get rid of the most goes first.
@@ -104,26 +89,26 @@
                 </div>
             <?php endif; ?>
 
-            <div id="event-session">
+            <div id="event-session" class="card">
                 <h3>Passkey</h3>
                 <p id="my-passkeys"></p>
                 <form id="restore-form">
                     <p>Switching to another device? Enter your passkey there to continue.</p>
-                    <p>
+                    <div class="inline-form">
                         <input type="text" name="secret" placeholder="Passkey" aria-label="Passkey" autocomplete="off" />
-                        <button type="submit" class="small">Restore</button>
-                    </p>
+                        <button type="submit">Continue</button>
+                    </div>
                 </form>
             </div>
         </div>
-    </div>
+    </main>
 
     <?php include 'templates/claim-popup.php'; ?>
 
     <div class="popup" id="error-popup">
         <div class="content">
             <p id="error-message"></p>
-            <p><button type="button" id="close-error">Ok</button></p>
+            <div class="buttons"><button type="button" id="close-error">Ok</button></div>
         </div>
     </div>
 
@@ -140,6 +125,7 @@
         };
     </script>
     <script src="<?= asset_url('js/vendor.js') ?>"></script>
+    <script src="<?= asset_url('js/nav.js') ?>"></script>
     <script src="<?= asset_url('js/claim.js') ?>"></script>
     <script src="<?= asset_url('js/qrcode.js') ?>"></script>
     <script src="<?= asset_url('js/share.js') ?>"></script>

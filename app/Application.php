@@ -36,6 +36,9 @@ final class Application
     public bool $spyOnDispatcher = false;
     public DispatcherSpy $spy;
 
+    /** @var array<callable> */
+    private array $afterResponse = [];
+
     public function __construct()
     {
         if (env('STORAGE', ' local') == 'spaces') {
@@ -66,9 +69,29 @@ final class Application
         // don't let visitors wait for this
         if (function_exists('fastcgi_finish_request')) {
             fastcgi_finish_request();
+        } elseif (function_exists('litespeed_finish_request')) {
+            litespeed_finish_request();
         }
+        $this->runTasks();
         $this->cleanUpOnceADay();
         exit;
+    }
+
+    /** For anything that takes a while, like sending notifications. Runs when the visitor already has their answer. */
+    public function afterResponse(callable $task): void
+    {
+        $this->afterResponse[] = $task;
+    }
+
+    private function runTasks(): void
+    {
+        foreach ($this->afterResponse as $task) {
+            try {
+                $task();
+            } catch (\Throwable $e) {
+                error_log($e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+            }
+        }
     }
 
     private function cleanUpOnceADay(): void

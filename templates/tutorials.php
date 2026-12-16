@@ -1,6 +1,7 @@
 <div class="tab" id="tutorials">
     <div class="content-wrap">
-        <h3>Tutorials</h3>
+        <div class="card reading">
+        <h2>Tutorials</h2>
         <p>New to Twilight Imperium, or has it been a while? The videos are by Cardboard Crash Course.</p>
 
         <h4>Quick guide</h4>
@@ -23,8 +24,9 @@
 
         <h4>Faction guides</h4>
         <p>
-            Factions with their own video have a [guide] link in the draft. Not every faction has one yet.<br />
+            Factions with their own video have a "Video guide" link in the draft. Not every faction has one yet.<br />
             <a target="_blank" rel="noopener" href="https://www.youtube.com/playlist?list=PL_CUiY1-3faKk98fDbB2nR4bFcti6Cevf">All faction guides</a>
         </p>
+        </div>
     </div>
 </div>

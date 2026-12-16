@@ -214,7 +214,7 @@
         ],
         "start": {
             "units": {"dreadnought": 1, "carrier": 1, "cruiser": 1, "fighter": 2, "infantry": 2, "spacedock": 1},
-            "technologies": ["Dacxive Animators"]
+            "technologies": ["Dacxive Animators", "Valefar Assimilator X", "Valefar Assimilator Y"]
         }
     },
     "The Universities of Jol-Nar": {
@@ -253,7 +253,8 @@
         "extra": [],
         "start": {
             "units": {"carrier": 1, "cruiser": 1, "fighter": 2, "infantry": 2, "pds": 1, "spacedock": 1},
-            "technologies": []
+            "technologies": [],
+            "choose": "1 of any color without prerequisites"
         }
     },
     "The Xxcha Kingdom": {
@@ -321,7 +322,8 @@
         "extra": [],
         "start": {
             "units": {"carrier": 1, "destroyer": 2, "fighter": 2, "infantry": 5, "pds": 1, "spacedock": 1},
-            "technologies": []
+            "technologies": [],
+            "choose": "2 of these: Neural Motivator, Sarween Tools, Plasma Scoring"
         }
     },
     "The Empyrean": {
@@ -449,7 +451,8 @@
         ],
         "start": {
             "units": {"infantry": 2, "carrier": 2, "fighter": 2, "cruiser": 1, "spacedock": 1},
-            "technologies": []
+            "technologies": [],
+            "choose": "2 that other players start with, but no faction technologies"
         },
         "without_te": {
             "technologies": ["I.I.H.Q. Modernization", "Agency Supply Network"]
@@ -474,7 +477,8 @@
         ],
         "start": {
             "units": {"infantry": 3, "spacedock": 1, "fighter": 2, "carrier": 1, "dreadnought": 1, "cruiser": 1},
-            "technologies": []
+            "technologies": [],
+            "choose": "1 blue or yellow one without prerequisites"
         }
     },
     "The Ral Nel Consortium": {
@@ -491,7 +495,8 @@
         "extra": [],
         "start": {
             "units": {"infantry": 4, "carrier": 1, "fighter": 2, "dreadnought": 1, "pds": 2, "destroyer": 1, "spacedock": 1},
-            "technologies": []
+            "technologies": [],
+            "choose": "1 green or red one without prerequisites"
         }
     },
     "The Deepwrought Scholarate": {
@@ -510,7 +515,8 @@
         ],
         "start": {
             "units": {"infantry": 3, "spacedock": 1, "fighter": 4, "carrier": 1, "dreadnought": 1},
-            "technologies": []
+            "technologies": [],
+            "choose": "research a technology twice during setup"
         }
     },
     "The Crimson Rebellion": {
@@ -530,7 +536,8 @@
         ],
         "start": {
             "units": {"infantry": 4, "spacedock": 1, "fighter": 3, "pds": 1, "carrier": 1, "destroyer": 2},
-            "technologies": []
+            "technologies": [],
+            "choose": "1 blue or red one without prerequisites, and your breakthrough Resonance Generator"
         }
     },
     "The Firmament / The Obsidian": {
@@ -549,7 +556,8 @@
         ],
         "start": {
             "units": {"infantry": 3, "carrier": 1, "fighter": 3, "cruiser": 1, "destroyer": 1, "spacedock": 1},
-            "technologies": []
+            "technologies": [],
+            "choose": "1 green or yellow one without prerequisites"
         }
     }
 }

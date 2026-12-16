@@ -7,7 +7,16 @@ const SETUP_IGNORE = ['admin_password', 'seed', 'game_name'];
 
 $(document).ready(function () {
     $('#use-last-setup').toggle(localStorage.getItem(SETUP_KEY) != null).on('click', restore_setup);
+    show_last_draft();
 });
+
+/** The app always opens this page, even if you're in the middle of a draft or game */
+function show_last_draft() {
+    const last = read_history()[0];
+    if (!last || last.opened < Date.now() - 24 * 60 * 60 * 1000) return;
+    $('#continue').prop('hidden', false).find('a')
+        .attr('href', window.routes[last.type] + encodeURIComponent(last.id)).text(last.name);
+}
 
 function setup_fields() {
     return $('#generate-form').find('input, select, textarea')
@@ -42,6 +51,9 @@ function restore_setup() {
 
     // Some fields change others (like expansions and their factions) or are only available
     // after others have been filled in, so the second time is what makes everything end up right
+    // setups from before there was a choice only have the numbers
+    if (setup.fields.amount_recommended === undefined) setup.fields.amount_custom = true;
+
     for (let i = 0; i < 2; i++) {
         setup_fields().each((_, el) => {
             const value = setup.fields[setup_key(el)];
@@ -66,6 +78,7 @@ function restore_setup() {
 
     $('input[name="player[]"]').each((i, el) => el.value = setup.players[i] || '');
     update_player_count();
+    update_summaries();
     $('#use-last-setup').text('Last setup restored').prop('disabled', true);
 }
 

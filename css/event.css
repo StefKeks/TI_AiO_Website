@@ -1,32 +1,6 @@
 /* Event page: multiple tables and the faction ban vote */
-#event .event-box {
-    padding: 20px;
-    margin-bottom: 40px;
-    border: 2px solid rgba(128, 128, 128, 0.4);
-}
-
 #event #event-status {
-    font-size: 1.3em;
-}
-
-#event h3 {
-    margin-top: 40px;
-}
-
-#event .event-box + h3,
-#event .event-table h3 {
-    margin-top: 0;
-}
-
-#event button:disabled {
-    opacity: 0.4;
-    cursor: default;
-}
-
-#event button.small {
-    font-size: 1em;
-    padding: 0.5em 1em;
-    margin: 0;
+    font-size: 1.25rem;
 }
 
 #event #close-voting,
@@ -35,6 +9,9 @@
     display: none;
 }
 
+#event-session {
+    margin-top: 24px;
+}
 #event-tables {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
@@ -42,18 +19,23 @@
 }
 
 .event-table {
-    padding: 15px;
-    border: 2px solid rgba(128, 128, 128, 0.4);
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background-color: var(--surface);
 }
 
 .event-table.mine {
-    border: 4px solid #38618f;
-    padding: 13px;
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.event-table h3 {
+    margin-bottom: 8px;
 }
 
 .event-table ul {
     list-style: none;
-    margin-bottom: 1em;
 }
 
 .event-table li {
@@ -61,7 +43,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    min-height: 40px;
+    min-height: 46px;
 }
 
 .event-table li span {
@@ -78,10 +60,10 @@
     margin-left: 8px;
 }
 
-.event-table li .toggle-admin {
-    background: none;
-    border: 2px solid rgba(128, 128, 128, 0.6);
-    color: inherit;
+.event-table li .toggle-admin,
+.event-table li .unclaim-player {
+    background-color: var(--tonal);
+    color: var(--tonal-text);
 }
 
 .event-table .state {
@@ -92,43 +74,36 @@
 }
 
 .event-table li button {
-    padding: 0.3em 0.7em;
+    min-height: 38px;
+    padding: 0.3em 0.8em;
 }
 
 .event-table .result {
     margin-top: 1em;
 }
 
-.event-table details {
-    font-family: 'Source Sans Pro', sans-serif;
-}
-
 .event-table summary {
     cursor: pointer;
     margin-bottom: 0.5em;
-    color: #16232c;
 }
 
 .event-table table {
     width: 100%;
     border-collapse: collapse;
-    color: #16232c;
 }
 
 .event-table th,
 .event-table td {
     text-align: left;
     padding: 4px;
-    border-bottom: 1px solid rgba(128, 128, 128, 0.4);
+    border-bottom: 1px solid var(--line);
 }
 
 #ranking {
     margin: 1em 0;
     padding-left: 1.5em;
-    font-family: 'Source Sans Pro', sans-serif;
     font-size: 1.1em;
     line-height: 1.8em;
-    color: #16232c;
 }
 
 #ballot-factions {
@@ -142,14 +117,16 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 10px;
+    justify-content: flex-start;
+    padding: 10px 34px 10px 10px;
     text-align: left;
-    text-transform: none;
-    font-family: 'Source Sans Pro', sans-serif;
-    font-size: 1em;
-    color: #16232c;
-    background-color: rgba(128, 128, 128, 0.12);
+    color: var(--text);
+    background-color: var(--raised);
     border: 2px solid transparent;
+}
+
+#event .ballot-faction:hover {
+    border-color: var(--line);
 }
 
 #event .ballot-faction img {
@@ -157,11 +134,11 @@
 }
 
 #event .ballot-faction.ban {
-    border-color: #c0392b;
+    border-color: var(--danger);
 }
 
 #event .ballot-faction.backup {
-    border-color: #38618f;
+    border-color: var(--accent);
     border-style: dashed;
 }
 
@@ -173,19 +150,6 @@
     margin: 0;
 }
 
-@media (prefers-color-scheme: dark) {
-    .event-table summary,
-    .event-table table,
-    #ranking,
-    #event .ballot-faction {
-        color: #FEFCF8;
-    }
-
-    .event-table.mine {
-        border-color: #6f9bcb;
-    }
-}
-
 /* Overview of all tables, also meant for big screens */
 #overview .content-wrap {
     max-width: none;
@@ -195,7 +159,6 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
     gap: 20px;
-    margin-top: 20px;
 }
 
 #overview .event-table h3 {
@@ -212,23 +175,24 @@
     width: 100%;
     height: 10px;
     margin-bottom: 1em;
-    accent-color: #38618f;
+    accent-color: var(--button);
 }
 
 #overview .state-done,
 #overview .state-finished {
-    border-color: #2e7d32;
+    border-color: var(--mine);
 }
 
 #overview .event-table li {
     justify-content: flex-start;
+    min-height: 40px;
     padding: 2px 8px;
     border-left: 4px solid transparent;
 }
 
 #overview .event-table li.current {
-    border-left-color: #6f9bcb;
-    background-color: rgba(111, 155, 203, 0.2);
+    border-left-color: var(--accent);
+    background-color: var(--raised);
 }
 
 #overview .event-table li.current .name {

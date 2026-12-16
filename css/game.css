@@ -1,81 +1,43 @@
 /* Game tracker */
 #game, #bar, dialog {
-    --text: #16232c;
-    --background: #FEFCF8;
-    --line: rgba(128, 128, 128, 0.4);
-    --box: rgba(128, 128, 128, 0.12);
-    --accent: #38618f;
-    font-family: 'Source Sans Pro', sans-serif;
-    color: var(--text);
-}
-
-@media (prefers-color-scheme: dark) {
-    #game, #bar, dialog {
-        --text: #FEFCF8;
-        --background: #16232c;
-        --accent: #6f9bcb;
-    }
+    --box: var(--raised);
 }
 
 #game {
     /* space for the bar at the bottom */
-    padding-bottom: 220px;
-    min-height: 100vh;
-}
-
-#game h2 {
-    margin-bottom: 20px;
+    padding-bottom: 190px;
 }
 
 #game h3 {
-    margin: 30px 0 10px;
+    margin: 28px 0 10px;
 }
 
-#game strong, #bar strong, dialog strong {
-    font-weight: 600;
-}
-
-#game button, #bar button, dialog button {
-    margin: 0;
-    font-size: 1em;
-    padding: 0.6em 1em;
-}
-
-#game button.small, #bar button.small, dialog button.small {
-    padding: 0.4em 0.8em;
-}
-
-#game button:disabled {
-    cursor: default;
+#game > .content-wrap > div > h2:first-child {
+    margin-top: 0;
 }
 
 #game button.plain, #bar button.plain, dialog button.plain {
     background-color: transparent;
     color: var(--text);
     box-shadow: inset 0 0 0 2px var(--line);
-    text-transform: none;
+}
+
+#bar button.plain {
+    color: #fff;
+    box-shadow: inset 0 0 0 2px rgb(255 255 255 / 45%);
 }
 
 body.busy #bar, body.busy #game, body.busy dialog {
     cursor: progress;
 }
 
-#game select, #game input, dialog select, dialog input {
-    font-family: inherit;
-    font-size: 16px;
-    padding: 0.5em;
-    min-width: 0;
-    max-width: 100%;
-    color: var(--text);
-    background-color: var(--background);
-    border: 1px solid var(--line);
-    border-radius: 6px;
-}
-
 #game input[type=number] {
-    width: 80px;
+    width: 90px;
 }
 
+dialog select, dialog input {
+    min-width: 0;
+}
 .line {
     display: flex;
     flex-wrap: wrap;
@@ -97,9 +59,9 @@ body.busy #bar, body.busy #game, body.busy dialog {
 #verdict {
     display: none;
     padding: 15px;
-    margin: 20px 0;
-    border-radius: 6px;
-    background-color: #2e7d32;
+    margin: 0 0 20px;
+    border-radius: var(--radius);
+    background-color: var(--mine);
 }
 
 #verdict p {
@@ -162,9 +124,11 @@ body.busy #bar, body.busy #game, body.busy dialog {
     align-content: start;
     gap: 4px 10px;
     min-height: 92px;
-    padding: 10px;
+    justify-content: start;
+    justify-items: start;
+    padding: 12px;
+    border-radius: var(--radius);
     text-align: left;
-    text-transform: none;
     color: #FFF;
     background-color: var(--card);
 }
@@ -175,7 +139,7 @@ body.busy #bar, body.busy #game, body.busy dialog {
 }
 
 #game .strategy-card .number {
-    font-family: 'Staatliches', sans-serif;
+    font-family: var(--heading);
     font-size: 2em;
     line-height: 1;
 }
@@ -218,15 +182,15 @@ body.busy #bar, body.busy #game, body.busy dialog {
     display: grid;
     grid-template-columns: 1fr auto;
     gap: 8px;
-    padding: 12px;
-    border: 2px solid transparent;
-    border-left: 6px solid transparent;
-    border-radius: 6px;
-    background-color: var(--box);
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background-color: var(--surface);
 }
 
 .game-player.current {
     border-color: var(--accent);
+    box-shadow: inset 5px 0 0 var(--accent);
 }
 
 .game-player.out .who,
@@ -254,7 +218,7 @@ body.busy #bar, body.busy #game, body.busy dialog {
 
 .game-player.me .who strong::after {
     content: ' (you)';
-    font-weight: 300;
+    font-weight: 400;
 }
 
 .game-player .points strong {
@@ -275,7 +239,7 @@ body.busy #bar, body.busy #game, body.busy dialog {
 .badge {
     margin: 0;
     padding: 2px 8px;
-    border-radius: 4px;
+    border-radius: 6px;
     font-size: 0.9em;
     font-weight: 600;
     color: #FFF;
@@ -314,7 +278,7 @@ body.busy #bar, body.busy #game, body.busy dialog {
     grid-template-columns: minmax(220px, 2fr) 34px 3fr 34px;
     align-items: center;
     gap: 6px 10px;
-    padding: 8px 0;
+    padding: 10px 0;
     border-bottom: 1px solid var(--line);
 }
 
@@ -351,6 +315,7 @@ body.busy #bar, body.busy #game, body.busy dialog {
     position: relative;
     width: 44px;
     height: 44px;
+    min-height: 0;
     padding: 4px;
     color: var(--text);
     background-color: transparent;
@@ -392,12 +357,19 @@ body.busy #bar, body.busy #game, body.busy dialog {
 }
 
 #game .hide-objective {
-    padding: 4px 10px;
+    min-height: 34px;
+    padding: 0 10px;
 }
 
 #add-objective {
     margin-top: 12px;
     flex-wrap: nowrap;
+}
+
+#add-objective select {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 420px;
 }
 
 #add-objective.open select, .steps .open {
@@ -438,38 +410,21 @@ body.busy #bar, body.busy #game, body.busy dialog {
 }
 
 /* Bar at the bottom */
-#bar {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 100;
-    padding: 12px max(20px, calc((100vw - 1260px) / 2));
-    padding-bottom: calc(12px + env(safe-area-inset-bottom));
-    background-color: #1c3148;
-    --text: #FEFCF8;
-    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.35);
-}
-
-#bar.mine {
-    background-color: #1f5c23;
-}
-
-#bar span, #bar strong {
-    margin: 0;
-    color: #FEFCF8;
-}
-
 #bar-text {
     display: flex;
     justify-content: space-between;
     gap: 15px;
-    font-size: 1.5em;
-    margin-bottom: 8px;
+    font-size: 1.35rem;
+    line-height: 1.3;
+}
+
+#bar-buttons:empty {
+    display: none !important;
 }
 
 #bar-buttons {
     display: flex;
+    margin-top: 8px;
     flex-wrap: wrap;
     gap: 8px;
 }
@@ -477,15 +432,15 @@ body.busy #bar, body.busy #game, body.busy dialog {
 #bar-buttons button {
     flex: 1 1 auto;
     min-height: 48px;
-    background-color: var(--card, #38618f);
+    background-color: var(--card, #3f7fd6);
 }
 
 #bar-footer {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-top: 8px;
-    font-size: 0.95em;
+    margin-top: 6px;
+    font-size: 0.9375rem;
 }
 
 #last-action {
@@ -493,6 +448,10 @@ body.busy #bar, body.busy #game, body.busy dialog {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+#bar #undo {
+    min-height: 36px;
 }
 
 #bar #connection {
@@ -507,23 +466,6 @@ body.busy #bar, body.busy #game, body.busy dialog {
 }
 
 /* Dialogs */
-dialog {
-    position: fixed;
-    inset: 0;
-    margin: auto;
-    width: min(560px, 94vw);
-    max-height: 90vh;
-    overflow: auto;
-    padding: 20px;
-    border: 2px solid var(--accent);
-    border-radius: 8px;
-    background-color: var(--background);
-}
-
-dialog::backdrop {
-    background-color: rgba(0, 0, 0, 0.6);
-}
-
 dialog h3 {
     display: flex;
     align-items: center;
@@ -551,8 +493,9 @@ dialog .close {
     position: absolute;
     top: 12px;
     right: 12px;
-    padding: 4px 12px !important;
-    font-size: 1.3em !important;
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 1.3em;
 }
 
 #question {
@@ -584,9 +527,21 @@ dialog .close {
         grid-template-columns: repeat(2, 1fr);
     }
 
-    #game .page-tools .small {
-        font-size: 0.85em;
-        padding: 0.4em 0.7em;
+    #game .strategy-card {
+        min-height: 72px;
+    }
+
+    .game-player {
+        gap: 6px 8px;
+        padding: 10px 12px;
+    }
+
+    .badges {
+        min-height: 0;
+    }
+
+    .badges:empty {
+        display: none;
     }
 
     .objective {

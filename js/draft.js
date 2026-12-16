@@ -8,23 +8,22 @@ $(document).ready(function () {
         loading(false);
     });
 
-    $('#tabs nav a:not(.external), .tabnav').on('click', function (e) {
-        let ref = $(this).attr('href');
-        $('#tabs nav a, .tab').removeClass('active');
-        $('#tabs nav a[href="' + ref + '"]').addClass('active');
-        $('.tab' + ref).addClass('active');
+    document.addEventListener('tab', (e) => fill_tab(e.detail));
+    $('#secret-form').on('submit', restoreSession);
 
-        if ($(this).attr('href') == '#map') {
-            generate_map();
-        }
-
-        if ($(this).attr('href') == '#session') {
-            session_status();
-            $('#secret-form').on('submit', restoreSession);
-        } else {
-            $('#secret-form').off('click');
-        }
+    $('[data-jump]').on('click', function () {
+        document.getElementById('pick-' + $(this).data('jump')).scrollIntoView({behavior: 'smooth'});
     });
+
+    $('#manage-players').on('click', function () {
+        managing_players = !managing_players;
+        who_am_i();
+    });
+
+    $('.slice-graph').on('click', function () {
+        $('#slice-popup').empty().append($(this).clone().attr('aria-label', 'Close')).addClass('open');
+    });
+    $('#slice-popup').on('click', () => $('#slice-popup').removeClass('open'));
 
     $('.rotate-map-left').on('click', function (e) {
         rotateMap(-1);
@@ -46,22 +45,21 @@ $(document).ready(function () {
     });
 
 
-    $('.close-reference, #reference-popup img').on('click', function (e) {
-        $('#reference-popup').hide();
+    $('.open-sheet').on('click', function (e) {
+        e.preventDefault();
+        window.open_tab('rules');
+        window.show_faction($(this).data('faction'));
     });
 
-    $('.status .view-map').on('click', function (e) {
-        $('#tabs nav a[href="#map"]').click();
+    $('#reference-popup').on('click', function (e) {
+        $('#reference-popup').hide();
     });
 
     $('#change-mapview').on('change', function (e) {
         $('.mapview.current').removeClass('current');
         $('.mapview#mapview-' + $(this).val()).addClass('current');
+        $('.rotate-map-left, .rotate-map-right').toggle($(this).val() == 'hyperlane');
     });
-
-    if (window.location.hash != '' && $('.tab' + window.location.hash).length != 0) {
-        $('#tabs nav a[href="' + window.location.hash + '"]').click();
-    }
 
     $('.toggle-admin').on('click', function () {
         const id = $(this).data('id');
@@ -96,7 +94,7 @@ $(document).ready(function () {
             draft_pick.admin = admin_secret();
         }
 
-        $('#confirm-category').html(draft_pick.category);
+        $('#confirm-category').text(draft_pick.category == 'position' && draft_pick.value == 0 ? 'the position of the' : draft_pick.category == 'position' ? 'the position' : draft_pick.category);
 
         let show_value = draft_pick.value;
 
@@ -151,6 +149,8 @@ $(document).ready(function () {
     if (window.draft) {
         who_am_i();
         draft_status();
+        // if the link was to another part of the page
+        fill_tab($('.tab.active').attr('id'));
 
         // if it's the first time we're opening this draft as the admin, show the passkey popup
         if (IS_ORGANISER && localStorage.getItem('admin_popup_' + draft.id) == null) {
@@ -183,8 +183,7 @@ $(document).ready(function () {
                         $('#error-popup').show();
                         loading(false);
                     } else {
-                        window.location.hash = '';
-                        window.location.reload();
+                        window.location.replace(window.location.pathname);
                     }
 
                 }
@@ -295,6 +294,14 @@ function refresh() {
     loading(false);
 }
 
+function fill_tab(id) {
+    if (id == 'map') generate_map();
+    if (id == 'session') session_status();
+}
+
+// whether admins see the buttons to release names and choose other admins
+let managing_players = false;
+
 function who_am_i() {
     var player_id = localStorage.getItem('draft_' + draft.id);
 
@@ -335,10 +342,12 @@ function who_am_i() {
     window.IS_ADMIN = !!admin_secret();
     for (p_id in draft.draft.players) {
         $('.table-admin[data-id="' + p_id + '"]').toggle(is_table_admin(p_id));
-        $('.toggle-admin[data-id="' + p_id + '"]').toggle(IS_ORGANISER).text(is_table_admin(p_id) ? 'Remove admin' : 'Make admin');
+        $('.toggle-admin[data-id="' + p_id + '"]').toggle(IS_ORGANISER && managing_players).text(is_table_admin(p_id) ? 'Remove admin' : 'Make admin');
     }
 
-    if (IS_ADMIN) {
+    render_push_button();
+    $('#manage-players').toggle(IS_ADMIN).attr('aria-pressed', managing_players);
+    if (IS_ADMIN && managing_players) {
         for (p_id in draft.draft.players) {
             let p = draft.draft.players[p_id];
             if (p.claimed) {
@@ -430,7 +439,11 @@ function draft_status() {
             show_value = (log_item.value == 0) ? 'speaker' : ordinal(parseInt(log_item.value) + 1) + " position";
         }
 
-        $('#player-' + p.id + ' .chosen-' + log_item.category).text(show_value);
+        $('#player-' + p.id + ' .chosen-' + log_item.category).text(show_value[0].toUpperCase() + show_value.slice(1)).removeClass('empty');
+        if (log_item.category == 'faction') {
+            const $image = $('.faction.option').filter((_, el) => $(el).attr('data-faction') == log_item.value).children('img');
+            $('#player-' + p.id + ' .player-icon').empty().append($('<img alt="">').attr('src', $image.attr('src')));
+        }
         let $btn = $('button[data-category="' + log_item.category + '"][data-value="' + log_item.value + '"]');
         $('.drafted-by[data-category="' + log_item.category + '"][data-value="' + log_item.value + '"]').text(p.name).show();
         $btn.prop('disabled', true);
@@ -453,9 +466,8 @@ function draft_status() {
         $('#done').addClass('show');
         update_turn(false);
         return;
-    } else {
-        $('#turn').addClass('show');
     }
+    $('#turn').addClass('show');
 
     $('#player-' + current_player.id).addClass('active');
 
@@ -498,6 +510,12 @@ function draft_status() {
                 || (category == 'position' && !draft.alliance_options.positions.includes($(this).attr('data-value')));
         }).hide();
     }
+
+    // links to what can be picked right now
+    $('[data-jump]').each(function () {
+        const can_pick = $('button.draft[data-category="' + $(this).data('jump') + '"]').toArray().some((b) => b.style.display != 'none' && !b.disabled);
+        $(this).toggle(can_pick);
+    });
 }
 
 /** The Council Keleres use the home system of a faction that nobody plays */
@@ -597,8 +615,8 @@ function session_status() {
 function toggle_regen(is_possible) {
     // the options are missing if the draft was already going on when this page was opened
     const is_visible = is_possible && $('#regen-options').length > 0;
-    $('#tabs nav a[href="#regen"], .regen-help').toggle(is_visible);
-    if (!is_visible && $('#regen').hasClass('active')) $('#tabs nav a[href="#draft"]').trigger('click');
+    $('#nav a[href="#regen"], .regen-help').toggleClass('gone', !is_visible);
+    if (!is_visible && $('#regen').hasClass('active')) open_tab('draft');
 
     // other tables have the same slices and factions
     const only_order = window.shares_options && !IS_ORGANISER;
@@ -621,7 +639,8 @@ function ordinal(number) {
 
 function reset_draft() {
     // Reset displayed choices
-    $(".chosen-slice, .chosen-faction, .chosen-position").html("?");
+    $('.pick').text('').addClass('empty');
+    $('.player-icon').each((_, el) => $(el).text($(el).data('order')));
     $('.drafted-by').html("").hide();
     $('button.draft').prop('disabled', false);
     $('.option').removeClass('picked');
@@ -632,4 +651,5 @@ let mapRotation = 0;
 function rotateMap(direction) {
     mapRotation = (mapRotation + direction) % 6;
     $('#mapview-hyperlane .map').attr('data-rotate', mapRotation);
+    fit_map();
 }

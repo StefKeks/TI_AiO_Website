@@ -90,11 +90,12 @@ class ComponentsTest extends TestCase
             [$number, $type] = explode(' ', strtolower($unit), 2);
             $this->assertLessThanOrEqual($available[$type] ?? $available[$type . 's'], (int) $number);
         }
-        // starting technologies are in the player's color
+        // starting technologies are in the player's color, only the Nekro start with some of their own
+        $this->assertNotSame('', $technologies['details']);
         if ($technologies['count'] !== null) {
-            $inColor = implode(', ', array_column($components->ofColor(), 'details'));
+            $cards = implode(', ', array_column([...$components->ofColor(), ...$components->ofFaction($name)], 'details'));
             foreach (explode(', ', $technologies['details']) as $technology) {
-                $this->assertStringContainsString($technology, $inColor);
+                $this->assertStringContainsString($technology, $cards);
             }
         }
     }

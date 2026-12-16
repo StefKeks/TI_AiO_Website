@@ -15,7 +15,9 @@ use App\TwilightImperium\Wormhole;
 
 class GenerateSlicePool implements Command
 {
-    const MAX_TILE_SELECTION_TRIES = 1000;
+    // Choosing tiles is quick, but few choices have enough legendary planets and wormholes if there are only a few slices
+    const MAX_TILE_SELECTION_TRIES = 20000;
+    const MAX_VALID_SELECTIONS = 1000;
     const MAX_SLICES_FROM_SELECTION_TRIES = 400;
 
     /**
@@ -88,32 +90,27 @@ class GenerateSlicePool implements Command
         }
     }
 
-    private function attemptToGenerate($previousTries = 0): array
+    private function attemptToGenerate(): array
     {
-        $slices = [];
+        $validSelections = 0;
 
-        if ($previousTries > self::MAX_TILE_SELECTION_TRIES) {
-            throw InvalidDraftSettingsException::cannotGenerateSlices();
+        for ($try = 0; $try <= self::MAX_TILE_SELECTION_TRIES && $validSelections <= self::MAX_VALID_SELECTIONS; $try++) {
+            $this->settings->seed->setForSlices($try);
+            $this->gatheredTiles->shuffle();
+            $tilePool = $this->gatheredTiles->slice($this->settings->numberOfSlices);
+
+            if (! $this->validateTileSelection($tilePool->allIds())) {
+                continue;
+            }
+
+            $validSelections++;
+            $slices = $this->makeSlicesFromPool($tilePool);
+            if ($slices != []) {
+                return $slices;
+            }
         }
 
-        $this->settings->seed->setForSlices($previousTries);
-        $this->gatheredTiles->shuffle();
-        $tilePool = $this->gatheredTiles->slice($this->settings->numberOfSlices);
-
-        $tilePoolIsValid = $this->validateTileSelection($tilePool->allIds());
-
-        if (! $tilePoolIsValid) {
-            return $this->attemptToGenerate($previousTries + 1);
-        }
-
-        $validSlicesFromPool = $this->makeSlicesFromPool($tilePool);
-        if (empty($validSlicesFromPool)) {
-            unset($validSlicesFromPool);
-
-            return $this->attemptToGenerate($previousTries + 1);
-        } else {
-            return $validSlicesFromPool;
-        }
+        throw InvalidDraftSettingsException::cannotGenerateSlices();
     }
 
     private function makeSlicesFromPool(TilePool $pool, $previousTries = 0): array

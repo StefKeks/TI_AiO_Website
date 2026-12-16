@@ -165,6 +165,28 @@ class GenerateSlicePoolTest extends TestCase
     }
 
     #[Test]
+    public function aFewSlicesCanHaveAllLegendaryPlanetsOfProphecyOfKings(): void
+    {
+        // the suggested settings for three players without Thunder's Edge
+        for ($seed = 1; $seed <= 25; $seed++) {
+            $slices = (new GenerateSlicePool(DraftSettingsFactory::make([
+                'seed' => $seed,
+                'numberOfSlices' => 4,
+                'tileSets' => [Edition::BASE_GAME, Edition::PROPHECY_OF_KINGS],
+                'maxOneWormholePerSlice' => true,
+                'minimumLegendaryPlanets' => 2,
+                'minimumTwoAlphaBetaWormholes' => true,
+                'minimumOptimalInfluence' => 4,
+                'minimumOptimalResources' => 2.5,
+                'minimumOptimalTotal' => 9,
+                'maximumOptimalTotal' => 13,
+            ])))->handle();
+
+            $this->assertCount(2, array_filter($slices, fn (Slice $slice) => $slice->hasLegendary()), 'seed ' . $seed);
+        }
+    }
+
+    #[Test]
     public function itCanGenerateSlicesWithMinimumTwoAlphaAndBetaWormholes(): void
     {
         $settings = DraftSettingsFactory::make([

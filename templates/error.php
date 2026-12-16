@@ -1,55 +1,26 @@
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>TI4 - Milty Draft | Something went wrong</title>
-    <link rel="stylesheet" href="<?= url('css/style.css?v=' . $_ENV['VERSION']) ?>">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,300;0,600;1,300&family=Staatliches&display=swap" rel="stylesheet">
-
-
-    <meta property="og:image" content="<?= url('og.png') ?>" />
-
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
-    <link rel="manifest" href="/site.webmanifest">
-    <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#1a2266">
-    <meta name="msapplication-TileColor" content="#fdfcf8">
-    <meta name="theme-color" content="#ffffff">
-</head>
-
+<?php
+    /** @var ?string $error */
+    $page = 'error';
+    $title = 'Something went wrong | TI4 - Milty Draft';
+    $heading = 'Milty Draft';
+    $subtitle = 'Whoops';
+    include 'templates/head.php';
+?>
 <body>
-    <div class="container">
-
-        <h1>Milty Draft</h1>
-
-        <div id="tabs">
-            <nav>
-                <div class="content-wrap">
-                    <div class="left">
-                        <a class="active" href="#main">Whoops</a>
-                    </div>
-                    <div class="right">
-                        <a href="#faq">FAQ</a>
-                    </div>
-                </div>
-            </nav>
-            <div class="tab active" id="main">
-                <div class="content-wrap">
-                    <h2><?= $error ?? 'Something went wrong' ?></h2>
-                    <p class="center">
-                        <a class="btn" href="/">Back to Homesystem</a>
-                    </p>
+    <?php include 'templates/header.php'; ?>
+    <main class="container">
+        <div class="content-wrap">
+            <div class="card reading">
+                <h2><?= $error ?? 'Something went wrong' ?></h2>
+                <p>If this was a draft, it might have been deleted, or a part of the link is missing.</p>
+                <div class="buttons">
+                    <a class="btn" href="<?= url('stats') ?>">Find my drafts</a>
+                    <a class="btn quiet" href="<?= url('') ?>">New draft</a>
                 </div>
             </div>
-            <?php require_once 'templates/faq.php'; ?>
         </div>
-    </div>
+    </main>
+    <script src="<?= asset_url('js/nav.js') ?>"></script>
 </body>
 
 </html>

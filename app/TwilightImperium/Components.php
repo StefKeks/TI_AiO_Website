@@ -188,12 +188,24 @@ class Components
         return [
             self::item(array_sum($start['units']), 'Units in your home system', implode(', ', $units)),
             $technologies == []
-                ? self::item(null, 'Starting technologies', $name == "Sardakk N'orr" ? 'none' : 'chosen as described on the back of your faction sheet')
+                ? self::item(null, 'Starting technologies', $start['choose'] ?? 'none')
                 : self::item(count($technologies), count($technologies) == 1 ? 'Starting technology' : 'Starting technologies', implode(', ', $technologies)),
             self::item(8, 'Command tokens on your command sheet', '3 tactic, 3 fleet, 2 strategy'),
             self::item(1, 'Control token on the victory point track', 'on 0'),
             self::item(2, 'Secret objectives', 'draw two and keep one'),
         ];
+    }
+
+    /** @return array<Planet> */
+    public function homePlanets(string $name): array
+    {
+        return array_merge(...array_map(fn (string $id) => Tile::all()[$id]->planets, $this->factionData($name)['tiles'] ?? []));
+    }
+
+    /** @return array<array{name: string, details: string, count: int, set: string}> what only this faction has, besides the usual cards */
+    public function extras(string $name): array
+    {
+        return $this->factionData($name)['extra'] ?? [];
     }
 
     private function includes(Edition $edition): bool

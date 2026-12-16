@@ -20,6 +20,7 @@ return [
     '/api/table-admin' => App\Http\RequestHandlers\HandleTableAdminRequest::class,
     '/api/keleres' => App\Http\RequestHandlers\HandleKeleresHomeRequest::class,
     '/api/undo' => App\Http\RequestHandlers\HandleUndoRequest::class,
+    '/api/push' => App\Http\RequestHandlers\HandlePushRequest::class,
     '/e/{event}' => App\Http\RequestHandlers\HandleViewEventRequest::class,
     '/e/{event}/overview' => App\Http\RequestHandlers\HandleViewOverviewRequest::class,
     '/stats' => App\Http\RequestHandlers\HandleViewStatsRequest::class,

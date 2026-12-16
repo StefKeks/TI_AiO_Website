@@ -223,14 +223,14 @@ function render() {
 
     if (!game.started) {
         if ($('#player-dialog')[0].open) $('#player-dialog')[0].close();
-        $('#game-subtitle').text('Game tracker');
+        $('#subtitle').text('Game tracker');
         $('#start-form').toggle(CAN_EDIT);
         $('#claim-first').toggle(!CAN_EDIT);
         return;
     }
 
     const finished = game.phase == 'finished';
-    $('#game-subtitle').text(finished ? 'Game over' : 'Round ' + game.round + ': ' + PHASES[game.phase].toLowerCase());
+    $('#subtitle').text(finished ? 'Game over' : 'Round ' + game.round + ': ' + PHASES[game.phase].toLowerCase());
     $('#toggle-all').toggle(!!me && CAN_EDIT && !finished).text(tracks_everyone() ? 'Tracking: everyone' : 'Tracking: only me').attr('aria-pressed', tracks_everyone());
     $('#toggle-clock').toggle(CAN_EDIT && game.options.clock && !finished).text(game.clock.paused ? 'Start clock' : 'Pause clock');
     $('#end-game').toggle(CAN_EDIT && !finished);

@@ -8,6 +8,7 @@ use App\Draft\Commands\UndoLastPick;
 use App\Http\ChangesDrafts;
 use App\Http\HttpResponse;
 use App\Http\JsonResponse;
+use App\Push\TurnNotifier;
 
 class HandleUndoRequest extends DraftRequestHandler implements ChangesDrafts
 {
@@ -25,7 +26,9 @@ class HandleUndoRequest extends DraftRequestHandler implements ChangesDrafts
             return $this->error('Only the admin can undo picks', 403);
         }
 
+        $before = $draft->currentPlayerId?->value;
         dispatch(new UndoLastPick($draft));
+        app()->afterResponse(fn () => (new TurnNotifier($draft))->draftChanged($before));
 
         return new JsonResponse([
             'draft' => $draft->toArray(),

@@ -12,9 +12,9 @@
         <p>
             <input type="text" id="claim-password" maxlength="100" autocomplete="off" aria-labelledby="claim-title" />
         </p>
-        <p>
-            <button type="submit" id="claim-confirm" class="small"></button>
-            <button type="button" id="claim-cancel">Cancel</button>
-        </p>
+        <div class="buttons">
+            <button type="submit" id="claim-confirm"></button>
+            <button type="button" class="quiet" id="claim-cancel">Cancel</button>
+        </div>
     </form>
 </div>

@@ -422,7 +422,6 @@ function generate_map() {
     }
 
 
-    $('.map-container').attr('data-p', draft.config.players.length)
     $('#map-wrap').html(map);
     $('#mapslices-wrap').html(slices_html);
     $('#tile-gather').html(all_tiles.sort().sort(function(a, b) {
@@ -434,6 +433,29 @@ function generate_map() {
     $('#tts-string').html(TTS_string.join(' '));
 
     map_cached = true;
+    fit_map();
+}
+
+/** Makes the map as big as its tiles, for any number of players and however it's rotated */
+function fit_map() {
+    const angle = mapRotation * Math.PI / 3;
+    const centers = $('#map-wrap .tile').toArray().map((tile) => {
+        const q = Number(tile.dataset.q);
+        const x = 1.5 * q;
+        const y = Math.sqrt(3) * (Number(tile.dataset.r) + q / 2);
+        return [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle)];
+    });
+    if (!centers.length) return;
+
+    const [xs, ys] = [centers.map((c) => c[0]), centers.map((c) => c[1])];
+    // half of a tile
+    const [width, height] = [1, 0.9];
+    $('#mapview-hyperlane .map-container').css({
+        '--map-x': width - Math.min(...xs),
+        '--map-y': height - Math.min(...ys),
+        '--map-width': Math.max(...xs) - Math.min(...xs) + 2 * width,
+        '--map-height': Math.max(...ys) - Math.min(...ys) + 2 * height,
+    });
 }
 
 function lookup(player_index, tile_index) {

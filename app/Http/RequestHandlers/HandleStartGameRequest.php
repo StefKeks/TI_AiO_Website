@@ -7,6 +7,7 @@ namespace App\Http\RequestHandlers;
 use App\Draft\Draft;
 use App\Game\Game;
 use App\Http\HttpResponse;
+use App\Push\TurnNotifier;
 
 class HandleStartGameRequest extends GameRequestHandler
 {
@@ -21,6 +22,7 @@ class HandleStartGameRequest extends GameRequestHandler
             time(),
         );
         app()->games()->create($game);
+        app()->afterResponse(fn () => (new TurnNotifier($draft))->gameChanged($game, null));
 
         return $this->gameJson($game);
     }

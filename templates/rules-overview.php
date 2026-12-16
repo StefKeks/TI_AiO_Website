@@ -1,6 +1,6 @@
 <?php
     /**
-     * The rules on one page and all technologies. Used in the tab of the form and the draft, and by /rules.
+     * The rules on one page, all factions and all technologies. Used in the tab of the form and the draft, and by /rules.
      *
      * Based on TI4 Adjutant by Alexandre Coderre-Chabot (CC BY 4.0), see the credits at the bottom.
      *
@@ -10,6 +10,7 @@
     use App\TwilightImperium\Components;
     use App\TwilightImperium\Edition;
     use App\TwilightImperium\Faction;
+    use App\TwilightImperium\FactionSheets;
     use App\TwilightImperium\Keleres;
     use App\TwilightImperium\Technologies;
 
@@ -21,8 +22,14 @@
 
     $badges = ['pok' => 'Prophecy of Kings', 'te' => "Thunder's Edge", 'codex' => 'Codex'];
     $badge = fn (string $set) => '<span class="set set-' . $set . '">' . $badges[$set] . '</span>';
+    $newText = fn (string $codex) => $badge('codex') . ' New text since Codex ' . $codex . ", which is also in the box of Thunder's Edge.";
+    $setOf = function (string $name): string {
+        $edition = Faction::all()[$name]->edition ?? null;
 
-    $showTechnology = function (array $t) use ($badge): void {
+        return $name == Keleres::NAME || $edition == Edition::PROPHECY_OF_KINGS ? 'pok' : ($edition == Edition::THUNDERS_EDGE ? 'te' : '');
+    };
+
+    $showTechnology = function (array $t) use ($newText): void {
         $set = ['TE' => 'te', 'without TE' => 'no-te'][$t['only'] ?? ''] ?? (($t['set'] ?? '') == 'PoK' ? 'pok' : ''); ?>
         <article class="technology color-<?= $t['color'] ?>"<?= $set == '' ? '' : ' data-set="' . $set . '"' ?>>
             <h5>
@@ -34,37 +41,111 @@
             <?php if (($t['stats'] ?? '') != '') : ?><p class="stats"><?= htmlspecialchars($t['stats']) ?></p><?php endif; ?>
             <?php foreach ($t['text'] as $text) : ?><p><?= htmlspecialchars($text) ?></p><?php endforeach; ?>
             <?php if (isset($t['codex'])) : ?>
-                <p class="note"><?= $badge('codex') ?> New text since Codex <?= $t['codex']['volume'] ?>, which is also in the box of Thunder's Edge.<?php if (isset($t['codex']['before'])) : ?> The card in the base game says: <?= htmlspecialchars($t['codex']['before']) ?><?php endif; ?></p>
+                <p class="note"><?= $newText($t['codex']['volume']) ?><?php if (isset($t['codex']['before'])) : ?> The card in the base game says: <?= htmlspecialchars($t['codex']['before']) ?><?php endif; ?></p>
             <?php endif; ?>
         </article>
     <?php };
 
-    $showFaction = function (string $name, array $cards) use ($showTechnology): void {
-        $edition = Faction::all()[$name]->edition ?? null;
-        $set = $name == Keleres::NAME || $edition == Edition::PROPHECY_OF_KINGS ? 'pok' : ($edition == Edition::THUNDERS_EDGE ? 'te' : '');
-        $breakthrough = $cards['breakthrough']; ?>
+    $showBreakthrough = function (array $breakthrough): void { ?>
+        <article class="technology breakthrough" data-set="te">
+            <h5>
+                <?= htmlspecialchars($breakthrough['name']) ?>
+                <?php if ($breakthrough['synergy'] != []) : ?>
+                    <span class="needs" title="Synergy"><?php foreach ($breakthrough['synergy'] as $i => $color) : ?><?= $i == 0 ? '' : '=' ?><i class="dot <?= $color ?>"><?= array_search($color, Technologies::PREREQUISITES) ?></i><?php endforeach; ?></span>
+                <?php endif; ?>
+            </h5>
+            <p class="stats">Breakthrough<?= $breakthrough['synergy'] == [] ? ', no synergy' : ', ' . implode(' and ', $breakthrough['synergy']) . ' synergy' ?></p>
+            <?php foreach ($breakthrough['text'] as $text) : ?><p><?= htmlspecialchars($text) ?></p><?php endforeach; ?>
+        </article>
+    <?php };
+
+    $showFaction = function (string $name, array $cards) use ($showTechnology, $showBreakthrough, $setOf): void {
+        $set = $setOf($name); ?>
         <section class="faction"<?= $set == '' ? '' : ' data-set="' . $set . '"' ?>>
             <h4><?= htmlspecialchars($name) ?></h4>
             <div class="technologies">
                 <?php array_walk($cards['technologies'], $showTechnology); ?>
-                <article class="technology breakthrough" data-set="te">
-                    <h5>
-                        <?= htmlspecialchars($breakthrough['name']) ?>
-                        <?php if ($breakthrough['synergy'] != []) : ?>
-                            <span class="needs" title="Synergy"><?php foreach ($breakthrough['synergy'] as $i => $color) : ?><?= $i == 0 ? '' : '=' ?><i class="dot <?= $color ?>"><?= array_search($color, Technologies::PREREQUISITES) ?></i><?php endforeach; ?></span>
-                        <?php endif; ?>
-                    </h5>
-                    <p class="stats">Breakthrough<?= $breakthrough['synergy'] == [] ? ', no synergy' : ', ' . implode(' and ', $breakthrough['synergy']) . ' synergy' ?></p>
-                    <?php foreach ($breakthrough['text'] as $text) : ?><p><?= htmlspecialchars($text) ?></p><?php endforeach; ?>
-                </article>
+                <?php $showBreakthrough($cards['breakthrough']); ?>
             </div>
         </section>
+    <?php };
+
+    // a leader, unit or promissory note
+    $showCard = function (string $kind, array $card) use ($badge, $newText): void {
+        $only = ['TE' => 'te', 'without TE' => 'no-te'][$card['only'] ?? ''] ?? ''; ?>
+        <article class="technology"<?= $only == '' ? '' : ' data-set="' . $only . '"' ?>>
+            <p class="kind"><?= $kind ?><?= isset($card['of']) ? ', ' . $card['of'] : '' ?><?= isset($card['title']) ? ': ' . htmlspecialchars($card['title']) : '' ?></p>
+            <h5><?= htmlspecialchars($card['name']) ?></h5>
+            <?php if (($card['stats'] ?? '') != '') : ?><p class="stats"><?= htmlspecialchars($card['stats']) ?></p><?php endif; ?>
+            <?php if (isset($card['unlock'])) : ?><p class="unlock"><strong>Unlock:</strong> <?= htmlspecialchars($card['unlock']) ?></p><?php endif; ?>
+            <?php foreach ($card['text'] as $text) : ?><p><?= htmlspecialchars($text) ?></p><?php endforeach; ?>
+            <?php if ($only == 'te') : ?>
+                <p class="note"><?= $badge('te') ?> New text since Thunder's Edge.</p>
+            <?php elseif ($only == 'no-te') : ?>
+                <p class="note"><?= $badge('codex') ?> Text since Codex <?= $card['codex'] ?>. The first print in Prophecy of Kings says something else.</p>
+            <?php elseif (isset($card['codex'])) : ?>
+                <p class="note"><?= $newText($card['codex']) ?></p>
+            <?php endif; ?>
+            <?php if (isset($card['note'])) : ?><p class="note"><?= htmlspecialchars($card['note']) ?></p><?php endif; ?>
+        </article>
+    <?php };
+
+    // several short texts on one card
+    $showList = function (string $title, array $entries): void { ?>
+        <article class="technology">
+            <p class="kind"><?= $title ?></p>
+            <?php foreach ($entries as $entry) : ?>
+                <p><strong><?= htmlspecialchars($entry['name']) ?><?= isset($entry['of']) ? ' (' . $entry['of'] . ')' : '' ?>:</strong> <?= htmlspecialchars(implode(' ', $entry['text'])) ?></p>
+            <?php endforeach; ?>
+        </article>
+    <?php };
+
+    $showSheet = function (string $name, array $sheet) use ($badge, $showCard, $showList, $showTechnology, $showBreakthrough, $setOf): void {
+        $set = $setOf($name);
+        $faction = Faction::all()[$name];
+        $cards = Technologies::ofFactions()[$name];
+        $extras = array_filter((new Components(true, true))->extras($name), fn (array $extra) => $extra['name'] != ($sheet['cards']['title'] ?? '')); ?>
+        <details class="faction sheet" data-faction="<?= htmlspecialchars($name) ?>"<?= $set == '' ? '' : ' data-set="' . $set . '"' ?>>
+            <summary>
+                <img src="<?= url('img/factions/ti_' . $faction->id . '.png') ?>" alt="" loading="lazy" width="32" height="32" />
+                <h4><?= htmlspecialchars($name) ?></h4>
+            </summary>
+            <dl class="facts">
+                <?php foreach (FactionSheets::facts($name) as $label => $text) : ?><div><dt><?= $label ?></dt><dd><?= htmlspecialchars($text) ?></dd></div><?php endforeach; ?>
+            </dl>
+            <div class="cards">
+                <?php $showList('Abilities', $sheet['abilities']); ?>
+                <?php foreach ($sheet['flagship'] as $card) { $showCard('Flagship', $card); } ?>
+                <?php foreach ($sheet['units'] as $card) { $showCard('Own unit', $card); } ?>
+                <div class="group" data-set="pok">
+                    <?php foreach ($sheet['mech'] as $card) { $showCard('Mech', $card); } ?>
+                    <?php foreach ($sheet['leaders'] as $card) { $showCard(FactionSheets::LEADERS[$card['type']], $card); } ?>
+                </div>
+                <?php foreach ($sheet['promissory_notes'] as $card) { $showCard('Promissory note', $card); } ?>
+                <?php if (isset($sheet['cards'])) { $showList($sheet['cards']['title'], $sheet['cards']['text']); } ?>
+                <?php array_walk($cards['technologies'], $showTechnology); ?>
+                <?php $showBreakthrough($cards['breakthrough']); ?>
+                <?php if ($extras != []) : ?>
+                    <article class="technology">
+                        <p class="kind">Also part of this faction</p>
+                        <?php foreach ($extras as $extra) : $of = ['PoK' => 'pok', 'TE' => 'te'][$extra['set']] ?? ''; ?>
+                            <p<?= $of == '' ? '' : ' data-set="' . $of . '"' ?>><?= $extra['count'] ?> <?= htmlspecialchars($extra['name']) ?><?= $extra['details'] == '' ? '' : ' (' . htmlspecialchars($extra['details']) . ')' ?></p>
+                        <?php endforeach; ?>
+                    </article>
+                <?php endif; ?>
+            </div>
+            <p class="links">
+                <a target="_blank" rel="noopener" href="<?= htmlspecialchars($faction->linkToWiki) ?>">Wiki</a>
+                <?php if ($faction->guideUrl() != null) : ?><a target="_blank" rel="noopener" href="<?= htmlspecialchars($faction->guideUrl()) ?>">Video guide</a><?php endif; ?>
+            </p>
+        </details>
     <?php };
 ?>
 <div class="rules-overview<?= $show['pok'] ? '' : ' hide-pok' ?><?= $show['te'] ? '' : ' hide-te' ?>">
     <div class="rules-tools">
         <div class="switch">
-            <button type="button" class="small" data-part="game">The game on one page</button>
+            <button type="button" class="small" data-part="game">The game</button>
+            <button type="button" class="small" data-part="factions">Factions</button>
             <button type="button" class="small" data-part="technologies">Technologies</button>
         </div>
         <div class="sets">
@@ -317,12 +398,26 @@
         </div>
     </div>
 
+    <div class="part" data-part="factions">
+        <p>Everything that only one faction has. Heroes are unlocked with 3 scored objectives. Promissory notes go back to their owner after use, unless they say something else.</p>
+        <p><input type="search" class="search" placeholder="Search: faction, name or text" aria-label="Search factions" /></p>
+        <p class="nothing-found">Nothing found.</p>
+
+        <?php $sheets = FactionSheets::all(); ?>
+        <?php foreach ([($draft->isDone ?? false) ? 'Factions in your game' : 'Factions in this draft' => array_intersect_key($sheets, array_flip($inDraft)), $inDraft == [] ? '' : 'Other factions' => array_diff_key($sheets, array_flip($inDraft))] as $title => $group) : ?>
+            <?php if ($group != []) : ?>
+                <?php if ($title != '') : ?><h3><?= $title ?></h3><?php endif; ?>
+                <div class="sheets"><?php foreach ($group as $name => $sheet) { $showSheet($name, $sheet); } ?></div>
+            <?php endif; ?>
+        <?php endforeach; ?>
+    </div>
+
     <div class="part" data-part="technologies">
         <p class="legend">
             The dots are the prerequisites: <i class="dot blue">B</i> Propulsion <i class="dot green">G</i> Biotic <i class="dot yellow">Y</i> Cybernetic <i class="dot red">R</i> Warfare.
             <span data-set="te">With a breakthrough, they're its synergy.</span>
         </p>
-        <p><input type="search" class="search-technologies" placeholder="Search: name, faction or text" aria-label="Search technologies" /></p>
+        <p><input type="search" class="search" placeholder="Search: name, faction or text" aria-label="Search technologies" /></p>
         <p class="nothing-found">Nothing found.</p>
 
         <?php if ($inDraft != []) : ?>
@@ -355,12 +450,13 @@
             <a target="_blank" rel="noopener" href="https://images-cdn.fantasyflightgames.com/filer_public/51/55/51552c7f-c05c-445b-84bf-4b073456d008/ti10_pok_living_rules_reference_20_web.pdf">Rules reference</a>,
             <a target="_blank" rel="noopener" href="https://images-cdn.fantasyflightgames.com/filer_public/c4/b9/c4b94e1e-d392-4ef8-a305-a37bb5660be3/ti10_rulebook_web.pdf">Prophecy of Kings</a>,
             <a target="_blank" rel="noopener" href="https://images-cdn.fantasyflightgames.com/filer_public/ca/e7/cae7706f-cdb5-4ee1-a20c-7f76a13d135c/te_rulebook_web.pdf">Thunder's Edge</a>.
-            For tricky questions, there's <a target="_blank" rel="noopener" href="https://www.tirules.com">tirules.com</a>.
+            For tricky questions, many pages of the <a target="_blank" rel="noopener" href="https://twilight-imperium.fandom.com/wiki/Twilight_Imperium_Wiki">Twilight Imperium Wiki</a> have notes.
         </p>
         <p>
             Based on the rules and technologies summaries of <a target="_blank" rel="noopener" href="https://acodcha.github.io/ti4-adjutant/">TI4 Adjutant</a> by <a target="_blank" rel="noopener" href="https://github.com/acodcha/ti4-adjutant">Alexandre Coderre-Chabot</a>,
             used under <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
-            Changes: turned into text, shortened and corrected in places; leaders, exploration, strategy cards, units, anomalies, Thunder's Edge, faction technologies and breakthroughs were added.
+            Changes: turned into text, shortened and corrected in places; leaders, exploration, strategy cards, units, anomalies, Thunder's Edge, factions, faction technologies and breakthroughs were added.
+            The card data of the factions was checked with the one of the <a target="_blank" rel="noopener" href="https://github.com/AsyncTI4/TI4_map_generator_bot">AsyncTI4 bot</a>.
             Twilight Imperium belongs to Fantasy Flight Games, this page isn't official.
         </p>
     </div>
