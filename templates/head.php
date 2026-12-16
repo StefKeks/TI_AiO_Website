@@ -7,7 +7,7 @@
      */
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<?= \App\Http\Language::current() ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">

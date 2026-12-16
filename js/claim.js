@@ -18,13 +18,13 @@ $(document).ready(function () {
 
 function ask_claim_password(name, is_login, callback) {
     on_claim_password = callback;
-    $('#claim-title').text(is_login ? 'Log in as ' + name : 'Claim ' + name);
+    $('#claim-title').text(is_login ? t('Log in as %s', name) : t('Claim %s', name));
     $('#claim-warning').toggle(!is_login);
-    $('#claim-confirm').text(is_login ? 'Log in' : 'Claim');
+    $('#claim-confirm').text(is_login ? t('Log in') : t('Claim'));
     $('#claim-password')
         .val('')
         .prop('required', is_login)
-        .attr('placeholder', is_login ? 'Password' : 'Choose a password (optional)');
+        .attr('placeholder', is_login ? t('Password') : t('Choose a password (optional)'));
     $('#claim-popup').addClass('open');
     $('#claim-password').trigger('focus');
 }

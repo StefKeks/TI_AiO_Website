@@ -221,6 +221,19 @@
     font: 600 1.0625rem/1.25 var(--body);
 }
 
+/* the English name below the translated one */
+.rules-overview .original {
+    font: 400 14px/1.3 var(--body);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--muted);
+}
+
+.rules-overview h4 .original,
+.rules-overview h5 .original {
+    display: block;
+}
+
 .rules-overview .needs {
     display: inline-flex;
     gap: 2px;
@@ -380,6 +393,10 @@
         font-weight: 600;
     }
 
+    .rules-overview:lang(de) td + td::before {
+        content: 'Sekundär: ';
+    }
+
     .rules-overview .units thead {
         display: block;
     }
@@ -402,7 +419,8 @@
         display: none;
     }
 
-    .rules-overview .units td::before {
+    .rules-overview .units td::before,
+    .rules-overview:lang(de) .units td::before {
         content: none;
     }
 }

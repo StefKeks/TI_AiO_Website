@@ -101,9 +101,31 @@ if (! function_exists('asset_url')) {
     }
 }
 
+if (! function_exists('t')) {
+    /** A text in the language of the visitor, see App\Http\Language. Values go where it says %s, like in sprintf. */
+    function t(string $text, string|int ...$values): string
+    {
+        $translated = App\Http\Language::translate($text);
+
+        return $values == [] ? $translated : sprintf($translated, ...$values);
+    }
+}
+
+if (! function_exists('t_list')) {
+    /** Like t(), for texts with several names in them */
+    function t_list(string $list): string
+    {
+        return App\Http\Language::translateList($list);
+    }
+}
+
 if (! function_exists('ordinal')) {
     function ordinal($number): string
     {
+        if (App\Http\Language::current() == 'de') {
+            return $number . '.';
+        }
+
         $ends = ['th', 'st', 'nd', 'rd', 'th', 'th', 'th', 'th', 'th', 'th'];
         if ((($number % 100) >= 11) && (($number % 100) <= 13))
             return $number . 'th';

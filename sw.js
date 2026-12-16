@@ -17,6 +17,11 @@ self.addEventListener('activate', (e) => {
         .then(() => self.clients.claim()));
 });
 
+// sent by js/nav.js when the language changes
+self.addEventListener('message', (e) => {
+    if (e.data === 'save_rules') e.waitUntil(save_rules().catch(() => null));
+});
+
 /* ---- Files and pages ---- */
 
 /** The rules page with everything it needs */

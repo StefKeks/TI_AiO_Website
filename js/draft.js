@@ -2,7 +2,7 @@ $(document).ready(function () {
 
     // the api answers errors with a 4xx/5xx status, without this the page keeps loading forever
     $(document).on('ajaxError', function (e, xhr) {
-        $('#error-message').text(xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : 'Unknown error');
+        $('#error-message').text(xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : t('Unknown error'));
         $('#error-popup').show();
         if (window.draft) who_am_i();
         loading(false);
@@ -21,7 +21,7 @@ $(document).ready(function () {
     });
 
     $('.slice-graph').on('click', function () {
-        $('#slice-popup').empty().append($(this).clone().attr('aria-label', 'Close')).addClass('open');
+        $('#slice-popup').empty().append($(this).clone().attr('aria-label', t('Close'))).addClass('open');
     });
     $('#slice-popup').on('click', () => $('#slice-popup').removeClass('open'));
 
@@ -94,14 +94,16 @@ $(document).ready(function () {
             draft_pick.admin = admin_secret();
         }
 
-        $('#confirm-category').text(draft_pick.category == 'position' && draft_pick.value == 0 ? 'the position of the' : draft_pick.category == 'position' ? 'the position' : draft_pick.category);
+        $('#confirm-category').text(draft_pick.category == 'position' && draft_pick.value == 0 ? t('the position of the') : draft_pick.category == 'position' ? t('the position') : t(draft_pick.category));
 
         let show_value = draft_pick.value;
 
         if (draft_pick.category == "slice") {
             show_value = parseInt(draft_pick.value) + 1;
         } else if (draft_pick.category == "position") {
-            show_value = (draft_pick.value == 0) ? 'speaker' : ordinal(parseInt(draft_pick.value) + 1);
+            show_value = (draft_pick.value == 0) ? t('speaker') : ordinal(parseInt(draft_pick.value) + 1);
+        } else {
+            show_value = t(show_value);
         }
 
         $('#confirm-value').text(show_value);
@@ -323,7 +325,7 @@ function who_am_i() {
             let p = draft.draft.players[p_id];
 
             if (p.claimed == false || is_locked(p.id)) {
-                $('.claim[data-id="' + p.id + '"]').text(p.claimed ? 'Log in' : 'Claim').show();
+                $('.claim[data-id="' + p.id + '"]').text(p.claimed ? t('Log in') : t('Claim')).show();
             } else {
                 $('.claim[data-id="' + p.id + '"]').hide();
             }
@@ -342,7 +344,7 @@ function who_am_i() {
     window.IS_ADMIN = !!admin_secret();
     for (p_id in draft.draft.players) {
         $('.table-admin[data-id="' + p_id + '"]').toggle(is_table_admin(p_id));
-        $('.toggle-admin[data-id="' + p_id + '"]').toggle(IS_ORGANISER && managing_players).text(is_table_admin(p_id) ? 'Remove admin' : 'Make admin');
+        $('.toggle-admin[data-id="' + p_id + '"]').toggle(IS_ORGANISER && managing_players).text(is_table_admin(p_id) ? t('Remove admin') : t('Make admin'));
     }
 
     render_push_button();
@@ -431,12 +433,12 @@ function draft_status() {
         let log_item = draft.draft.log[i];
         let p = find_player(log_item.player);
 
-        let show_value = log_item.value;
+        let show_value = log_item.category == 'faction' ? t(log_item.value) : log_item.value;
 
         if (log_item.category == "slice") {
-            show_value = "slice " + (parseInt(log_item.value) + 1);
+            show_value = t('slice %s', parseInt(log_item.value) + 1);
         } else if (log_item.category == "position") {
-            show_value = (log_item.value == 0) ? 'speaker' : ordinal(parseInt(log_item.value) + 1) + " position";
+            show_value = (log_item.value == 0) ? t('speaker') : t('%s position', ordinal(parseInt(log_item.value) + 1));
         }
 
         $('#player-' + p.id + ' .chosen-' + log_item.category).text(show_value[0].toUpperCase() + show_value.slice(1)).removeClass('empty');
@@ -449,7 +451,7 @@ function draft_status() {
         $btn.prop('disabled', true);
         $btn.parents('.option').addClass('picked');
 
-        log += '<p><strong>' + escape_html(p.name) + '</strong> picked <strong>' + escape_html(show_value) + '</strong></p>';
+        log += '<p>' + t('%s picked %s', '<strong>' + escape_html(p.name) + '</strong>', '<strong>' + escape_html(show_value) + '</strong>') + '</p>';
     }
 
     render_keleres();
@@ -474,19 +476,18 @@ function draft_status() {
     const is_my_turn = typeof (me) != 'undefined' && current_player.id == me.id;
     update_turn(is_my_turn);
     $('#admin-msg').toggle(IS_ADMIN && !is_my_turn);
+    $('#whose-turn').html(is_my_turn
+        ? t('It\'s %s turn to pick.', '<strong>' + t('your') + '</strong>')
+        : t('It\'s %s turn to pick.|of someone else', '<strong>' + t('%s\'s', escape_html(current_player.name)) + '</strong>'));
 
     if (IS_ADMIN) {
         $('button.draft').show();
-
-        $('#current-name').text(is_my_turn ? 'your' : current_player.name + "'s");
     } else {
         if (is_my_turn) {
             // IT'S MY TURN!
             $('button.draft').show();
-            $('#current-name').text('your');
         } else {
             $('button.draft').hide();
-            $('#current-name').text(current_player.name + "'s");
         }
     }
 
@@ -527,19 +528,19 @@ function render_keleres() {
     $('#keleres-choice').toggle(!!keleres && keleres.options.length > 1 && (is_mine || IS_ADMIN));
     if (!keleres) return;
 
-    let home = keleres.home ? keleres.home.faction : 'not chosen yet';
-    if (!keleres.options.length) home = 'none of them is free';
-    $('#player-' + keleres.player + ' .keleres-home').text('Home system: ' + home).append('<br />');
+    let home = keleres.home ? t(keleres.home.faction) : t('not chosen yet');
+    if (!keleres.options.length) home = t('none of them is free');
+    $('#player-' + keleres.player + ' .keleres-home').text(t('Home system: %s', home)).append('<br />');
 
     $('#keleres-help').text(
-        (is_mine ? 'You play' : find_player(keleres.player).name + ' plays')
-        + ' the Council Keleres. Choose the faction whose home system, tokens and hero they use:'
+        (is_mine ? t('You play the Council Keleres.') : t('%s plays the Council Keleres.', find_player(keleres.player).name))
+        + ' ' + t('Choose the faction whose home system, tokens and hero they use:')
     );
     $('#keleres-options').empty();
     for (const option of keleres.options) {
         const chosen = !!keleres.home && keleres.home.faction == option.faction;
         $('<button type="button" class="small">')
-            .text((chosen ? '✓ ' : '') + option.faction + ' (' + option.planets + ')')
+            .text((chosen ? '✓ ' : '') + t(option.faction) + ' (' + option.planets + ')')
             .attr('aria-pressed', chosen)
             .on('click', () => choose_keleres_home(option.faction))
             .appendTo('#keleres-options');
@@ -575,8 +576,8 @@ function render_blocked_factions() {
         if (is_blocked) {
             $('<p class="blocked-help">').text(
                 $(this).data('faction') == 'The Council Keleres'
-                    ? "Can't be picked: Mentak, Xxcha and Argent are taken, so they have no home system"
-                    : "Can't be picked: the Council Keleres need this home system"
+                    ? t("Can't be picked: Mentak, Xxcha and Argent are taken, so they have no home system")
+                    : t("Can't be picked: the Council Keleres need this home system")
             ).appendTo(this);
         }
     });
@@ -630,6 +631,8 @@ function escape_html(text) {
 }
 
 function ordinal(number) {
+    if (document.documentElement.lang === 'de') return number + '.';
+
     let ends = ['th', 'st', 'nd', 'rd', 'th', 'th', 'th', 'th', 'th', 'th'];
     if (((number % 100) >= 11) && ((number % 100) <= 13))
         return number + 'th';

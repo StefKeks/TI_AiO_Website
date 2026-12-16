@@ -85,7 +85,7 @@ function restore_setup() {
     $('input[name="player[]"]').each((i, el) => el.value = setup.players[i] || '');
     update_player_count();
     update_summaries();
-    $('#use-last-setup').text('Last setup restored').prop('disabled', true);
+    $('#use-last-setup').text(t('Last setup restored')).prop('disabled', true);
 }
 
 // ---- no repeats: factions from earlier games are left out ----
@@ -116,7 +116,7 @@ async function toggle_earlier_game(input, game) {
         input.disabled = false;
         if (!factions || !factions.length) {
             input.checked = false;
-            $('#repeats-result').addClass('too-few').text(factions ? 'Nobody has picked a faction in "' + game.name + '".' : '"' + game.name + '" can\'t be loaded, maybe it has been deleted.');
+            $('#repeats-result').addClass('too-few').text(factions ? t('Nobody has picked a faction in "%s".', game.name) : t('"%s" can\'t be loaded, maybe it has been deleted.', game.name));
             update_summaries();
             return;
         }
@@ -154,7 +154,7 @@ function apply_no_repeats() {
         }
     });
     repeats = now;
-    if (now.length) $('#repeats-result').text('Left out: ' + now.sort().join(', '));
+    if (now.length) $('#repeats-result').text(t('Left out: %s', now.sort().map((faction) => t(faction)).join(', ')));
 }
 
 /** Checkboxes that are supposed to be checked and disabled at the same time */

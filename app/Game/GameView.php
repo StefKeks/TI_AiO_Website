@@ -66,7 +66,7 @@ class GameView
     {
         return array_map(fn (int $number, string $name) => [
             'number' => $number,
-            'name' => $name,
+            'name' => t($name),
             'player' => $this->state->cards[$number] ?? null,
             'played' => in_array($number, $this->state->playedCards),
             'trade_goods' => $this->state->tradeGoods[$number],

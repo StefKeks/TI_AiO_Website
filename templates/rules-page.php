@@ -2,10 +2,10 @@
     /** @var ?\App\Draft\Draft $draft */
 
     $page = 'rules';
-    $title = 'Rules overview | TI4 - Milty Draft';
+    $title = t('Rules overview') . ' | TI4 - Milty Draft';
     $styles = ['rules'];
-    $heading = 'Rules overview';
-    $subtitle = $draft != null ? 'for ' . $draft->settings->name : '';
+    $heading = t('Rules overview');
+    $subtitle = $draft != null ? t('for %s', $draft->settings->name) : '';
     include 'templates/head.php';
 ?>
 <body>

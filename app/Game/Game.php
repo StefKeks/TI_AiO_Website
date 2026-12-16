@@ -33,10 +33,10 @@ class Game
     public static function fromDraft(Draft $draft, int $target, bool $clock, int $now): self
     {
         if (! $draft->isDone) {
-            throw GameException::invalid('Finish the draft first');
+            throw GameException::invalid(t('Finish the draft first'));
         }
         if ($target < 5 || $target > 20) {
-            throw GameException::invalid('Play to a number of points between 5 and 20');
+            throw GameException::invalid(t('Play to a number of points between 5 and 20'));
         }
 
         $seats = array_values($draft->players);
@@ -130,7 +130,7 @@ class Game
             throw GameException::outdated();
         }
         if (empty($this->actions)) {
-            throw GameException::invalid('There is nothing to undo');
+            throw GameException::invalid(t('There is nothing to undo'));
         }
 
         array_pop($this->actions);

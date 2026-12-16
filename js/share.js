@@ -17,7 +17,7 @@ $(document).ready(function () {
 function show_qr(link) {
     let $popup = $('#qr-popup');
     if (!$popup.length) {
-        $popup = $('<div class="popup" id="qr-popup"><div class="content"><div id="qr-code"></div><p id="qr-link"></p><div class="buttons"><button type="button">Close</button></div></div></div>').appendTo('body');
+        $popup = $('<div class="popup" id="qr-popup"><div class="content"><div id="qr-code"></div><p id="qr-link"></p><div class="buttons"><button type="button">' + t('Close') + '</button></div></div></div>').appendTo('body');
         $popup.on('click', (e) => {
             if (e.target == $popup[0] || $(e.target).is('button')) $popup.removeClass('open');
         });
@@ -54,7 +54,7 @@ function render_history() {
     const $list = $('#history').empty();
 
     if (!history.length) {
-        $('<li>').text("You haven't opened any drafts on this device yet.").appendTo($list);
+        $('<li>').text(t('You haven\'t opened any drafts on this device yet.')).appendTo($list);
         return;
     }
 
@@ -62,7 +62,7 @@ function render_history() {
         $('<li>').append(
             $('<a>').attr('href', routes[item.type] + encodeURIComponent(item.id)).text(item.name),
             $('<small>').text(new Date(item.opened).toLocaleDateString()),
-            $('<button type="button" class="small quiet">').text('Remove').on('click', () => {
+            $('<button type="button" class="small quiet">').text(t('Remove')).on('click', () => {
                 localStorage.setItem(HISTORY_KEY, JSON.stringify(read_history().filter((i) => i.id != item.id)));
                 render_history();
             }),

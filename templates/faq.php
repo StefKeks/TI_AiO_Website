@@ -2,6 +2,7 @@
     <div class="content-wrap">
         <div class="card reading question">
         <h2>FAQ</h2>
+        <?php if (\App\Http\Language::current() != 'en') : ?><p class="help"><?= t('Only available in English.') ?></p><?php endif; ?>
 
         <h4>What am I supposed to do when it's my turn?</h4>
         <p>

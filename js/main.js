@@ -191,7 +191,7 @@ function amounts_for(choice) {
 function update_amounts() {
     for (const choice in AMOUNTS) {
         const amounts = amounts_for(choice);
-        $('#amount_' + choice).parent().find('small').text(amounts.slices + ' slices, ' + amounts.factions + ' factions');
+        $('#amount_' + choice).parent().find('small').text(t('%s slices, %s factions', amounts.slices, amounts.factions));
     }
 
     const choice = $('input[name="amount"]:checked').val();
@@ -218,7 +218,7 @@ function open_fold(fold) {
 /** What's in the folded parts, so you only have to open them to change something */
 function update_summaries() {
     const is_on = (id) => $(id).is(':checked');
-    const count = (n, one, many) => n + ' ' + (n == 1 ? one : many || one + 's');
+    const count = (n, one, many) => n == 1 ? t(one) : t(many, n);
     const label = (input) => $(input).parent().text().trim();
     const bans = number_of_bans();
     const drawn_factions = parseInt($('#num_factions').val()) || 0;
@@ -227,31 +227,31 @@ function update_summaries() {
     const events = (value) => $('.galactic-event select').filter((_, el) => el.value == value).length;
     const drawn = Math.min(parseInt($('#num_random_events').val()) || 0, events('accepted'));
     const left_out = $('.custom_faction:not(:disabled):not(:checked)').length;
-    const slices = $('#custom_slices').val().trim() ? 'your own slices' : count($('#num_slices').val(), 'slice');
-    const factions = count($('#num_factions').val(), 'faction');
+    const slices = $('#custom_slices').val().trim() ? t('your own slices') : count($('#num_slices').val(), '1 slice', '%s slices');
+    const factions = count($('#num_factions').val(), '1 faction', '%s factions');
 
     const summaries = {
         bans: (bans ? {
-            vote: 'Vote to ban ' + bans + ' of ' + count(drawn_factions, 'faction'),
-            weighted: 'Vote with points to ban ' + bans + ' of ' + count(drawn_factions, 'faction'),
-            turns: 'Everyone bans ' + $('#num_bans').val() + ', in turns',
-            secret: 'Everyone bans ' + $('#num_bans').val() + ', in secret',
-        }[ban_mode()] + (bans_per_table() ? ', per table' : '') : 'No bans')
-            + ($('#earlier-games input:checked').length ? ', no repeats' : ''),
+            vote: t('Vote to ban %s of %s factions', bans, drawn_factions),
+            weighted: t('Vote with points to ban %s of %s factions', bans, drawn_factions),
+            turns: t('Everyone bans %s, in turns', $('#num_bans').val()),
+            secret: t('Everyone bans %s, in secret', $('#num_bans').val()),
+        }[ban_mode()] + (bans_per_table() ? ', ' + t('per table') : '') : t('No bans'))
+            + ($('#earlier-games input:checked').length ? ', ' + t('no repeats') : ''),
         events: [
-            events('forced') ? events('forced') + ' forced' : '',
-            drawn ? drawn + ' drawn from ' + events('accepted') : '',
-        ].filter((text) => text).join(', ') || 'None',
+            events('forced') ? t('%s forced', events('forced')) : '',
+            drawn ? t('%s drawn from %s', drawn, events('accepted')) : '',
+        ].filter((text) => text).join(', ') || t('None'),
         alliance: alliance_mode
-            ? 'Teams of two' + ($('input[name="alliance_teams"]:checked').val() == 'random' ? ', random' : '')
-            : 'Off',
-        slices: slices + (only_base_game_tiles() ? ', base game tiles' : ', at least ' + count($('#min_legendaries').val() || 0, 'legendary planet')),
-        factions: factions + (bans ? ' before the bans' : '') + (left_out ? ', ' + left_out + ' left out' : ', out of ' + $('.custom_faction:not(:disabled)').length),
+            ? t('Teams of two') + ($('input[name="alliance_teams"]:checked').val() == 'random' ? ', ' + t('random') : '')
+            : t('Off'),
+        slices: slices + (only_base_game_tiles() ? ', ' + t('base game tiles') : ', ' + count($('#min_legendaries').val() || 0, 'at least 1 legendary planet', 'at least %s legendary planets')),
+        factions: factions + (bans ? ' ' + t('before the bans') : '') + ', ' + (left_out ? t('%s left out', left_out) : t('out of %s', $('.custom_faction:not(:disabled)').length)),
         more: [
-            $('#game_name').val().trim() || 'Random name',
-            $('#admin_password').val().trim() ? 'own password' : '',
-            is_on('#show_timer') ? 'timer' : '',
-            $('#seed').val() ? 'seed' : '',
+            $('#game_name').val().trim() || t('Random name'),
+            $('#admin_password').val().trim() ? t('own password') : '',
+            is_on('#show_timer') ? t('timer') : '',
+            $('#seed').val() ? t('seed') : '',
         ].filter((text) => text).join(', '),
     };
     show_ban_result(drawn_factions, bans, left_factions);
@@ -260,8 +260,8 @@ function update_summaries() {
     }
 
     $('#setup-summary').text(
-        count($('#num_players').val(), 'player') + (several ? ' at ' + number_of_tables() + ' tables' : '') + ' · ' + slices + ' · ' + factions
-        + (bans ? ', ' + (is_ban_vote() ? '' : 'up to ') + bans + ' of them banned' : '')
+        t('%s players', $('#num_players').val()) + (several ? ' ' + t('at %s tables', number_of_tables()) : '') + ' · ' + slices + ' · ' + factions
+        + (bans ? ', ' + (is_ban_vote() ? t('%s of them banned', bans) : t('up to %s of them banned', bans)) : '')
     );
 }
 
@@ -269,19 +269,22 @@ function show_ban_result(drawn, bans, left) {
     const players = players_per_table();
     const enough = left >= players;
     // two players can ban the same faction
-    const up_to = is_ban_vote() ? '' : 'up to ';
+    const exact = is_ban_vote();
+    const banned = exact ? bans : t('up to %s', bans);
 
-    $('#including-bans').text(bans ? 'This includes ' + up_to + bans + ' that ' + (bans == 1 ? 'gets' : 'get') + ' banned.' : '');
+    $('#including-bans').text(!bans ? '' : bans == 1 ? t('This includes %s that gets banned.', banned) : t('This includes %s that get banned.', banned));
     $('#ban-result').toggle(bans > 0).toggleClass('too-few', !enough).text(
         enough
-            ? drawn + ' factions are drawn, ' + up_to + bans + (bans == 1 ? ' gets' : ' get') + ' banned, ' + (up_to ? 'at least ' : '') + left + ' are left for ' + players + ' players.'
-            : 'Only ' + left + (left == 1 ? ' faction is' : ' factions are') + ' left for ' + players + ' players. Draw more factions, or ban fewer.'
+            ? (bans == 1 ? t('%s factions are drawn, %s gets banned, %s are left for %s players.', drawn, banned, exact ? left : t('at least %s', left), players)
+                : t('%s factions are drawn, %s get banned, %s are left for %s players.', drawn, banned, exact ? left : t('at least %s', left), players))
+            : (left == 1 ? t('Only 1 faction is left for %s players.', players) : t('Only %s factions are left for %s players.', left, players))
+                + ' ' + t('Draw more factions, or ban fewer.')
     );
 
     const selected = $('.custom_faction:not(:disabled):checked').length;
     const missing = selected > 0 && selected < drawn && $('.custom_faction:not(:disabled)').length > selected;
     $('#too-few-factions').toggle(missing)
-        .text('Only ' + selected + ' of the ' + drawn + ' factions are selected, so the others are added at random. That can be ones you left out.');
+        .text(t('Only %s of the %s factions are selected, so the others are added at random. That can be ones you left out.', selected, drawn));
 }
 
 function number_of_tables() {
@@ -294,8 +297,8 @@ function update_table_options(numPlayers) {
 
     if (tables > 1) {
         help = numPlayers % tables == 0
-            ? (numPlayers / tables) + ' players per table. All tables get the same slices and factions, but draft separately.'
-            : numPlayers + " players can't be divided evenly over " + tables + ' tables.';
+            ? t('%s players per table. All tables get the same slices and factions, but draft separately.', numPlayers / tables)
+            : t('%s players can\'t be divided evenly over %s tables.', numPlayers, tables);
     }
 
     $('#num_tables').val(tables);
@@ -312,7 +315,7 @@ function update_vote_options() {
     $('.ban-options').toggle(banning);
     // otherwise it would have to be filled in while it can't be seen
     $('#num_bans').prop('disabled', !banning);
-    $('label[for="num_bans"]').text(is_ban_vote() ? 'Number of factions to ban' : 'Bans for each player');
+    $('label[for="num_bans"]').text(is_ban_vote() ? t('Number of factions to ban') : t('Bans for each player'));
     $('.tie_break_options').toggle(is_ban_vote());
     $('.only-vote').toggle(ban_mode() != 'weighted');
     $('.only-weighted').toggle(ban_mode() == 'weighted');
@@ -347,11 +350,11 @@ function add_player_inputs(numPlayers) {
         const teamNumber = $('.players_inputs .alliance_team').length + 1;
         const $team = $('<div class="alliance_team">').addClass('team_' + 'abcd'[(teamNumber - 1) % 4]);
 
-        $('<p class="team_label">').text('Team ' + teamNumber).appendTo($team);
+        $('<p class="team_label">').text(t('Team %s', teamNumber)).appendTo($team);
         for (let i = 0; i < 2; i++) {
             const number = $('.players_inputs .player').length + i + 1;
             $team.append($('<div class="player">').append($('<input type="text" name="player[]" autocomplete="off" maxlength="60" />')
-                .attr({placeholder: 'Player ' + number, 'aria-label': 'Name of player ' + number})));
+                .attr({placeholder: t('Player %s', number), 'aria-label': t('Name of player %s', number)})));
         }
         $('.players_inputs').append($team);
     }
@@ -359,7 +362,7 @@ function add_player_inputs(numPlayers) {
     $('.players_inputs .player').each((i, el) => {
         if ($(el).find('.is-admin').length) return;
         // the value is the position in the list, because names can still change
-        $(el).append($('<label class="check is-admin">').append($('<input type="checkbox" name="table_admins[]" />').val(i), ' Admin'));
+        $(el).append($('<label class="check is-admin">').append($('<input type="checkbox" name="table_admins[]" />').val(i), ' ' + t('Admin')));
     });
 }
 

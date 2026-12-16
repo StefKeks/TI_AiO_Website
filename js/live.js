@@ -72,7 +72,7 @@ function receive_draft(resp) {
 function update_turn(is_my_turn) {
     $('#nav .nav-game, #nav .nav-components').toggleClass('gone', !draft.done);
     $('#turn').toggleClass('mine', is_my_turn);
-    document.title = (is_my_turn ? '▶ Your turn! | ' : '') + page_title;
+    document.title = (is_my_turn ? '▶ ' + t('Your turn!') + ' | ' : '') + page_title;
 
     if (is_my_turn && was_my_turn === false) {
         if (sound_is_on()) play_turn_sound();

@@ -395,7 +395,7 @@ function generate_map() {
         let s = speaker_order[i];
 
         if(typeof(s) == 'undefined') {
-            s = 'Unknown';
+            s = t('Unknown');
         }
 
         let tpl = [
@@ -521,7 +521,7 @@ function draw_tile(tile) {
             if(chunks[1] == "H") {
                 if(tilename == "EMPTY") tilename = "0";
                 label = result[1];
-                if(tilename == '0' && draft.keleres && result[2] == draft.keleres.player) label += ': home system not chosen yet';
+                if(tilename == '0' && draft.keleres && result[2] == draft.keleres.player) label += ': ' + t('home system not chosen yet');
             }
         }
     }

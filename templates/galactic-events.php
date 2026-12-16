@@ -7,13 +7,13 @@
 ?>
 <?php if (! empty($galacticEvents)) : ?>
     <section class="galactic-events">
-        <h3><?= $galacticEventsTitle ?? (count($galacticEvents) == 1 ? 'Galactic event' : 'Galactic events') ?></h3>
+        <h3><?= $galacticEventsTitle ?? (count($galacticEvents) == 1 ? t('Galactic event') : t('Galactic events')) ?></h3>
         <div class="event-cards">
             <?php foreach ($galacticEvents as $galacticEvent) : ?>
                 <details class="event-card">
                     <summary>
                         <?php include 'templates/galactic-event-title.php'; ?>
-                        <span class="event-summary"><?= htmlspecialchars($galacticEvent->summary) ?></span>
+                        <span class="event-summary"><?= htmlspecialchars(t($galacticEvent->summary)) ?></span>
                     </summary>
                     <?php include 'templates/galactic-event-effect.php'; ?>
                 </details>

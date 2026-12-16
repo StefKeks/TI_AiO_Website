@@ -24,7 +24,7 @@ $(document).ready(function () {
     $('#only-missing').on('change', render);
     $('#print').on('click', () => window.print());
     $('#uncheck-all').on('click', function () {
-        if (!window.confirm('Uncheck everything on this list?')) return;
+        if (!window.confirm(t('Uncheck everything on this list?'))) return;
         $('.item input').prop('checked', false);
         save();
     });
@@ -70,7 +70,7 @@ function render() {
         const total = $(this).find('.item input').length;
         const done = $(this).find('.item input:checked').length;
         $(this).toggleClass('complete', done == total)
-            .find('.progress').first().text(done == total ? '✓ Complete' : done + ' of ' + total);
+            .find('.progress').first().text(done == total ? '✓ ' + t('Complete') : t('%s of %s', done, total));
     });
 
     // two players can't have the same color

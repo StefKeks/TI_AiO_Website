@@ -1,12 +1,42 @@
 /**
- * Used by every page: the tabs, the menu behind "More", and installing the site as an app.
+ * Used by every page: the language, the tabs, the menu behind "More", and installing the site as an app.
  * Doesn't use jQuery, because not every page has it.
  */
 const SITE_URL = new URL('../', document.currentScript.src).href;
 
+/**
+ * A text in the language of the page, like t() in php. The translations are in data/{language}/scripts.json.
+ * Values go where it says %s, or %1$s and %2$s if their order isn't the same in every language.
+ */
+window.t = function (text, ...values) {
+    const translated = (window.translations || {})[text] || text.split('|')[0];
+    let next = 0;
+    return values.length ? translated.replace(/%(?:(\d)\$)?s/g, (match, number) => values[number ? number - 1 : next++]) : translated;
+};
+
 (function () {
     const menu = document.getElementById('nav-menu');
     const more = document.getElementById('nav-more');
+
+    /* ---- Language ---- */
+
+    const language_buttons = document.querySelectorAll('[data-language]');
+
+    language_buttons.forEach((button) => button.addEventListener('click', function () {
+        if (button.getAttribute('aria-pressed') === 'true') return;
+        const is_secure = location.protocol === 'https:' ? '; Secure' : '';
+        document.cookie = 'language=' + button.dataset.language + '; path=' + new URL(SITE_URL).pathname + '; max-age=31536000; SameSite=Lax' + is_secure;
+        // the rules that are saved for when there's no internet should be in this language too
+        navigator.serviceWorker?.controller?.postMessage('save_rules');
+        location.reload();
+    }));
+
+    // the back button can bring back a page that was left before the language changed
+    window.addEventListener('pageshow', function (e) {
+        const chosen = document.cookie.match(/(?:^|; )language=(\w+)/);
+        const is_known = chosen && [...language_buttons].some((button) => button.dataset.language === chosen[1]);
+        if (e.persisted && is_known && chosen[1] !== document.documentElement.lang) location.reload();
+    });
 
     /* ---- Tabs ---- */
 
@@ -124,9 +154,9 @@ const SITE_URL = new URL('../', document.currentScript.src).href;
             });
             return;
         }
-        window.show_message('<h2>Install as an app</h2>'
-            + '<ol><li>Open this page in Safari.</li><li>Tap the Share button, the square with the arrow.</li><li>Choose "Add to Home Screen".</li></ol>'
-            + '<p>The app doesn\'t know who you are yet. In your draft, log in again with your password, or enter your passkey under Session.</p>');
+        window.show_message('<h2>' + t('Install as an app') + '</h2>'
+            + '<ol><li>' + t('Open this page in Safari.') + '</li><li>' + t('Tap the Share button, the square with the arrow.') + '</li><li>' + t('Choose "Add to Home Screen".') + '</li></ol>'
+            + '<p>' + t('The app doesn\'t know who you are yet. In your draft, log in again with your password, or enter your passkey under Session.') + '</p>');
     }));
 
     /** Resolves when the message has been closed. Only for texts that are written here, because they can contain html. */

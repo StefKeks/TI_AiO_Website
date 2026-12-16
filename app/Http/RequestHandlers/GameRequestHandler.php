@@ -19,7 +19,7 @@ abstract class GameRequestHandler extends DraftRequestHandler
     public function handle(): HttpResponse
     {
         try {
-            $draft = $this->loadDraftByUrlId() ?? throw new GameException('Draft not found', 404);
+            $draft = $this->loadDraftByUrlId() ?? throw new GameException(t('Draft not found'), 404);
 
             return $this->handleDraft($draft);
         } catch (NeedsConfirmation $e) {

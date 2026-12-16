@@ -366,6 +366,48 @@ label.disabled {
   display: none;
 }
 
+.languages {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.languages button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  min-height: 42px;
+  padding: 0;
+  border-radius: var(--radius-small);
+  background-color: transparent;
+}
+
+.languages button:hover {
+  background-color: rgb(255 255 255 / 12%);
+}
+
+.languages button:focus-visible {
+  outline-color: #fff;
+  outline-offset: -3px;
+}
+
+.languages .flag {
+  width: 24px;
+  height: 16px;
+  border-radius: 2px;
+  opacity: 0.5;
+}
+
+.languages button:hover .flag {
+  opacity: 0.8;
+}
+
+.languages [aria-pressed='true'] .flag {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  opacity: 1;
+}
+
 #nav {
   display: flex;
   gap: 2px;
@@ -824,6 +866,10 @@ body.loading #loading {
 
 .picks:not(:has(.pick:not(.empty)))::before {
   content: 'No picks yet';
+}
+
+.picks:lang(de):not(:has(.pick:not(.empty)))::before {
+  content: 'Noch nichts gewählt';
 }
 
 .keleres-home {
@@ -1292,6 +1338,10 @@ button.slice-graph:hover {
 
 #log-content:empty::before {
   content: 'Nobody has picked anything yet.';
+}
+
+#log-content:lang(de):empty::before {
+  content: 'Noch niemand hat etwas gewählt.';
 }
 
 .settings-list {

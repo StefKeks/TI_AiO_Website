@@ -54,3 +54,18 @@ To make this app as lean and mean (and easy to understand for anyone) as possibl
 2. A JSON config file is created (either locally or remotely, depending on .env settings) with a unique ID
 3. That Draft ID is also the Draft URL: APP_URL/d/{draft-id} (URL rewriting is done via Caddy locally)
 4. Players (or the Admin) make draft choices, which updates the draft json file (with very loose security, since we're assuming a very low amount of bad actors)
+
+### Translations
+
+The site is written in English, and visitors can switch to German with the flags at the top. Their choice is saved in a cookie (see `app/Http/Language.php`).
+
+* Texts are looked up with `t('English text')`, both in PHP and in JavaScript. Values go where it says `%s`: `t('Round %s started', $round)`.
+* The translations are in `data/de`: `names.json`, `cards.json` and `factions.json` for the game, `interface.json` for pages and `scripts.json` for JavaScript. The English text is the key. If it isn't in there, visitors see the English text.
+* If a word has two meanings, add a note behind a line: `t('Warfare|color')`. The note is never shown.
+* The long texts of the rules overview are templates of their own: `templates/rules-game.de.php` and `templates/rules-credits.de.php`. Change them together with the English ones.
+* Data, drafts and games are always saved in English, so everyone at a table can use their own language.
+* Not translated: the FAQ, the voting page, the overview of an event, the history, notifications and error messages of the draft.
+
+When you change or add an English text, `LanguageTest` tells you which translations are missing.
+
+Names of German components are the official ones, as far as we could find them. Others are still in English. The descriptions are our own words and not the text on the cards.

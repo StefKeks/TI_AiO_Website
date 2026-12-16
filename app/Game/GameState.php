@@ -118,7 +118,7 @@ class GameState
     public function apply(array $action, bool $confirmed): void
     {
         if ($this->phase == GamePhase::FINISHED) {
-            throw GameException::invalid('This game is over. Undo the last action if you want to change something.');
+            throw GameException::invalid(t('This game is over. Undo the last action if you want to change something.'));
         }
 
         $this->confirmed = $confirmed;
@@ -147,7 +147,7 @@ class GameState
             'pause' => $this->pause(),
             'resume' => $this->resume(),
             'finish' => $this->finish($action['winners'] ?? []),
-            default => throw GameException::invalid('Unknown action'),
+            default => throw GameException::invalid(t('Unknown action')),
         };
 
         if (in_array($action['type'], self::CHANGES_POINTS)) {
@@ -160,9 +160,9 @@ class GameState
 
     private function player(array $action, string $key = 'player'): GamePlayer
     {
-        $player = $this->players[$action[$key] ?? ''] ?? throw GameException::invalid('Choose a player');
+        $player = $this->players[$action[$key] ?? ''] ?? throw GameException::invalid(t('Choose a player'));
         if (in_array($player->id, $this->eliminated)) {
-            throw GameException::invalid($player->name . ' has been eliminated');
+            throw GameException::invalid(t('%s has been eliminated', $player->name));
         }
 
         return $player;
@@ -177,7 +177,12 @@ class GameState
     {
         $card = (int) ($action['card'] ?? 0);
 
-        return isset(self::CARDS[$card]) ? $card : throw GameException::invalid('Choose a strategy card');
+        return isset(self::CARDS[$card]) ? $card : throw GameException::invalid(t('Choose a strategy card'));
+    }
+
+    private static function cardName(int $card): string
+    {
+        return t(self::CARDS[$card]);
     }
 
     private function name(string $playerId): string
@@ -186,12 +191,12 @@ class GameState
     }
 
     /** @param array<string> $playerIds */
-    private function names(array $playerIds, string $last = 'and'): string
+    private function names(array $playerIds): string
     {
         $names = array_map(fn (string $id) => $this->name($id), array_values($playerIds));
         $final = array_pop($names);
 
-        return empty($names) ? (string) $final : implode(', ', $names) . ' ' . $last . ' ' . $final;
+        return empty($names) ? (string) $final : implode(', ', $names) . ' ' . t('and') . ' ' . $final;
     }
 
     private function confirm(string $question): void
@@ -204,7 +209,7 @@ class GameState
     private function mustBeIn(GamePhase $phase): void
     {
         if ($this->phase != $phase) {
-            throw GameException::invalid('This is only possible in the ' . $phase->value . ' phase');
+            throw GameException::invalid(t('This is only possible in the %s', t($phase->value . ' phase')));
         }
     }
 
@@ -315,14 +320,14 @@ class GameState
         $this->mustBeIn(GamePhase::STRATEGY);
 
         if (isset($this->cards[$card])) {
-            throw GameException::invalid($this->name($this->cards[$card]) . ' already has ' . self::CARDS[$card]);
+            throw GameException::invalid(t('%s already has %s', $this->name($this->cards[$card]), self::cardName($card)));
         }
         if (count($this->cardsOf($player->id)) >= $this->cardsPerPlayer()) {
-            throw GameException::invalid($player->name . ' already has enough strategy cards');
+            throw GameException::invalid(t('%s already has enough strategy cards', $player->name));
         }
         $next = $this->nextToPick();
         if ($player->id !== $next) {
-            $this->confirm('It\'s ' . $this->name((string) $next) . '\'s turn to choose a strategy card. Give it to ' . $player->name . ' anyway?');
+            $this->confirm(t('It\'s %s\'s turn to choose a strategy card. Give it to %s anyway?', $this->name((string) $next), $player->name));
         }
 
         $this->startClock();
@@ -331,8 +336,11 @@ class GameState
 
         $tradeGoods = $this->tradeGoods[$card];
 
-        return $player->name . ' chose ' . self::CARDS[$card]
-            . ($tradeGoods > 0 ? ' and gained ' . $tradeGoods . ' trade good' . ($tradeGoods > 1 ? 's' : '') : '');
+        return match ($tradeGoods) {
+            0 => t('%s chose %s', $player->name, self::cardName($card)),
+            1 => t('%s chose %s and gained 1 trade good', $player->name, self::cardName($card)),
+            default => t('%s chose %s and gained %s trade goods', $player->name, self::cardName($card), $tradeGoods),
+        };
     }
 
     private function returnCard(int $card): string
@@ -340,12 +348,12 @@ class GameState
         $this->mustBeIn(GamePhase::STRATEGY);
 
         if (! isset($this->cards[$card])) {
-            throw GameException::invalid('Nobody has ' . self::CARDS[$card]);
+            throw GameException::invalid(t('Nobody has %s', self::cardName($card)));
         }
         $name = $this->name($this->cards[$card]);
         unset($this->cards[$card]);
 
-        return $name . ' gave back ' . self::CARDS[$card];
+        return t('%s gave back %s', $name, self::cardName($card));
     }
 
     private function setZeroToken(GamePlayer $player): string
@@ -353,18 +361,18 @@ class GameState
         $this->mustBeIn(GamePhase::STRATEGY);
 
         if ($this->naalu() == null) {
-            throw GameException::invalid('Nobody is playing the Naalu Collective');
+            throw GameException::invalid(t('Nobody is playing the Naalu Collective'));
         }
         $this->zeroToken = $player->id;
 
-        return $player->name . ' has the Naalu "0" token';
+        return t('%s has the Naalu "0" token', $player->name);
     }
 
     private function startActionPhase(): string
     {
         $next = $this->nextToPick();
         if ($next != null) {
-            throw GameException::invalid($this->name($next) . ' still has to choose a strategy card');
+            throw GameException::invalid(t('%s still has to choose a strategy card', $this->name($next)));
         }
 
         foreach (array_keys(self::CARDS) as $card) {
@@ -374,7 +382,7 @@ class GameState
         $this->phase = GamePhase::ACTION;
         $this->startTurnOf($this->initiativeOrder()[0]);
 
-        return 'The action phase of round ' . $this->round . ' started';
+        return t('The action phase of round %s started', $this->round);
     }
 
     /* ---- Action phase ---- */
@@ -412,18 +420,18 @@ class GameState
     {
         $this->mustBeIn(GamePhase::ACTION);
 
-        $owner = $this->cards[$card] ?? throw GameException::invalid('Nobody has ' . self::CARDS[$card]);
+        $owner = $this->cards[$card] ?? throw GameException::invalid(t('Nobody has %s', self::cardName($card)));
         if (in_array($card, $this->playedCards)) {
-            throw GameException::invalid(self::CARDS[$card] . ' has already been played');
+            throw GameException::invalid(t('%s has already been played', self::cardName($card)));
         }
         if ($owner !== $this->current) {
-            $this->confirm('It\'s not ' . $this->name($owner) . '\'s turn. Play ' . self::CARDS[$card] . ' anyway?');
+            $this->confirm(t('It\'s not %s\'s turn. Play %s anyway?', $this->name($owner), self::cardName($card)));
         }
 
         $this->startClock();
         $this->playedCards[] = $card;
 
-        return $this->name($owner) . ' played ' . self::CARDS[$card];
+        return t('%s played %s', $this->name($owner), self::cardName($card));
     }
 
     private function readyCard(int $card): string
@@ -431,11 +439,11 @@ class GameState
         $this->mustBeIn(GamePhase::ACTION);
 
         if (! in_array($card, $this->playedCards)) {
-            throw GameException::invalid(self::CARDS[$card] . ' has not been played');
+            throw GameException::invalid(t('%s has not been played', self::cardName($card)));
         }
         $this->playedCards = array_values(array_diff($this->playedCards, [$card]));
 
-        return $this->name($this->cards[$card]) . ' can play ' . self::CARDS[$card] . ' again';
+        return t('%s can play %s again', $this->name($this->cards[$card]), self::cardName($card));
     }
 
     private function endTurn(GamePlayer $player, array $action): string
@@ -444,7 +452,7 @@ class GameState
         $this->startClock();
         $this->nextTurn($this->initiativeOrder());
 
-        return $player->name . ' ended their turn';
+        return t('%s ended their turn', $player->name);
     }
 
     private function pass(GamePlayer $player, array $action): string
@@ -453,15 +461,17 @@ class GameState
 
         $unplayed = array_diff($this->cardsOf($player->id), $this->playedCards);
         if (! empty($unplayed)) {
-            $cards = implode(' and ', array_map(fn (int $card) => self::CARDS[$card], $unplayed));
-            $this->confirm($player->name . ' has to play ' . $cards . ' before passing. Pass anyway?');
+            $cards = implode(' ' . t('and') . ' ', array_map(self::cardName(...), $unplayed));
+            $this->confirm(t('%s has to play %s before passing. Pass anyway?', $player->name, $cards));
         }
 
         $this->startClock();
         $this->passed[] = $player->id;
         $this->nextTurn($this->initiativeOrder());
 
-        return $player->name . ' passed' . ($this->current == null ? '. Everyone has passed, so the status phase started' : '');
+        return $this->current == null
+            ? t('%s passed. Everyone has passed, so the status phase started', $player->name)
+            : t('%s passed', $player->name);
     }
 
     private function setTurn(GamePlayer $player): string
@@ -471,22 +481,22 @@ class GameState
         $this->passed = array_values(array_diff($this->passed, [$player->id]));
         $this->startTurnOf($player->id);
 
-        return 'Changed the turn to ' . $player->name;
+        return t('Changed the turn to %s', $player->name);
     }
 
     private function setSpeaker(GamePlayer $player): string
     {
         if ($this->speaker === $player->id) {
-            throw GameException::invalid($player->name . ' already is the speaker');
+            throw GameException::invalid(t('%s already is the speaker', $player->name));
         }
         $this->speaker = $player->id;
 
-        return $player->name . ' is the new speaker';
+        return t('%s is the new speaker', $player->name);
     }
 
     private function eliminate(GamePlayer $player): string
     {
-        $this->confirm($player->name . ' is out of the game? Only do this if they have no ground forces, no planets and nothing that can produce.');
+        $this->confirm(t('%s is out of the game? Only do this if they have no ground forces, no planets and nothing that can produce.', $player->name));
 
         $order = $this->initiativeOrder();
         $clockwise = $this->clockwiseFrom($player->id);
@@ -509,7 +519,7 @@ class GameState
             $this->nextTurn($order);
         }
 
-        return $player->name . ' was eliminated';
+        return t('%s was eliminated', $player->name);
     }
 
     /* ---- Status and agenda phase ---- */
@@ -532,11 +542,11 @@ class GameState
 
     private function endActionPhase(): string
     {
-        $this->confirm($this->names(array_diff($this->initiativeOrder(), $this->passed)) . ' didn\'t pass yet. Start the status phase anyway?');
+        $this->confirm(t('%s didn\'t pass yet. Start the status phase anyway?', $this->names(array_diff($this->initiativeOrder(), $this->passed))));
         $this->startTurnOf(null);
         $this->startStatusPhase();
 
-        return 'The status phase of round ' . $this->round . ' started';
+        return t('The status phase of round %s started', $this->round);
     }
 
     private function startStatusPhase(): void
@@ -552,9 +562,9 @@ class GameState
     {
         $verdict = $this->verdict();
         if ($verdict != null && $verdict['reason'] != 'points') {
-            $this->confirm('The game should end here. Continue anyway?');
+            $this->confirm(t('The game should end here. Continue anyway?'));
         } elseif (empty($this->revealedNow) && ! $this->options->civilizedSociety()) {
-            $this->confirm('Nobody has entered the new public objective yet. Continue anyway?');
+            $this->confirm(t('Nobody has entered the new public objective yet. Continue anyway?'));
         }
 
         if (! empty($this->reached)) {
@@ -567,7 +577,7 @@ class GameState
         }
         $this->phase = GamePhase::AGENDA;
 
-        return 'The agenda phase of round ' . $this->round . ' started';
+        return t('The agenda phase of round %s started', $this->round);
     }
 
     private function startRound(): string
@@ -581,7 +591,7 @@ class GameState
         $this->imperialScored = false;
         $this->turnSeconds = 0;
 
-        return 'Round ' . $this->round . ' started';
+        return t('Round %s started', $this->round);
     }
 
     /** Whether a status phase always includes revealing an objective */
@@ -617,14 +627,14 @@ class GameState
     private function reveal(Objective $objective): string
     {
         if (in_array($objective->id, $this->revealed)) {
-            throw GameException::invalid($objective->name . ' has already been revealed');
+            throw GameException::invalid(t('%s has already been revealed', t($objective->name)));
         }
 
         if ($objective->isSecret()) {
             $this->extra[] = $objective->id;
             $this->revealed[] = $objective->id;
 
-            return $objective->name . ' is now a public objective';
+            return t('%s is now a public objective', t($objective->name));
         }
 
         if ($this->phase == GamePhase::AGENDA) {
@@ -639,7 +649,7 @@ class GameState
             $this->revealedNow[] = $objective->id;
         }
 
-        return $objective->name . ' was revealed';
+        return t('%s was revealed', t($objective->name));
     }
 
     private function checkReveal(Objective $objective): void
@@ -647,23 +657,23 @@ class GameState
         $firstStage = count($this->normalObjectives(1));
 
         if (count($this->normalObjectives($objective->stage)) >= self::OBJECTIVES_PER_STAGE) {
-            $this->confirm('There usually are only ' . self::OBJECTIVES_PER_STAGE . ' objectives of stage ' . $objective->stage . ', and those have all been revealed. Add another one?');
+            $this->confirm(t('There usually are only %s objectives of stage %s, and those have all been revealed. Add another one?', self::OBJECTIVES_PER_STAGE, (int) $objective->stage));
             $this->extra[] = $objective->id;
         } elseif ($this->phase == GamePhase::STATUS && ! empty($this->revealedNow)) {
-            $this->confirm('An objective has already been revealed in this status phase. Reveal another one?');
+            $this->confirm(t('An objective has already been revealed in this status phase. Reveal another one?'));
         } elseif ($objective->stage == 2 && $firstStage < self::OBJECTIVES_PER_STAGE && ! $this->options->civilizedSociety()) {
-            $this->confirm('Only ' . $firstStage . ' of the ' . self::OBJECTIVES_PER_STAGE . ' stage 1 objectives have been revealed. Reveal one of stage 2 anyway?');
+            $this->confirm(t('Only %s of the %s stage 1 objectives have been revealed. Reveal one of stage 2 anyway?', $firstStage, self::OBJECTIVES_PER_STAGE));
         }
     }
 
     private function hide(Objective $objective): string
     {
         if (! in_array($objective->id, $this->revealed)) {
-            throw GameException::invalid($objective->name . ' has not been revealed');
+            throw GameException::invalid(t('%s has not been revealed', t($objective->name)));
         }
         // a secret objective can become secret again, but only for one player
         if (count($this->scored[$objective->id] ?? []) > ($objective->isSecret() ? 1 : 0)) {
-            throw GameException::invalid($this->names($this->scored[$objective->id]) . ' already scored ' . $objective->name);
+            throw GameException::invalid(t('%s already scored %s', $this->names($this->scored[$objective->id]), t($objective->name)));
         }
 
         $without = fn (array $ids) => array_values(array_diff($ids, [$objective->id]));
@@ -671,7 +681,7 @@ class GameState
         $this->extra = $without($this->extra);
         $this->revealedNow = $without($this->revealedNow);
 
-        return $objective->name . ' was removed';
+        return t('%s was removed', t($objective->name));
     }
 
     /** @return array<string> scored secret objectives, except those that have become public */
@@ -689,7 +699,7 @@ class GameState
     {
         $scoredBy = $this->scored[$objective->id] ?? [];
         if (in_array($player->id, $scoredBy)) {
-            throw GameException::invalid($player->name . ' already scored ' . $objective->name);
+            throw GameException::invalid(t('%s already scored %s', $player->name, t($objective->name)));
         }
 
         if (in_array($objective->id, $this->revealed)) {
@@ -697,27 +707,27 @@ class GameState
         } elseif ($objective->isSecret()) {
             $this->scoreSecret($player, $objective, $scoredBy);
         } else {
-            throw GameException::invalid($objective->name . ' has not been revealed');
+            throw GameException::invalid(t('%s has not been revealed', t($objective->name)));
         }
 
         $this->scored[$objective->id] = [...$scoredBy, $player->id];
 
-        return $player->name . ' scored ' . $objective->name . ' (' . $objective->points() . ')';
+        return t('%s scored %s (%s)', $player->name, t($objective->name), $objective->points());
     }
 
     private function scorePublic(GamePlayer $player, Objective $objective): void
     {
         if ($this->phase == GamePhase::STATUS) {
             if (in_array($objective->id, $this->revealedNow)) {
-                $this->confirm($objective->name . ' has only just been revealed, so it can be scored from the next round on. Score it anyway?');
+                $this->confirm(t('%s has only just been revealed, so it can be scored from the next round on. Score it anyway?', t($objective->name)));
             } elseif (($this->statusPublic[$player->id] ?? 0) >= 1 && ! $this->options->civilizedSociety()) {
-                $this->confirm($player->name . ' already scored a public objective in this status phase. Score another one?');
+                $this->confirm(t('%s already scored a public objective in this status phase. Score another one?', $player->name));
             }
             $this->statusPublic[$player->id] = ($this->statusPublic[$player->id] ?? 0) + 1;
         } elseif ($this->canScoreWithImperial($player->id)) {
             $this->imperialScored = true;
         } else {
-            $this->confirm('Public objectives are scored in the status phase or with Imperial. Score it anyway?');
+            $this->confirm(t('Public objectives are scored in the status phase or with Imperial. Score it anyway?'));
         }
     }
 
@@ -733,14 +743,14 @@ class GameState
     private function scoreSecret(GamePlayer $player, Objective $objective, array $scoredBy): void
     {
         if (! empty($scoredBy)) {
-            throw GameException::invalid($this->names($scoredBy) . ' already scored ' . $objective->name);
+            throw GameException::invalid(t('%s already scored %s', $this->names($scoredBy), t($objective->name)));
         }
 
         $isStatusSecret = $this->phase == GamePhase::STATUS && $objective->phase == 'status';
         if (count($this->secretsOf($player->id)) >= self::MAX_SECRETS) {
-            $this->confirm($player->name . ' already scored ' . self::MAX_SECRETS . ' secret objectives. Score another one?');
+            $this->confirm(t('%s already scored %s secret objectives. Score another one?', $player->name, self::MAX_SECRETS));
         } elseif ($isStatusSecret && ($this->statusSecret[$player->id] ?? 0) >= 1) {
-            $this->confirm($player->name . ' already scored a secret objective in this status phase. Score another one?');
+            $this->confirm(t('%s already scored a secret objective in this status phase. Score another one?', $player->name));
         }
 
         if ($isStatusSecret) {
@@ -752,7 +762,7 @@ class GameState
     {
         $scoredBy = $this->scored[$objective->id] ?? [];
         if (! in_array($player->id, $scoredBy)) {
-            throw GameException::invalid($player->name . ' has not scored ' . $objective->name);
+            throw GameException::invalid(t('%s has not scored %s', $player->name, t($objective->name)));
         }
         $this->scored[$objective->id] = array_values(array_diff($scoredBy, [$player->id]));
 
@@ -766,7 +776,7 @@ class GameState
             $this->imperialScored = false;
         }
 
-        return $player->name . ' did not score ' . $objective->name . ' after all';
+        return t('%s did not score %s after all', $player->name, t($objective->name));
     }
 
     /* ---- Other points ---- */
@@ -774,61 +784,73 @@ class GameState
     /** @return array<string, string> names by id */
     public function availableTokens(): array
     {
-        return in_array('zealous_orthodoxy', $this->options->galacticEvents)
+        $tokens = in_array('zealous_orthodoxy', $this->options->galacticEvents)
             ? [...self::TOKENS, 'orthodoxy' => 'Zealous Orthodoxy (first with 2 secrets)']
             : self::TOKENS;
+
+        return array_map(fn (string $name) => t($name), $tokens);
     }
 
     private function moveToken(string $token, ?GamePlayer $player): string
     {
-        $name = $this->availableTokens()[$token] ?? throw GameException::invalid('Choose where the points come from');
+        $name = $this->availableTokens()[$token] ?? throw GameException::invalid(t('Choose where the points come from'));
 
         if ($player == null) {
-            $previous = $this->tokens[$token] ?? throw GameException::invalid('Nobody has ' . $name);
+            $previous = $this->tokens[$token] ?? throw GameException::invalid(t('Nobody has %s', $name));
             unset($this->tokens[$token]);
 
-            return $this->name($previous) . ' no longer has ' . $name;
+            return t('%s no longer has %s', $this->name($previous), $name);
         }
 
         if (($this->tokens[$token] ?? null) === $player->id) {
-            throw GameException::invalid($player->name . ' already has ' . $name);
+            throw GameException::invalid(t('%s already has %s', $player->name, $name));
         }
         if (isset($this->tokens[$token]) && in_array($token, ['custodians', 'orthodoxy'])) {
-            $this->confirm($this->name($this->tokens[$token]) . ' already got the point for this. Give it to ' . $player->name . ' instead?');
+            $this->confirm(t('%s already got the point for this. Give it to %s instead?', $this->name($this->tokens[$token]), $player->name));
         }
         $this->tokens[$token] = $player->id;
 
-        return $player->name . ' got ' . $name . ' (1)';
+        return t('%s got %s (1)', $player->name, $name);
     }
 
     private function giveSupport(GamePlayer $from, ?GamePlayer $to): string
     {
         if ($to == null) {
-            $holder = $this->supports[$from->id] ?? throw GameException::invalid($from->name . ' already has their own Support for the Throne');
+            $holder = $this->supports[$from->id] ?? throw GameException::invalid(t('%s already has their own Support for the Throne', $from->name));
             unset($this->supports[$from->id]);
 
-            return $this->name($holder) . ' lost the Support for the Throne of ' . $from->name;
+            return t('%s lost the Support for the Throne of %s', $this->name($holder), $from->name);
         }
         if ($from->id === $to->id) {
-            throw GameException::invalid('Nobody gets points for their own Support for the Throne');
+            throw GameException::invalid(t('Nobody gets points for their own Support for the Throne'));
         }
         if (isset($this->supports[$from->id])) {
-            throw GameException::invalid($this->name($this->supports[$from->id]) . ' already has the Support for the Throne of ' . $from->name);
+            throw GameException::invalid(t('%s already has the Support for the Throne of %s', $this->name($this->supports[$from->id]), $from->name));
         }
         $this->supports[$from->id] = $to->id;
 
-        return $to->name . ' got the Support for the Throne of ' . $from->name . ' (1)';
+        return t('%s got the Support for the Throne of %s (1)', $to->name, $from->name);
     }
 
     private function changePoints(GamePlayer $player, int $amount, string $note): string
     {
         if ($amount == 0 || abs($amount) > 10) {
-            throw GameException::invalid('Choose how many points');
+            throw GameException::invalid(t('Choose how many points'));
         }
         $note = mb_substr(trim($note), 0, 60) ?: 'Other';
         $this->otherPoints[count($this->log)] = ['player' => $player->id, 'amount' => $amount, 'note' => $note];
 
-        return $player->name . ': ' . $note . ' (' . ($amount > 0 ? '+' : '') . $amount . ')';
+        return $player->name . ': ' . self::showNote($note) . ' (' . ($amount > 0 ? '+' : '') . $amount . ')';
+    }
+
+    /** Players can write anything, so only the texts of this website are translated */
+    private static function showNote(string $note): string
+    {
+        return match ($note) {
+            'Other' => t('Other'),
+            'Imperial: Mecatol Rex' => t('Imperial: Mecatol Rex'),
+            default => $note,
+        };
     }
 
     private function removePoints(int $id): string
@@ -836,7 +858,7 @@ class GameState
         $points = $this->otherPoints[$id] ?? throw GameException::outdated();
         unset($this->otherPoints[$id]);
 
-        return $this->name($points['player']) . ' no longer gets: ' . $points['note'] . ' (' . $points['amount'] . ')';
+        return t('%s no longer gets: %s (%s)', $this->name($points['player']), self::showNote($points['note']), $points['amount']);
     }
 
     /** @return array<array{label: string, points: int, undo: array}> where the points of a player come from */
@@ -847,7 +869,7 @@ class GameState
             if (in_array($playerId, $players)) {
                 $objective = Objective::find($id);
                 $sources[] = [
-                    'label' => $objective->name . ($objective->isSecret() ? ' (secret)' : ''),
+                    'label' => $objective->isSecret() ? t('%s (secret)', t($objective->name)) : t($objective->name),
                     'points' => $objective->points(),
                     'undo' => ['type' => 'unscore', 'objective' => $id, 'player' => $playerId],
                 ];
@@ -862,7 +884,7 @@ class GameState
         }
         foreach (array_keys($this->supports, $playerId, true) as $from) {
             $sources[] = [
-                'label' => 'Support for the Throne (' . $this->name($from) . ')',
+                'label' => t('Support for the Throne') . ' (' . $this->name($from) . ')',
                 'points' => 1,
                 'undo' => ['type' => 'support', 'from' => $from],
             ];
@@ -870,7 +892,7 @@ class GameState
         foreach ($this->otherPoints as $id => $other) {
             if ($other['player'] === $playerId) {
                 $sources[] = [
-                    'label' => $other['note'],
+                    'label' => self::showNote($other['note']),
                     'points' => $other['amount'],
                     'undo' => ['type' => 'remove_points', 'points' => $id],
                 ];
@@ -975,7 +997,7 @@ class GameState
         if (count($groups) == 1) {
             $winners = array_values($groups)[0];
 
-            return $this->winBy('last', $winners, $this->names($winners) . ' won, because everyone else has been eliminated.');
+            return $this->winBy('last', $winners, t('%s won, because everyone else has been eliminated.', $this->names($winners)));
         }
 
         if ($this->options->civilizedSociety()) {
@@ -985,17 +1007,16 @@ class GameState
         if (! empty($this->reached)) {
             $winners = $groups[$this->firstToWin()];
 
-            return $this->winBy('points', $winners, $this->names($winners) . ' won with ' . $this->pointsText($winners) . '.' . $this->othersToCheck($winners));
+            return $this->winBy('points', $winners, t('%s won with %s points.', $this->names($winners), $this->pointsText($winners)) . $this->othersToCheck($winners));
         }
 
         if ($this->phase == GamePhase::STATUS && $this->outOfObjectives()) {
-            $text = 'There are no objectives left to reveal, so the game ends as soon as everyone has scored. Most points win';
             $best = $this->groupsWithMostPoints();
 
             return $this->options->alliance
-                ? $this->winBy('objectives', [], $text . '.')
+                ? $this->winBy('objectives', [], t('There are no objectives left to reveal, so the game ends as soon as everyone has scored. Most points win.'))
                 // in initiative order
-                : $this->winBy('objectives', $best[0], $text . ', and the lowest initiative if it\'s a tie. Right now that\'s ' . $this->names($best[0]) . '.');
+                : $this->winBy('objectives', $best[0], t('There are no objectives left to reveal, so the game ends as soon as everyone has scored. Most points win, and the lowest initiative if it\'s a tie. Right now that\'s %s.', $this->names($best[0])));
         }
 
         return null;
@@ -1009,15 +1030,15 @@ class GameState
         if ($this->phase != GamePhase::STATUS) {
             $players = array_merge(...array_map(fn (string $key) => $this->groups()[$key], $this->reached));
 
-            return $this->winBy('civilized', [], $this->names($players) . ' reached ' . $this->options->target . ' points. Civilized Society: the game ends after the next status phase, and most points win.', false);
+            return $this->winBy('civilized', [], t('%s reached %s points. Civilized Society: the game ends after the next status phase, and most points win.', $this->names($players), $this->options->target), false);
         }
 
         $best = $this->groupsWithMostPoints();
-        $text = 'Civilized Society: the game ends as soon as everyone has scored. ';
+        $text = t('Civilized Society: the game ends as soon as everyone has scored.') . ' ';
 
         return count($best) == 1 && ! $this->options->alliance
-            ? $this->winBy('civilized', $best[0], $text . 'Right now ' . $this->names($best[0]) . ' has the most points.')
-            : $this->winBy('civilized', [], $text . 'If it\'s a tie, add up the influence of all your planets and your trade goods: the highest total wins.');
+            ? $this->winBy('civilized', $best[0], $text . t('Right now %s has the most points.', $this->names($best[0])))
+            : $this->winBy('civilized', [], $text . t('If it\'s a tie, add up the influence of all your planets and your trade goods: the highest total wins.'));
     }
 
     /** @param array<string> $winners */
@@ -1029,7 +1050,7 @@ class GameState
     /** @param array<string> $playerIds */
     private function pointsText(array $playerIds): string
     {
-        return implode(' and ', array_map(fn (string $id) => (string) $this->points($id), $playerIds)) . ' points';
+        return implode(' ' . t('and') . ' ', array_map(fn (string $id) => (string) $this->points($id), $playerIds));
     }
 
     /** @return array<array<string>> in initiative order if it's a tie */
@@ -1058,7 +1079,7 @@ class GameState
                 && ($this->statusPublic[$id] ?? 0) + ($this->statusSecret[$id] ?? 0) == 0,
         );
 
-        return empty($earlier) ? '' : ' Check this first: ' . $this->names($earlier) . ' would score before them, but nothing has been entered yet.';
+        return empty($earlier) ? '' : ' ' . t('Check this first: %s would score before them, but nothing has been entered yet.', $this->names($earlier));
     }
 
     /** @param array<string> $winners */
@@ -1069,7 +1090,7 @@ class GameState
             $winners = $verdict['winners'];
         }
         if (empty($winners) || ! empty(array_diff($winners, array_keys($this->players)))) {
-            throw GameException::invalid('Choose who won the game');
+            throw GameException::invalid(t('Choose who won the game'));
         }
 
         $groups = array_map($this->groupOf(...), $winners);
@@ -1080,7 +1101,7 @@ class GameState
         $this->phase = GamePhase::FINISHED;
         $this->current = null;
 
-        return $this->names($this->winners) . ' won the game';
+        return t('%s won the game', $this->names($this->winners));
     }
 
     /* ---- Clock ---- */
@@ -1122,17 +1143,17 @@ class GameState
     private function pause(): string
     {
         if ($this->paused) {
-            throw GameException::invalid('The clock isn\'t running');
+            throw GameException::invalid(t('The clock isn\'t running'));
         }
         $this->paused = true;
 
-        return 'Paused the clock';
+        return t('Paused the clock');
     }
 
     private function resume(): string
     {
         $this->paused = false;
 
-        return 'Started the clock';
+        return t('Started the clock');
     }
 }

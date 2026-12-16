@@ -38,7 +38,7 @@ class Objective
 
     public static function find(string $id): self
     {
-        return self::all()[$id] ?? throw GameException::invalid('Choose an objective');
+        return self::all()[$id] ?? throw GameException::invalid(t('Choose an objective'));
     }
 
     public function isSecret(): bool
@@ -51,12 +51,13 @@ class Objective
         return $this->stage ?? 1;
     }
 
+    /** For the page, in the language of the visitor */
     public function toArray(): array
     {
         return [
             'id' => $this->id,
-            'name' => $this->name,
-            'requirement' => $this->requirement,
+            'name' => t($this->name),
+            'requirement' => t($this->requirement),
             'stage' => $this->stage,
             'phase' => $this->phase,
             'points' => $this->points(),
