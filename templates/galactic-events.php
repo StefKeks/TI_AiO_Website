@@ -6,16 +6,18 @@
     );
 ?>
 <?php if (! empty($galacticEvents)) : ?>
-    <div class="galactic-events">
-        <h3><?= $galacticEventsTitle ?? 'Galactic Events' ?></h3>
-        <?php foreach ($galacticEvents as $galacticEvent) : ?>
-            <details>
-                <summary><?= htmlspecialchars($galacticEvent->name) ?> (complexity <?= $galacticEvent->complexity ?>)</summary>
-                <p><?= implode('<br />', array_map('htmlspecialchars', $galacticEvent->effect)) ?></p>
-            </details>
-            <?php if ($galacticEvent->draftNote != null) : ?>
-                <p><strong>Note:</strong> <?= htmlspecialchars($galacticEvent->draftNote) ?></p>
-            <?php endif; ?>
-        <?php endforeach; ?>
-    </div>
+    <section class="galactic-events">
+        <h3><?= $galacticEventsTitle ?? (count($galacticEvents) == 1 ? 'Galactic event' : 'Galactic events') ?></h3>
+        <div class="event-cards">
+            <?php foreach ($galacticEvents as $galacticEvent) : ?>
+                <details class="event-card">
+                    <summary>
+                        <?php include 'templates/galactic-event-title.php'; ?>
+                        <span class="event-summary"><?= htmlspecialchars($galacticEvent->summary) ?></span>
+                    </summary>
+                    <?php include 'templates/galactic-event-effect.php'; ?>
+                </details>
+            <?php endforeach; ?>
+        </div>
+    </section>
 <?php endif; ?>

@@ -25,6 +25,8 @@ return [
     '/e/{event}/overview' => App\Http\RequestHandlers\HandleViewOverviewRequest::class,
     '/stats' => App\Http\RequestHandlers\HandleViewStatsRequest::class,
     '/api/event/claim' => App\Http\RequestHandlers\HandleClaimEventPlayerRequest::class,
+    '/api/event/swap' => App\Http\RequestHandlers\HandleSwapPlayersRequest::class,
+    '/api/event/lock' => App\Http\RequestHandlers\HandleLockTablesRequest::class,
     '/api/event/vote' => App\Http\RequestHandlers\HandleVoteRequest::class,
     '/api/event/close' => App\Http\RequestHandlers\HandleCloseVotingRequest::class,
     '/api/event/restore' => App\Http\RequestHandlers\HandleRestoreEventSessionRequest::class,

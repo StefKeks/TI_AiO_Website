@@ -20,6 +20,8 @@ class HandleVoteRequest extends EventRequestHandler
                 $this->stringParameter('secret'),
                 $this->request->get('ballot'),
                 $this->request->get('galactic_events', []),
+                $this->stringParameter('pass') == '1',
+                $this->stringParameter('admin'),
             );
             dispatch(new OpenTables($event));
 

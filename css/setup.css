@@ -170,6 +170,20 @@
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
 }
 
+.ban-modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  margin: 14px 0 4px;
+}
+
+.ban-options {
+  margin-top: 16px;
+}
+
+#no-repeats {
+  margin-top: 22px;
+}
+
 .more-title {
   margin: 28px 0 12px;
 }
@@ -284,31 +298,105 @@
 }
 
 .galactic-events.compact {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
-  gap: 4px 24px;
   margin: 12px 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .galactic-event {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 14px;
   min-width: 0;
+  padding: 7px 0 7px 10px;
+  border-top: 1px solid var(--line);
+  border-left: 4px solid transparent;
 }
 
-.galactic-event:has(details[open]) {
-  grid-column: 1 / -1;
+/* which ones are in, at a glance */
+.galactic-event:has(option[value="accepted"]:checked) {
+  border-left-color: var(--accent);
+}
+
+.galactic-event:has(option[value="forced"]:checked) {
+  border-left-color: var(--gold);
+  background-color: var(--raised);
 }
 
 .galactic-event details {
+  flex: 1;
   min-width: 0;
-  margin: 0;
 }
 
 .galactic-event summary {
-  padding: 5px 0;
+  display: block;
+  list-style: none;
+}
+
+.galactic-event summary::-webkit-details-marker {
+  display: none;
+}
+
+.galactic-event .event-name {
+  font: 600 1rem/1.4 var(--body);
+}
+
+.galactic-event summary:hover .event-name {
+  text-decoration: underline;
+}
+
+.galactic-event .event-summary {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+.galactic-event .event-effect {
+  margin: 10px 0 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background-color: var(--surface);
+}
+
+.galactic-event .event-note {
+  margin-bottom: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+}
+
+/* the choice is next to the name, and the text gets the full width */
+@media (max-width: 600px) {
+  .galactic-event {
+    position: relative;
+  }
+
+  .galactic-event select {
+    position: absolute;
+    top: 8px;
+    right: 0;
+    width: 128px;
+  }
+
+  .galactic-event summary::before {
+    content: '';
+    float: right;
+    width: 138px;
+    height: 36px;
+  }
+
+  .galactic-event .event-summary {
+    clear: both;
+  }
+}
+
+#ban-result, #repeats-result {
+  margin: 8px 0 0;
+  font-weight: 600;
+}
+
+#ban-result.too-few, #repeats-result.too-few, #too-few-factions {
+  color: var(--danger);
 }
 
 .galactic-event select {

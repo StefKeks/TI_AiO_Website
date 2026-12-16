@@ -9,6 +9,7 @@ use App\Draft\Exceptions\InvalidDraftSettingsException;
 use App\Draft\Name;
 use App\Draft\Seed;
 use App\Draft\Settings;
+use App\Event\BanMode;
 use App\Event\BanSettings;
 use App\Event\Commands\CreateEvent;
 use App\Event\EventException;
@@ -88,6 +89,10 @@ class HandleGenerateDraftRequest extends RequestHandler
 
     private function numberOfBans(): int
     {
+        if ($this->textParameter('ban_mode') == 'none') {
+            return 0;
+        }
+
         // more than there are factions is impossible anyway
         return min((int) $this->request->get('num_bans', 0), 1000);
     }
@@ -122,11 +127,13 @@ class HandleGenerateDraftRequest extends RequestHandler
                     $this->numberOfBans(),
                     VoteScope::tryFrom($this->textParameter('vote_scope')) ?? VoteScope::SHARED,
                     TieBreak::tryFrom($this->textParameter('tie_break')) ?? TieBreak::BACKUP,
+                    BanMode::tryFrom($this->textParameter('ban_mode')) ?? BanMode::VOTE,
                 ),
                 $this->request->get('seat_in_order') == 'on',
                 $this->adminPassword(),
                 $this->numberOfBans() == 0 ? [] : $this->drawGalacticEvents(),
                 $tableAdmins ?? [],
+                $this->request->get('arrange_tables') == 'on',
             ));
         } catch (InvalidDraftSettingsException $e) {
             return $this->error($e->getMessage(), 400);

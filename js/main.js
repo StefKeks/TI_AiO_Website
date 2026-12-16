@@ -121,7 +121,11 @@ $(document).ready(function () {
     });
 
     $('#num_tables').on('change', update_player_count);
-    $('#num_bans, input[name="vote_scope"]').on('change', update_vote_options);
+    $('input[name="ban_mode"], input[name="vote_scope"]').on('change', () => {
+        update_vote_options();
+        update_amounts();
+    });
+    $('#num_bans').on('change input', update_amounts);
 
     update_alliance_mode();
     init_player_count();
@@ -130,7 +134,7 @@ $(document).ready(function () {
 
 const MAX_PLAYERS_PER_TABLE = 8;
 
-/** How many slices and factions there are for each player, on top of one for everyone */
+/** How many slices and factions there are to choose from for each player, on top of one for everyone */
 const AMOUNTS = {
     recommended: {slices: 1, factions: 3},
     more: {slices: 2, factions: 5},
@@ -145,6 +149,29 @@ function players_per_table() {
     return Math.ceil((parseInt($('#num_players').val()) || 3) / number_of_tables());
 }
 
+function ban_mode() {
+    return $('input[name="ban_mode"]:checked').val();
+}
+
+/** The group decides together, otherwise everyone has their own bans */
+function is_ban_vote() {
+    return ['vote', 'weighted'].includes(ban_mode());
+}
+
+function bans_per_table() {
+    return number_of_tables() > 1 && $('input[name="vote_scope"]:checked').val() == 'table';
+}
+
+/** How many factions are banned at most. They are among the ones that are drawn. */
+function number_of_bans() {
+    if (ban_mode() == 'none') return 0;
+
+    const bans = Math.max(0, parseInt($('#num_bans').val()) || 0);
+    if (is_ban_vote()) return bans;
+
+    return bans * (bans_per_table() ? players_per_table() : parseInt($('#num_players').val()) || 3);
+}
+
 function only_base_game_tiles() {
     return !$('.draft-tiles:checked:not(#tiles_base)').length;
 }
@@ -152,7 +179,7 @@ function only_base_game_tiles() {
 function amounts_for(choice) {
     const players = players_per_table();
     const max_slices = only_base_game_tiles() ? MAX_SLICES_BASE_GAME : MAX_SLICES;
-    const factions = $('.custom_faction:not(:disabled)').length;
+    const factions = $('.custom_faction:not(:disabled)').length - number_of_bans();
 
     return {
         slices: Math.max(players, Math.min(max_slices, players + AMOUNTS[choice].slices)),
@@ -170,7 +197,7 @@ function update_amounts() {
     const choice = $('input[name="amount"]:checked').val();
     if (AMOUNTS[choice]) {
         $('#num_slices').val(amounts_for(choice).slices);
-        $('#num_factions').val(amounts_for(choice).factions);
+        $('#num_factions').val(amounts_for(choice).factions + number_of_bans());
     }
 
     // there are none in the base game
@@ -193,7 +220,9 @@ function update_summaries() {
     const is_on = (id) => $(id).is(':checked');
     const count = (n, one, many) => n + ' ' + (n == 1 ? one : many || one + 's');
     const label = (input) => $(input).parent().text().trim();
-    const bans = parseInt($('#num_bans').val()) || 0;
+    const bans = number_of_bans();
+    const drawn_factions = parseInt($('#num_factions').val()) || 0;
+    const left_factions = Math.max(0, drawn_factions - bans);
     const several = number_of_tables() > 1;
     const events = (value) => $('.galactic-event select').filter((_, el) => el.value == value).length;
     const drawn = Math.min(parseInt($('#num_random_events').val()) || 0, events('accepted'));
@@ -202,7 +231,13 @@ function update_summaries() {
     const factions = count($('#num_factions').val(), 'faction');
 
     const summaries = {
-        bans: bans ? 'Vote to ban ' + count(bans, 'faction') + (several && $('input[name="vote_scope"]:checked').val() == 'table' ? ' per table' : '') : 'No vote',
+        bans: (bans ? {
+            vote: 'Vote to ban ' + bans + ' of ' + count(drawn_factions, 'faction'),
+            weighted: 'Vote with points to ban ' + bans + ' of ' + count(drawn_factions, 'faction'),
+            turns: 'Everyone bans ' + $('#num_bans').val() + ', in turns',
+            secret: 'Everyone bans ' + $('#num_bans').val() + ', in secret',
+        }[ban_mode()] + (bans_per_table() ? ', per table' : '') : 'No bans')
+            + ($('#earlier-games input:checked').length ? ', no repeats' : ''),
         events: [
             events('forced') ? events('forced') + ' forced' : '',
             drawn ? drawn + ' drawn from ' + events('accepted') : '',
@@ -211,7 +246,7 @@ function update_summaries() {
             ? 'Teams of two' + ($('input[name="alliance_teams"]:checked').val() == 'random' ? ', random' : '')
             : 'Off',
         slices: slices + (only_base_game_tiles() ? ', base game tiles' : ', at least ' + count($('#min_legendaries').val() || 0, 'legendary planet')),
-        factions: factions + (left_out ? ', ' + left_out + ' left out' : ', out of ' + $('.custom_faction:not(:disabled)').length),
+        factions: factions + (bans ? ' before the bans' : '') + (left_out ? ', ' + left_out + ' left out' : ', out of ' + $('.custom_faction:not(:disabled)').length),
         more: [
             $('#game_name').val().trim() || 'Random name',
             $('#admin_password').val().trim() ? 'own password' : '',
@@ -219,14 +254,34 @@ function update_summaries() {
             $('#seed').val() ? 'seed' : '',
         ].filter((text) => text).join(', '),
     };
+    show_ban_result(drawn_factions, bans, left_factions);
     for (const id in summaries) {
         $('#fold-' + id + ' .fold-summary').first().text(summaries[id]);
     }
 
     $('#setup-summary').text(
         count($('#num_players').val(), 'player') + (several ? ' at ' + number_of_tables() + ' tables' : '') + ' · ' + slices + ' · ' + factions
-        + (bans ? ' · first a vote' : '')
+        + (bans ? ', ' + (is_ban_vote() ? '' : 'up to ') + bans + ' of them banned' : '')
     );
+}
+
+function show_ban_result(drawn, bans, left) {
+    const players = players_per_table();
+    const enough = left >= players;
+    // two players can ban the same faction
+    const up_to = is_ban_vote() ? '' : 'up to ';
+
+    $('#including-bans').text(bans ? 'This includes ' + up_to + bans + ' that ' + (bans == 1 ? 'gets' : 'get') + ' banned.' : '');
+    $('#ban-result').toggle(bans > 0).toggleClass('too-few', !enough).text(
+        enough
+            ? drawn + ' factions are drawn, ' + up_to + bans + (bans == 1 ? ' gets' : ' get') + ' banned, ' + (up_to ? 'at least ' : '') + left + ' are left for ' + players + ' players.'
+            : 'Only ' + left + (left == 1 ? ' faction is' : ' factions are') + ' left for ' + players + ' players. Draw more factions, or ban fewer.'
+    );
+
+    const selected = $('.custom_faction:not(:disabled):checked').length;
+    const missing = selected > 0 && selected < drawn && $('.custom_faction:not(:disabled)').length > selected;
+    $('#too-few-factions').toggle(missing)
+        .text('Only ' + selected + ' of the ' + drawn + ' factions are selected, so the others are added at random. That can be ones you left out.');
 }
 
 function number_of_tables() {
@@ -253,7 +308,15 @@ function update_vote_options() {
     const multipleTables = number_of_tables() > 1;
     const canDivide = multipleTables && $('input[name="vote_scope"]:checked').val() == 'shared';
 
-    $('.vote_scope_options').toggle(multipleTables && parseInt($('#num_bans').val()) > 0);
+    const banning = ban_mode() != 'none';
+    $('.ban-options').toggle(banning);
+    // otherwise it would have to be filled in while it can't be seen
+    $('#num_bans').prop('disabled', !banning);
+    $('label[for="num_bans"]').text(is_ban_vote() ? 'Number of factions to ban' : 'Bans for each player');
+    $('.tie_break_options').toggle(is_ban_vote());
+    $('.only-vote').toggle(ban_mode() != 'weighted');
+    $('.only-weighted').toggle(ban_mode() == 'weighted');
+    $('.vote_scope_options').toggle(multipleTables);
 
     // always visible, but dividing factions is only possible if several tables vote together
     $('input[name="tie_break"]:not([value="backup"])')
@@ -275,6 +338,7 @@ function update_custom_factions() {
         }
         $(el).toggleClass('disabled', !$set.is(':checked'));
     });
+    if (window.apply_no_repeats) apply_no_repeats();
 }
 
 /** There are 8 inputs on the page, add more (in pairs, because of the alliance teams) for extra tables */

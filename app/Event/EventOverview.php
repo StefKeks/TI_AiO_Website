@@ -35,13 +35,23 @@ class EventOverview
 
         if (! $table->isOpen()) {
             $players = $this->event->playersAt($table);
+            $current = $this->event->currentBanners();
 
             return [
                 ...$data,
-                'state' => 'voting',
+                'state' => match (true) {
+                    $this->event->isSeating() => $table->locked ? 'locked' : 'seating',
+                    $this->event->bans->mode->isVote() => 'voting',
+                    default => 'banning',
+                },
                 'steps' => count($players),
                 'steps_done' => count(array_filter($players, fn (EventPlayer $p) => $p->voted)),
-                'players' => array_map(fn (EventPlayer $p) => ['name' => $p->name, 'voted' => $p->voted], $players),
+                'players' => array_map(fn (EventPlayer $p) => [
+                    'name' => $p->name,
+                    'voted' => $p->voted,
+                    'bans' => $p->bans,
+                    'current' => in_array($p->id->value, $current, true),
+                ], $players),
             ];
         }
 

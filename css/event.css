@@ -4,6 +4,7 @@
 }
 
 #event #close-voting,
+#event #lock-tables,
 #event #ballot,
 #event #my-passkeys {
     display: none;
@@ -40,10 +41,12 @@
 
 .event-table li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 4px 10px;
     min-height: 46px;
+    padding: 4px 0;
 }
 
 .event-table li span {
@@ -68,9 +71,47 @@
 
 .event-table .state {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.event-table .state:empty {
+    display: none;
+}
+
+.event-table h3 .locked {
+    margin-left: 8px;
+    color: var(--accent);
+    font: 600 0.9375rem/1 var(--body);
+}
+
+.event-table li .move-player {
+    background-color: var(--tonal);
+    color: var(--tonal-text);
+}
+
+.event-table li.moving, .event-table li.turn {
+    margin: 0 -8px;
+    padding: 4px 8px;
+    border-radius: var(--radius-small);
+    background-color: var(--tonal);
+}
+
+.event-table li.moving .move-player {
+    background-color: var(--surface);
+}
+
+.event-table li .banned {
+    display: block;
+    color: var(--muted);
+    line-height: 1.3;
+}
+
+.event-table .lock-table {
+    margin-top: 12px;
 }
 
 .event-table li button {
@@ -106,10 +147,31 @@
     line-height: 1.8em;
 }
 
+#ballot {
+    margin-top: 20px;
+}
+
+#ballot .buttons {
+    margin: 0 0 20px;
+}
+
+#ranking.single {
+    padding-left: 0;
+    list-style: none;
+}
+
+#ban-turn {
+    font-weight: 600;
+}
+
 #ballot-factions {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
     gap: 10px;
+}
+
+#ballot-factions + .help {
+    margin-top: 14px;
 }
 
 #event .ballot-faction {
@@ -125,8 +187,35 @@
     border: 2px solid transparent;
 }
 
-#event .ballot-faction:hover {
+#event .ballot-faction:hover:not(:disabled) {
     border-color: var(--line);
+}
+
+#event .ballot-faction:disabled {
+    opacity: 1;
+    cursor: default;
+}
+
+#event .ballot-faction.taken {
+    color: var(--muted);
+}
+
+#event .ballot-faction.taken img {
+    opacity: 0.35;
+}
+
+#event .ballot-faction.taken .name {
+    text-decoration: line-through;
+}
+
+#event .ballot-faction .banned-by {
+    display: inline-block;
+    width: 100%;
+    text-decoration: none;
+}
+
+#event .ballot-faction .banned-by:empty {
+    display: none;
 }
 
 #event .ballot-faction img {

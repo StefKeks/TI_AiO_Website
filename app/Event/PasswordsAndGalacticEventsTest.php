@@ -151,7 +151,10 @@ class PasswordsAndGalacticEventsTest extends TestCase
         $this->assertCount(20, GalacticEvent::all());
         foreach (GalacticEvent::all() as $id => $event) {
             $this->assertSame($id, $event->id);
-            $this->assertNotEmpty($event->effect);
+            $this->assertNotEmpty($event->summary);
+            $this->assertLessThanOrEqual(110, strlen($event->summary), $id);
+            $this->assertGreaterThanOrEqual(2, count($event->effect));
+            $this->assertNotContains('', $event->effect);
             $this->assertContains($event->complexity, [1, 2, 3]);
         }
     }

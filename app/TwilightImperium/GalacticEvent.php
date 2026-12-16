@@ -15,8 +15,11 @@ class GalacticEvent
     public function __construct(
         public readonly string $id,
         public readonly string $name,
+        /** From 1 to 3 */
         public readonly int $complexity,
-        /** @var array<string> $effect paragraphs */
+        /** What it's about, in one or two short sentences */
+        public readonly string $summary,
+        /** @var array<string, string> $effect what it does, by when it happens or what it changes */
         public readonly array $effect,
         /** Something to keep in mind while drafting */
         public readonly ?string $draftNote = null,
@@ -28,7 +31,7 @@ class GalacticEvent
     {
         if (! isset(self::$allEvents)) {
             self::$allEvents = array_map(
-                fn (array $e) => new self($e['id'], $e['name'], $e['complexity'], $e['effect'], $e['draft_note'] ?? null),
+                fn (array $e) => new self($e['id'], $e['name'], $e['complexity'], $e['summary'], $e['effect'], $e['draft_note'] ?? null),
                 json_decode(file_get_contents('data/galactic-events.json'), true),
             );
         }

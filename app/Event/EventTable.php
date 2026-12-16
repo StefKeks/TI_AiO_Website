@@ -13,6 +13,8 @@ class EventTable
         public ?BanResult $banResult = null,
         /** @var array<string, array{accept: int, decline: int}> $galacticEventVotes by event id */
         public array $galacticEventVotes = [],
+        /** Players can be moved to other tables until all of them are locked in */
+        public bool $locked = true,
     ) {
     }
 
@@ -38,6 +40,7 @@ class EventTable
             'draft' => $this->draftId,
             'bans' => $this->banResult?->toArray(),
             'galactic_event_votes' => $this->galacticEventVotes,
+            'locked' => $this->locked,
         ];
     }
 
@@ -48,6 +51,7 @@ class EventTable
             $data['draft'],
             $data['bans'] != null ? BanResult::fromJson($data['bans']) : null,
             $data['galactic_event_votes'] ?? [],
+            $data['locked'] ?? true,
         );
     }
 }

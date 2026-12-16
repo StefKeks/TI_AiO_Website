@@ -1,7 +1,10 @@
 const OVERVIEW_INTERVAL = 5000;
 
 const STATES = {
+    seating: 'Players can still be moved',
+    locked: 'Locked in, waiting for the other tables',
     voting: 'Voting',
+    banning: 'Banning',
     drafting: 'Drafting',
     done: 'Draft done',
     playing: 'Playing',
@@ -38,6 +41,7 @@ function render_overview() {
         $('<p>').append(
             $('<strong>').text(STATES[table.state]),
             table.state == 'voting' ? ': ' + table.steps_done + ' of ' + table.steps + ' voted' : '',
+            table.state == 'banning' ? ': ' + table.steps_done + ' of ' + table.steps + ' done' : '',
             table.state == 'playing' ? ': round ' + table.round + ', ' + table.phase + ' phase' : '',
             table.state == 'finished' ? ' after ' + table.round + ' rounds' : '',
             table.state == 'drafting' ? ': ' + table.steps_done + ' of ' + table.steps + ' picks' : '',
@@ -73,7 +77,7 @@ function render_overview_player(player) {
     if (player.faction_id) {
         $('<img alt="">').attr('src', routes.faction_images + player.faction_id + '.png').prependTo($player);
     }
-    $('<span class="picks">').text(player.voted ? 'Voted ✓' : picks.join(', ')).appendTo($player);
+    $('<span class="picks">').text(player.bans && player.bans.length ? 'Banned ' + player.bans.join(', ') : player.voted ? 'Done ✓' : picks.join(', ')).appendTo($player);
 
     return $player;
 }

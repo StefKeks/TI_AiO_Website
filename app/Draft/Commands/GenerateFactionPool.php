@@ -20,6 +20,8 @@ class GenerateFactionPool implements Command
         private readonly Settings $settings,
         /** @var array<string> $bannedFactions */
         private readonly array $bannedFactions = [],
+        /** How many of the factions are going to be banned afterwards */
+        private readonly int $bansToCome = 0,
     ) {
         $this->factionData = Faction::all();
     }
@@ -98,7 +100,8 @@ class GenerateFactionPool implements Command
     {
         $names = array_map(fn (Faction $f) => $f->name, $pool);
 
-        if (count($pool) > count($this->settings->playerNames) || ! in_array(Keleres::NAME, $names) || Keleres::homes($names) != []) {
+        $left = count($pool) - $this->bansToCome;
+        if ($left > count($this->settings->playerNames) || ! in_array(Keleres::NAME, $names) || Keleres::homes($names) != []) {
             return $pool;
         }
 

@@ -82,6 +82,23 @@
             Once the draft is done, there's a component checklist for every player. It has one list with everything that belongs to your faction, one for everything in your color, and what you put on the table before the first round. You can tick what you have, print it, or use it to pack up after the game.
         </p>
 
+        <h4>How can we ban factions?</h4>
+        <p>
+            Open "Faction bans" when you create a draft. Factions are drawn first, and you ban from these:
+        </p>
+        <ul>
+            <li><strong>Vote:</strong> everyone votes in secret, and the factions with the most votes are banned. Backup votes settle a tie.</li>
+            <li><strong>Vote with points:</strong> the same, but your first choice gets more points than your last.</li>
+            <li><strong>Own ban, in turns:</strong> one player after the other bans a faction, and everyone can see it. Admins can do it for someone who isn't there.</li>
+            <li><strong>Own ban, in secret:</strong> everyone bans at the same time, and the result is shown at the end.</li>
+        </ul>
+        <p>With "No repeats" you can also leave out what was played in earlier games.</p>
+
+        <h4>Can we change who sits at which table?</h4>
+        <p>
+            Yes, if "Let admins move players before it starts" is on. Admins tap "Move" next to a player and choose who swaps places with them, so all tables keep the same size. Each admin can lock in their own table, the organiser can lock in all of them. Voting and drafting start when every table is locked in.
+        </p>
+
         <h4>What can the game tracker do?</h4>
         <p>
             Once the draft is done you can start the game right away: names, factions, seats and galactic events are already filled in. It keeps track of strategy cards, turns, phases, objectives, victory points, the speaker and how long everyone is thinking.<br />

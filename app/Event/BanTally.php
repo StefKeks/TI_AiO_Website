@@ -11,6 +11,10 @@ use Random\Randomizer;
  *
  * Factions are ordered by ban votes. Ties are settled by backup votes, then by how high the
  * faction was ranked across all ballots, and if all else fails by a random draw.
+ *
+ * If votes are weighted, every faction on a ballot gets points: 3 for the last one, and 2 more for each place
+ * above that. They are counted as votes. Ties are settled by how many players named the faction (counted as
+ * backups), and then by how many of them put it first.
  */
 class BanTally
 {
@@ -23,12 +27,20 @@ class BanTally
     public function __construct(
         array $ballots,
         private readonly int $banCount,
+        bool $weighted = false,
     ) {
         $standings = [];
 
         foreach ($ballots as $ballot) {
             foreach (array_values($ballot) as $i => $faction) {
                 $standings[$faction] ??= ['faction' => $faction, 'votes' => 0, 'backups' => 0, 'points' => 0];
+                if ($weighted) {
+                    $standings[$faction]['votes'] += 2 * (count($ballot) - $i) + 1;
+                    $standings[$faction]['backups']++;
+                    $standings[$faction]['points'] += $i == 0 ? 1 : 0;
+
+                    continue;
+                }
                 $standings[$faction][$i < $this->banCount ? 'votes' : 'backups']++;
                 $standings[$faction]['points'] += count($ballot) - $i;
             }

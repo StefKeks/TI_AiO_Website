@@ -35,6 +35,10 @@ class RegenerateEvent implements Command
                 throw EventException::invalid("Can't regenerate: one of the tables has already started drafting");
             }
 
+            if ($this->regenerateFactions && $event->factionPool !== null && count($open) < count($event->tables)) {
+                throw EventException::invalid("Can't draw new factions: another table is still voting on these");
+            }
+
             $seed = new Seed();
             if ($this->regenerateSlices) {
                 $event->slices = (new GenerateSlicePool($event->settings->withNewSeed($seed)))->handle();

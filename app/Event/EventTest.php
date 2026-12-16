@@ -9,6 +9,7 @@ use App\Draft\Exceptions\InvalidDraftSettingsException;
 use App\Draft\Pick;
 use App\Draft\PickCategory;
 use App\Event\Commands\CreateEvent;
+use App\Event\Commands\OpenTables;
 use App\Http\ErrorResponse;
 use App\Http\HttpRequest;
 use App\Http\HttpResponse;
@@ -17,6 +18,7 @@ use App\Testing\TestCase;
 use App\TwilightImperium\AllianceTeamMode;
 use App\TwilightImperium\Edition;
 use App\TwilightImperium\Faction;
+use App\TwilightImperium\Keleres;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -181,13 +183,13 @@ class EventTest extends TestCase
         yield 'duplicate name at another table' => [
             2, 0, 6, ['playerNames' => ['A', 'B', 'C', 'A', 'D', 'E']], 'not unique',
         ];
-        yield 'custom factions leave nothing to replace bans with' => [
+        yield 'bans leave less factions than players' => [
             1, 1, 3,
             [
                 'numberOfFactions' => 3,
                 'customFactions' => ['The Arborec', 'The Barony of Letnev', 'The Clan of Saar'],
             ],
-            'only 3 are available',
+            'only 2 are left for 3 players',
         ];
     }
 
@@ -232,8 +234,10 @@ class EventTest extends TestCase
 
         foreach ($this->drafts($event) as $draft) {
             $this->assertSame([$factions[0]], $draft->bannedFactions);
-            $this->assertNotContains($factions[0], $this->factionNames($draft));
-            $this->assertCount(6, $draft->factionPool);
+            // what's left of the factions that were drawn before the vote
+            $this->assertCount(6, $factions);
+            $this->assertSame(array_slice($factions, 1), $this->factionNames($draft));
+            $this->assertSame(5, $draft->settings->numberOfFactions);
 
             // players are still recognised in the draft
             foreach ($draft->players as $id => $player) {
@@ -243,6 +247,90 @@ class EventTest extends TestCase
             }
         }
         $this->assertSame([], app()->events()->load($event->id)->ballots);
+    }
+
+    #[Test]
+    public function votesFromBeforeFactionsWereDrawnFirstStillWork(): void
+    {
+        $event = $this->createEvent(1, new BanSettings(1), players: 4);
+        $data = json_decode($event->toFileContent(), true);
+        unset($data['faction_pool']);
+        $old = Event::fromJson($data);
+        $this->assertGreaterThan(20, count($old->votableFactions()));
+
+        $ballot = array_map(fn (Faction $f) => $f->name, array_slice($old->votableFactions(), 0, 3));
+        foreach ($old->players as $player) {
+            $secret = $old->claim($player->id);
+            $old->vote($player->id, $secret, $ballot);
+        }
+        (new OpenTables($old))->handle();
+        $draft = app()->repository->load($old->tables[0]->draftId);
+        app()->repository->delete($draft->id);
+
+        $this->assertSame([$ballot[0]], $draft->bannedFactions);
+        $this->assertNotContains($ballot[0], $this->factionNames($draft));
+        $this->assertCount(7, $draft->factionPool);
+    }
+
+    #[Test]
+    public function allDrawnFactionsStayIfNobodyVotes(): void
+    {
+        $event = $this->createEvent(2, new BanSettings(2));
+        $this->request('/api/event/close', ['event' => $event->id, 'admin' => $event->secrets->adminSecret]);
+
+        foreach ($this->drafts($event) as $draft) {
+            $this->assertSame([], $draft->bannedFactions);
+            $this->assertSame(
+                array_map(fn (Faction $f) => $f->name, $event->votableFactions()),
+                $this->factionNames($draft),
+            );
+        }
+    }
+
+    #[Test]
+    public function bansNeverLeaveTheKeleresWithoutAHomeSystem(): void
+    {
+        $special = [Keleres::NAME, ...array_keys(Keleres::HEROES)];
+        for ($seed = 1; $seed <= 25; $seed++) {
+            // 8 factions for 6 players, 2 get banned: everything that's left is played
+            $event = $this->createEvent(1, new BanSettings(2), [
+                'seed' => $seed,
+                'numberOfFactions' => 8,
+                'customFactions' => $special,
+            ]);
+            $names = array_map(fn (Faction $f) => $f->name, $event->votableFactions());
+            $this->assertCount(8, array_unique($names));
+            $this->assertNotEmpty(array_diff($special, $names));
+        }
+    }
+
+    #[Test]
+    public function factionsStayTheSameWhileATableIsVoting(): void
+    {
+        $event = $this->createEvent(2, new BanSettings(1, VoteScope::TABLE));
+        $factions = array_map(fn (Faction $f) => $f->name, $event->votableFactions());
+        $vote = function (int $table) use ($event, $factions): void {
+            foreach ($event->playersAt($event->tables[$table]) as $player) {
+                $this->vote($event, $player, array_slice($factions, 0, 3));
+            }
+        };
+        $vote(0);
+        $regenerate = [
+            'id' => app()->events()->load($event->id)->tables[0]->draftId,
+            'admin' => $event->secrets->adminSecret,
+        ];
+
+        $this->assertSame(400, $this->request('/api/regenerate', [...$regenerate, 'factions' => 'true'])->code);
+        $this->assertSame(200, $this->request('/api/regenerate', [...$regenerate, 'slices' => 'true'])->code);
+
+        $vote(1);
+        $drafts = $this->drafts($event);
+        $this->assertSame(array_slice($factions, 1), $this->factionNames($drafts[0]));
+        $this->assertSame(array_slice($factions, 1), $this->factionNames($drafts[1]));
+        $this->assertSame($drafts[0]->toArray()['slices'], $drafts[1]->toArray()['slices']);
+
+        $this->assertSame(200, $this->request('/api/regenerate', [...$regenerate, 'factions' => 'true'])->code);
+        $this->assertCount(5, $this->drafts($event)[1]->factionPool);
     }
 
     #[Test]

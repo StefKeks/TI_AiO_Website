@@ -10,13 +10,16 @@ use App\Draft\DraftId;
 use App\Draft\PlayerId;
 use App\Draft\Secrets;
 use App\Draft\Settings;
+use App\Event\BanMode;
 use App\Event\BanSettings;
 use App\Event\Event;
 use App\Event\EventException;
 use App\Event\EventPlayer;
 use App\Event\EventTable;
+use App\Event\VoteScope;
 use App\Shared\Command;
 use App\TwilightImperium\AllianceTeamMode;
+use App\TwilightImperium\Faction;
 use Random\Randomizer;
 
 class CreateEvent implements Command
@@ -35,6 +38,8 @@ class CreateEvent implements Command
         private readonly array $proposedGalacticEvents = [],
         /** @var array<string> $tableAdmins names of the players who are admin of their table, either nobody or at least one per table */
         private readonly array $tableAdmins = [],
+        /** Admins can still move players, nothing starts until they lock in the tables */
+        private readonly bool $arrangeByHand = false,
     ) {
     }
 
@@ -45,8 +50,10 @@ class CreateEvent implements Command
         $secrets = new Secrets($this->adminPassword ?: Secrets::generateSecret());
         $players = [];
         $tables = [];
+        // with a single table there's nowhere to move to
+        $isSeating = $this->arrangeByHand && $this->numberOfTables > 1;
         foreach ($this->seatPlayers() as $i => $names) {
-            $tables[] = new EventTable($i + 1);
+            $tables[] = new EventTable($i + 1, locked: ! $isSeating);
             foreach ($names as $name) {
                 $player = new EventPlayer(PlayerId::generate(), $name, $i + 1);
                 $players[$player->id->value] = $player;
@@ -67,9 +74,11 @@ class CreateEvent implements Command
             (new GenerateSlicePool($this->settings))->handle(),
             $this->settings->seed,
             $this->proposedGalacticEvents,
+            factionPool: $this->bans->enabled() ? $this->drawFactions() : null,
+            banOrder: $this->bans->enabled() && $this->bans->mode == BanMode::TURNS ? $this->banOrder($players) : [],
         );
 
-        if (! $this->bans->enabled()) {
+        if (! $this->bans->enabled() && ! $isSeating) {
             (new OpenTables($event))->handle();
         }
 
@@ -81,6 +90,46 @@ class CreateEvent implements Command
     private function playersPerTable(): int
     {
         return intdiv(count($this->settings->playerNames), $this->numberOfTables);
+    }
+
+    /** All tables are the same size, so the first one can stand in for the others */
+    private function settingsPerTable(): Settings
+    {
+        return $this->settings->forTable(
+            array_slice($this->settings->playerNames, 0, $this->playersPerTable()),
+            $this->settings->name,
+        );
+    }
+
+    /**
+     * @param array<string, EventPlayer> $players
+     * @return array<string> player ids
+     */
+    private function banOrder(array $players): array
+    {
+        if (! $this->settings->presetDraftOrder) {
+            return (new Randomizer())->shuffleArray(array_keys($players));
+        }
+
+        $order = array_flip($this->settings->playerNames);
+        uasort($players, fn (EventPlayer $a, EventPlayer $b) => $order[$a->name] <=> $order[$b->name]);
+
+        return array_keys($players);
+    }
+
+    private function maximumBans(): int
+    {
+        return $this->bans->maximumBans(
+            $this->bans->scope == VoteScope::SHARED ? count($this->settings->playerNames) : $this->playersPerTable(),
+        );
+    }
+
+    /** @return array<string> names of the factions that players vote on */
+    private function drawFactions(): array
+    {
+        $factions = (new GenerateFactionPool($this->settingsPerTable(), bansToCome: $this->maximumBans()))->handle();
+
+        return array_map(fn (Faction $f) => $f->name, $factions);
     }
 
     private function validate(): void
@@ -107,21 +156,18 @@ class CreateEvent implements Command
 
         // names have to be filled in and unique across all tables, the rest is validated per table
         $this->settings->validatePlayerNames();
-        $this->settings
-            ->forTable(array_slice($names, 0, $this->playersPerTable()), $this->settings->name)
-            ->validate();
+        $this->settingsPerTable()->validate();
 
         $this->validateTableAdmins();
 
-        $available = count((new GenerateFactionPool($this->settings))->candidates());
-        $needed = $this->settings->numberOfFactions + $this->bans->count;
-        if ($this->bans->enabled() && $available < $needed) {
+        $left = $this->settings->numberOfFactions - $this->maximumBans();
+        if ($this->bans->enabled() && $left < $this->playersPerTable()) {
             throw EventException::invalid(sprintf(
-                'Not enough factions: drafting %d and banning %d takes %d factions, but only %d are available',
+                'Not enough factions: if %d are drawn and %d of them banned, only %d are left for %d players',
                 $this->settings->numberOfFactions,
-                $this->bans->count,
-                $needed,
-                $available,
+                $this->maximumBans(),
+                max(0, $left),
+                $this->playersPerTable(),
             ));
         }
     }

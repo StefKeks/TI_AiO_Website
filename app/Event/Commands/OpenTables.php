@@ -11,6 +11,7 @@ use App\Draft\DraftId;
 use App\Draft\Player;
 use App\Draft\PlayerId;
 use App\Draft\Secrets;
+use App\Event\BanMode;
 use App\Event\BanResult;
 use App\Event\BanTally;
 use App\Event\Event;
@@ -19,6 +20,7 @@ use App\Event\EventTable;
 use App\Event\TieBreak;
 use App\Event\VoteScope;
 use App\Shared\Command;
+use App\TwilightImperium\Faction;
 
 /**
  * Counts the votes and creates the draft of each table that is done voting.
@@ -38,7 +40,7 @@ class OpenTables implements Command
     public function handle(): void
     {
         $closed = array_values(array_filter($this->event->tables, fn (EventTable $t) => ! $t->isOpen() && in_array($this->onlyTable, [null, $t->number], true)));
-        if (empty($closed)) {
+        if (empty($closed) || $this->event->isSeating()) {
             return;
         }
 
@@ -53,16 +55,15 @@ class OpenTables implements Command
                 if ($this->isReady($this->event->playersAt($table))) {
                     $ballots = $this->takeBallots($table->number);
                     $table->galacticEventVotes = $this->countGalacticEventVotes($ballots);
-                    $this->open($table, $this->tally($ballots)->result());
+                    $this->open($table, $this->result($ballots, $this->event->playersAt($table)));
                 }
             }
         } elseif ($this->isReady($this->event->players)) {
             $ballots = $this->takeBallots(null);
-            $tally = $this->tally($ballots);
-            // there's nothing to divide with a single table
-            $results = $bans->tieBreak == TieBreak::BACKUP || count($closed) == 1
-                ? array_fill(0, count($closed), $tally->result())
-                : $tally->splitResults(count($closed), $bans->tieBreak == TieBreak::BOTH);
+            // there's nothing to divide with a single table, or if there can't be a tie
+            $results = $bans->tieBreak == TieBreak::BACKUP || count($closed) == 1 || ! $bans->mode->isVote()
+                ? array_fill(0, count($closed), $this->result($ballots, $this->event->players))
+                : $this->tally($ballots)->splitResults(count($closed), $bans->tieBreak == TieBreak::BOTH);
 
             foreach ($closed as $i => $table) {
                 $table->galacticEventVotes = $this->countGalacticEventVotes($ballots);
@@ -88,7 +89,20 @@ class OpenTables implements Command
 
     private function tally(array $ballots): BanTally
     {
-        return new BanTally(array_column($ballots, 'ranking'), $this->event->bans->count);
+        $bans = $this->event->bans;
+
+        return new BanTally(array_column($ballots, 'ranking'), $bans->count, $bans->mode == BanMode::WEIGHTED);
+    }
+
+    /** @param array<EventPlayer> $players everyone who could vote */
+    private function result(array $ballots, array $players): BanResult
+    {
+        return match ($this->event->bans->mode) {
+            BanMode::TURNS => new BanResult($this->event->bansOf($players)),
+            // several players can ban the same faction, because they don't know that
+            BanMode::SECRET => new BanResult(array_values(array_unique(array_merge(...array_column($ballots, 'ranking'))))),
+            default => $this->tally($ballots)->result(),
+        };
     }
 
     /** @return array<string, array{accept: int, decline: int}> */
@@ -108,7 +122,15 @@ class OpenTables implements Command
         $settings = $this->event->settingsFor($table);
         $settings->galacticEvents = [...$settings->galacticEvents, ...$table->acceptedGalacticEvents()];
         $banned = $banResult->banned ?? [];
-        $factions = (new GenerateFactionPool($settings->withNewSeed($this->event->factionSeed), $banned))->handle();
+        if ($this->event->factionPool === null) {
+            $factions = (new GenerateFactionPool($settings->withNewSeed($this->event->factionSeed), $banned))->handle();
+        } else {
+            $factions = array_values(array_filter(
+                $this->event->votableFactions(),
+                fn (Faction $f) => ! in_array($f->name, $banned, true),
+            ));
+            $settings->numberOfFactions = count($factions);
+        }
 
         // generating factions used a fixed seed, without this every table would get the same player order
         mt_srand();

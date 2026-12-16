@@ -69,6 +69,10 @@
                         <label for="seat_in_order" class="check multiple_tables_only">
                             <input type="checkbox" name="seat_in_order" id="seat_in_order" /> Fill the tables in this order (don't randomise)
                         </label>
+                        <label for="arrange_tables" class="check multiple_tables_only">
+                            <input type="checkbox" name="arrange_tables" id="arrange_tables" checked /> Let admins move players before it starts
+                        </label>
+                        <span class="help multiple_tables_only">Admins can swap players between tables, and lock in the tables when they're done. Nobody can vote or draft until then.</span>
                         <label for="preset_draft_order" class="check">
                             <input type="checkbox" name="preset_draft_order" id="preset_draft_order" /> Draft in this order (don't randomise)
                         </label>
@@ -114,27 +118,52 @@
 
                 <details class="card fold" id="fold-bans">
                     <summary><h3>Faction bans</h3> <span class="fold-summary"></span></summary>
-                    <p>Let players vote anonymously to ban factions before the draft starts. Everyone also picks 2 backup factions, these only matter if there is a tie. Banned factions are replaced, so the number of factions in the draft stays the same.</p>
-                    <div class="input">
-                        <label for="num_bans">Number of factions to ban</label>
-                        <input type="number" name="num_bans" id="num_bans" value="0" min="0" required />
-                        <span class="help">0 skips the vote.</span>
+                    <p>First the factions for the draft are drawn. Then players ban some of these, and draft from the ones that are left.</p>
+                    <div class="chips ban-modes" role="radiogroup" aria-label="How to ban factions">
+                        <?php foreach ([
+                            'none' => ['No bans', 'Draft right away'],
+                            'vote' => ['Vote', 'In secret. The factions with the most votes are banned'],
+                            'weighted' => ['Vote with points', "In secret. Your first choice counts more than your last"],
+                            'turns' => ['Own ban, in turns', 'One player after the other, and everyone can see it'],
+                            'secret' => ['Own ban, in secret', 'Everyone at the same time, shown at the end'],
+                        ] as $value => [$label, $explanation]) : ?>
+                            <label class="chip" for="ban_mode_<?= $value ?>">
+                                <input type="radio" name="ban_mode" id="ban_mode_<?= $value ?>" value="<?= $value ?>"<?= $value == 'none' ? ' checked' : '' ?> />
+                                <span><?= $label ?> <small><?= $explanation ?></small></span>
+                            </label>
+                        <?php endforeach; ?>
                     </div>
 
-                    <div class="vote_scope_options">
-                        <h4>Who votes together?</h4>
-                        <label class="check"><input type="radio" name="vote_scope" value="shared" checked /> All tables together</label>
-                        <label class="check"><input type="radio" name="vote_scope" value="table" /> Each table separately</label>
-                        <p class="help">Voting separately means that tables can end up with different bans, but each table can start as soon as its own players have voted.</p>
+                    <div class="ban-options">
+                        <div class="input">
+                            <label for="num_bans">Number of factions to ban</label>
+                            <input type="number" name="num_bans" id="num_bans" value="1" min="1" required />
+                            <p id="ban-result" role="status"></p>
+                        </div>
+
+                        <div class="vote_scope_options">
+                            <h4>Who bans together?</h4>
+                            <label class="check"><input type="radio" name="vote_scope" value="shared" checked /> All tables together</label>
+                            <label class="check"><input type="radio" name="vote_scope" value="table" /> Each table separately</label>
+                            <p class="help">Separately means that tables can end up with different bans, but each table can start as soon as its own players are done.</p>
+                        </div>
+
+                        <div class="tie_break_options">
+                            <h4>What if there's a tie?</h4>
+                            <p class="help only-vote">Everyone also picks 2 backup factions, these only matter if there is a tie.</p>
+                            <label class="check"><input type="radio" name="tie_break" value="backup" checked /> <span class="only-vote">Use the backup votes</span><span class="only-weighted">Ban what more players have chosen</span></label>
+                            <label class="check"><input type="radio" name="tie_break" value="split" /> Divide the tied factions over the tables</label>
+                            <label class="check"><input type="radio" name="tie_break" value="both" /> <span class="only-vote">Both: backup votes first, then divide what's still tied</span><span class="only-weighted">Both: first what more players have chosen, then divide what's still tied</span></label>
+                            <p class="help">Dividing them means that with a tie between two factions, table 1 bans one and table 2 bans the other. Otherwise the bans are the same everywhere.</p>
+                            <p class="help" id="tie_break_note"><strong>Dividing factions needs more than one table, and all tables have to vote together.</strong></p>
+                        </div>
                     </div>
 
-                    <div class="tie_break_options">
-                        <h4>What if there's a tie?</h4>
-                        <label class="check"><input type="radio" name="tie_break" value="backup" checked /> Use the backup votes</label>
-                        <label class="check"><input type="radio" name="tie_break" value="split" /> Divide the tied factions over the tables</label>
-                        <label class="check"><input type="radio" name="tie_break" value="both" /> Both: backup votes first, then divide what's still tied</label>
-                        <p class="help">Backup votes keep the bans the same everywhere. Dividing them means that with a tie between two factions, table 1 bans one and table 2 bans the other.</p>
-                        <p class="help" id="tie_break_note"><strong>Dividing factions needs more than one table, and all tables have to vote together.</strong></p>
+                    <div id="no-repeats" hidden>
+                        <h4>No repeats</h4>
+                        <p class="help">Leave out the factions that were played in earlier games. These are the drafts you have opened on this device:</p>
+                        <div id="earlier-games"></div>
+                        <p id="repeats-result" role="status"></p>
                     </div>
                 </details>
 
@@ -142,7 +171,7 @@
                     <summary><h3>Galactic events</h3> <span class="fold-summary"></span></summary>
                     <p>
                         <strong>Forced</strong> events are always in play. <strong>Can be drawn</strong> means that the event might be picked at random.
-                        If there is a ban vote, players also accept or decline each drawn event: it's only used if more players accept than decline.
+                        If players ban factions, they also accept or decline each drawn event: it's only used if more players accept than decline.
                     </p>
                     <div class="input">
                         <label for="num_random_events">Number of events to draw</label>
@@ -150,16 +179,16 @@
                         <span class="help">Nothing is drawn if you don't mark any event as "can be drawn".</span>
                     </div>
                     <p><a href="#" class="set-events" data-value="accepted">All can be drawn</a> / <a href="#" class="set-events" data-value="">Use none</a></p>
-                    <p class="help">Click a name to read its effect. The number is its complexity.</p>
+                    <p class="help">Click a name to read exactly what it does. The dots show how complex it is.</p>
                     <div class="galactic-events compact">
                         <?php foreach (GalacticEvent::all() as $galacticEvent) : ?>
                             <div class="galactic-event">
                                 <details>
-                                    <summary><?= htmlspecialchars($galacticEvent->name) ?> <span title="Complexity">(<?= $galacticEvent->complexity ?>)</span></summary>
-                                    <p><?= implode('<br />', array_map('htmlspecialchars', $galacticEvent->effect)) ?></p>
-                                    <?php if ($galacticEvent->draftNote != null) : ?>
-                                        <p><strong>Note:</strong> <?= htmlspecialchars($galacticEvent->draftNote) ?></p>
-                                    <?php endif; ?>
+                                    <summary>
+                                        <?php include 'templates/galactic-event-title.php'; ?>
+                                        <span class="event-summary"><?= htmlspecialchars($galacticEvent->summary) ?></span>
+                                    </summary>
+                                    <?php include 'templates/galactic-event-effect.php'; ?>
                                 </details>
                                 <select name="galactic_events[<?= $galacticEvent->id ?>]" aria-label="<?= htmlspecialchars($galacticEvent->name) ?>">
                                     <option value="">Not used</option>
@@ -169,7 +198,7 @@
                             </div>
                         <?php endforeach; ?>
                     </div>
-                    <p class="help">Texts are from the <a target="_blank" rel="noopener" href="https://twilight-imperium.fandom.com/wiki/Galactic_Events">Twilight Imperium Wiki</a> (CC-BY-SA).</p>
+                    <p class="help">Shortened from the texts on the <a target="_blank" rel="noopener" href="https://twilight-imperium.fandom.com/wiki/Galactic_Events">Twilight Imperium Wiki</a> (CC-BY-SA).</p>
                 </details>
 
                 <details class="card fold" id="fold-alliance">
@@ -271,7 +300,7 @@
                     <div class="input">
                         <label for="num_factions">Number of factions</label>
                         <input type="number" id="num_factions" name="num_factions" value="9" min="3" />
-                        <span class="help">Recommended: players + 3. Fewer options make it more competitive.</span>
+                        <span class="help">Recommended: players + 3. Fewer options make it more competitive. <span id="including-bans"></span></span>
                     </div>
                     <h4>Sets</h4>
                     <label for="factions_base" class="check">
@@ -302,6 +331,7 @@
                     <div class="input-group factions">
                         <?php require_once 'templates/factions.php'; ?>
                     </div>
+                    <p id="too-few-factions" role="status"></p>
                 </details>
 
                 <details class="card fold" id="fold-more">
@@ -351,7 +381,9 @@
     window.routes = {
         "generate": "<?= url('api/generate') ?>",
         "draft": "<?= url('d/') ?>",
-        "event": "<?= url('e/') ?>"
+        "event": "<?= url('e/') ?>",
+        "draft_data": "<?= url('api/draft/') ?>",
+        "event_data": "<?= url('api/event/') ?>"
     }
 </script>
 

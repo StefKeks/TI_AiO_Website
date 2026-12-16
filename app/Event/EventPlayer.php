@@ -11,9 +11,12 @@ class EventPlayer
     public function __construct(
         public readonly PlayerId $id,
         public readonly string $name,
-        public readonly int $table,
+        public int $table,
         public bool $claimed = false,
+        /** Or had their turn, if everyone has their own bans */
         public bool $voted = false,
+        /** @var array<string> $bans only if players ban in turns, because then everyone can see it */
+        public array $bans = [],
     ) {
     }
 
@@ -25,6 +28,7 @@ class EventPlayer
             'table' => $this->table,
             'claimed' => $this->claimed,
             'voted' => $this->voted,
+            'bans' => $this->bans,
         ];
     }
 
@@ -36,6 +40,7 @@ class EventPlayer
             $data['table'],
             $data['claimed'],
             $data['voted'],
+            $data['bans'] ?? [],
         );
     }
 }
