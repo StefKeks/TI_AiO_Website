@@ -9,10 +9,11 @@ use App\Draft\Commands\UnclaimPlayer;
 use App\Draft\Exceptions\DraftRepositoryException;
 use App\Draft\Exceptions\InvalidClaimException;
 use App\Draft\PlayerId;
+use App\Http\ChangesDrafts;
 use App\Http\ErrorResponse;
 use App\Http\HttpResponse;
 
-class HandleClaimOrUnclaimPlayerRequest extends DraftRequestHandler
+class HandleClaimOrUnclaimPlayerRequest extends DraftRequestHandler implements ChangesDrafts
 {
     public function handle(): HttpResponse
     {
@@ -29,9 +30,10 @@ class HandleClaimOrUnclaimPlayerRequest extends DraftRequestHandler
             $player = $draft->playerById($playerId);
 
             if ($unclaim) {
-                if ($draft->secrets->hasPassword($playerId)
+                // whoever claims the name of an admin gets their rights, so not everyone can release it
+                if (($draft->secrets->hasPassword($playerId) || $draft->secrets->isTableAdmin($playerId))
                     && ! $draft->secrets->checkPlayerSecret($playerId, $this->request->get('secret'))
-                    && ! $draft->secrets->checkAdminSecret($this->request->get('admin'))
+                    && ! $draft->secrets->checkTableAdminSecret($this->request->get('admin'))
                 ) {
                     return $this->error('You are not allowed to do this.', 403);
                 }

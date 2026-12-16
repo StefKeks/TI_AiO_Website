@@ -17,10 +17,16 @@ $(document).ready(function () {
     $('#close-error').on('click', () => $('#error-popup').hide());
 
     $('#close-voting').on('click', function () {
-        const waiting = event_data.players.filter((p) => !p.voted && !tableOf(p).draft).length;
-        if (confirm('Close voting? ' + waiting + ' player(s) have not voted yet and will not be able to anymore.')) {
-            send(routes.close, {admin: stored('admin')});
+        const table = tableToClose();
+        const waiting = event_data.players.filter((p) => !p.voted && !tableOf(p).draft && (!table || p.table == table.number)).length;
+        if (confirm((table ? 'Close voting for your table? ' : 'Close voting? ') + waiting + ' player(s) have not voted yet and will not be able to anymore.')) {
+            send(routes.close, table ? {admin: adminSecretFor(table), table: table.number} : {admin: stored('admin')});
         }
+    });
+
+    $('#event-tables').on('click', '.toggle-admin', function () {
+        const player = event_data.players.find((p) => p.id == $(this).data('id'));
+        send(routes.table_admin, {player: player.id, table_admin: player.admin ? 0 : 1, admin: stored('admin')});
     });
 
     $('#event-tables').on('click', '.claim-player', function () {
@@ -35,7 +41,8 @@ $(document).ready(function () {
         const isMe = id == stored('player');
         if (!isMe && !confirm('Release this name, so that someone else can claim it?')) return;
 
-        send(routes.claim, {player: id, unclaim: 1, secret: stored('secret'), admin: stored('admin')}, () => {
+        const table = tableOf(event_data.players.find((p) => p.id == id));
+        send(routes.claim, {player: id, unclaim: 1, secret: stored('secret'), admin: adminSecretFor(table)}, () => {
             if (isMe) forgetPlayer();
         });
     });
@@ -111,6 +118,22 @@ function tableOf(player) {
 
 function me() {
     return event_data.players.find((p) => p.id == stored('player'));
+}
+
+/** The organiser can change every table, other admins only their own */
+function adminSecretFor(table) {
+    if (stored('admin')) return stored('admin');
+    const player = me();
+
+    return player && player.admin && player.table == table.number ? stored('secret') : null;
+}
+
+/** The only table I can close the vote for, if I'm not the organiser */
+function tableToClose() {
+    if (stored('admin')) return null;
+    const separate = event_data.bans.scope == 'table' || event_data.tables.length == 1;
+
+    return event_data.tables.find((t) => separate && !t.draft && adminSecretFor(t)) || null;
 }
 
 function showError(message) {
@@ -210,7 +233,9 @@ function renderStatus() {
     }
 
     $('#event-status').text(status);
-    $('#close-voting').toggle(voting && !!stored('admin'));
+    $('#close-voting')
+        .toggle((voting && !!stored('admin')) || !!tableToClose())
+        .text(tableToClose() && event_data.tables.length > 1 ? 'Close voting for my table' : 'Close voting now');
 }
 
 function renderTables() {
@@ -250,13 +275,21 @@ function renderPlayer(p, table, player) {
         if ((!p.claimed || p.locked) && !player) {
             $('<button type="button" class="claim-player">').data('id', p.id).text(p.claimed ? 'Log in' : 'This is me').appendTo($state);
         }
-        if (p.claimed && ((isMe && !p.voted) || (!isMe && stored('admin')))) {
+        if (p.claimed && ((isMe && !p.voted) || (!isMe && adminSecretFor(table)))) {
             $('<button type="button" class="unclaim-player">').data('id', p.id).text(isMe ? 'Not me' : 'Release').appendTo($state);
         }
     }
 
+    if (stored('admin')) {
+        $('<button type="button" class="toggle-admin">').data('id', p.id).text(p.admin ? 'Remove admin' : 'Make admin')
+            .attr('title', 'Admins can pick for others, undo picks and release names at their own table').appendTo($state);
+    }
+
     return $('<li>').append(
-        $('<span>').toggleClass('me', isMe).text(p.name + (isMe ? ' (you)' : '')),
+        $('<span>').append(
+            $('<span>').toggleClass('me', isMe).text(p.name + (isMe ? ' (you)' : '')),
+            p.admin ? $('<span class="table-admin">').text('Admin') : null,
+        ),
         $state,
     );
 }

@@ -8,10 +8,11 @@ use App\Draft\Commands\PlayerPick;
 use App\Draft\Pick;
 use App\Draft\PickCategory;
 use App\Draft\PlayerId;
+use App\Http\ChangesDrafts;
 use App\Http\HttpResponse;
 use App\Http\JsonResponse;
 
-class HandlePickRequest extends DraftRequestHandler
+class HandlePickRequest extends DraftRequestHandler implements ChangesDrafts
 {
     public function handle(): HttpResponse
     {
@@ -23,7 +24,7 @@ class HandlePickRequest extends DraftRequestHandler
 
         $playerId = PlayerId::fromString($this->request->get('player'));
 
-        $isAdmin = $draft->secrets->checkAdminSecret($this->request->get('admin'));
+        $isAdmin = $draft->secrets->checkTableAdminSecret($this->request->get('admin'));
 
         if (! $isAdmin && ! $draft->secrets->checkPlayerSecret($playerId, $this->request->get('secret'))) {
             return $this->error('You are not allowed to do this.', 403);

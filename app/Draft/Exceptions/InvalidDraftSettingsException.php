@@ -24,6 +24,11 @@ class InvalidDraftSettingsException extends \Exception
         return new self('Should have at least 3 players');
     }
 
+    public static function oddNumberOfPlayersInAlliance(): self
+    {
+        return new self('Alliance mode needs an even number of players');
+    }
+
     public static function notEnoughSlicesForPlayers(): self
     {
         return new self('Cannot have less slices than players');

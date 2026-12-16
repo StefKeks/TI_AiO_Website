@@ -2,7 +2,9 @@
 vendor
 draft_*.json
 event_*.json
+game_*.json
 history.jsonl
+drafts.lock
 last_cleanup
 .beam
 clean.php

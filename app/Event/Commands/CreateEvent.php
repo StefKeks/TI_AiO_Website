@@ -33,6 +33,8 @@ class CreateEvent implements Command
         private readonly ?string $adminPassword = null,
         /** @var array<string> $proposedGalacticEvents players vote on these, so this needs a ban vote */
         private readonly array $proposedGalacticEvents = [],
+        /** @var array<string> $tableAdmins names of the players who are admin of their table, either nobody or at least one per table */
+        private readonly array $tableAdmins = [],
     ) {
     }
 
@@ -40,6 +42,7 @@ class CreateEvent implements Command
     {
         $this->validate();
 
+        $secrets = new Secrets($this->adminPassword ?: Secrets::generateSecret());
         $players = [];
         $tables = [];
         foreach ($this->seatPlayers() as $i => $names) {
@@ -47,12 +50,15 @@ class CreateEvent implements Command
             foreach ($names as $name) {
                 $player = new EventPlayer(PlayerId::generate(), $name, $i + 1);
                 $players[$player->id->value] = $player;
+                if (in_array($name, $this->tableAdmins, true)) {
+                    $secrets->setTableAdmin($player->id, true);
+                }
             }
         }
 
         $event = new Event(
             DraftId::generate(),
-            new Secrets($this->adminPassword ?: Secrets::generateSecret()),
+            $secrets,
             $this->settings,
             $this->bans,
             $players,
@@ -105,6 +111,8 @@ class CreateEvent implements Command
             ->forTable(array_slice($names, 0, $this->playersPerTable()), $this->settings->name)
             ->validate();
 
+        $this->validateTableAdmins();
+
         $available = count((new GenerateFactionPool($this->settings))->candidates());
         $needed = $this->settings->numberOfFactions + $this->bans->count;
         if ($this->bans->enabled() && $available < $needed) {
@@ -118,18 +126,68 @@ class CreateEvent implements Command
         }
     }
 
+    private function validateTableAdmins(): void
+    {
+        if (empty($this->tableAdmins)) {
+            return;
+        }
+
+        if ($this->seatInOrder) {
+            foreach (array_chunk($this->settings->playerNames, $this->playersPerTable()) as $i => $names) {
+                if (! $this->hasAdmin($names)) {
+                    throw EventException::invalid(sprintf('Choose at least one admin for table %d', $i + 1));
+                }
+            }
+        } elseif (count(array_filter($this->groups(), $this->hasAdmin(...))) < $this->numberOfTables) {
+            throw EventException::invalid(sprintf(
+                'Choose at least %d admins%s, so that every table gets one',
+                $this->numberOfTables,
+                count($this->tableAdmins) < $this->numberOfTables ? '' : ' from different teams',
+            ));
+        }
+    }
+
+    /** @param array<string> $names */
+    private function hasAdmin(array $names): bool
+    {
+        return ! empty(array_intersect($names, $this->tableAdmins));
+    }
+
+    /** @return array<array<string>> names of players that should end up at the same table */
+    private function groups(): array
+    {
+        // preset teams are entered in pairs
+        $hasPresetTeams = $this->settings->allianceTeamMode == AllianceTeamMode::PRESET;
+
+        return array_chunk($this->settings->playerNames, $hasPresetTeams ? 2 : 1);
+    }
+
+    /** @return array<string> */
+    private function shuffledNames(): array
+    {
+        $groups = (new Randomizer())->shuffleArray($this->groups());
+        if (empty($this->tableAdmins)) {
+            return array_merge(...$groups);
+        }
+
+        // every table starts with someone who is an admin, all others are divided at random
+        $first = array_slice(array_filter($groups, $this->hasAdmin(...)), 0, $this->numberOfTables, true);
+        $others = array_diff_key($groups, $first);
+        $othersPerTable = intdiv(count($others), $this->numberOfTables);
+
+        $names = [];
+        foreach (array_values($first) as $i => $group) {
+            $names = array_merge($names, $group, ...array_slice($others, $i * $othersPerTable, $othersPerTable));
+        }
+
+        return $names;
+    }
+
     /** @return array<array<string>> player names for each table */
     private function seatPlayers(): array
     {
         $entered = $this->settings->playerNames;
-        $names = $entered;
-
-        if (! $this->seatInOrder) {
-            // preset teams are entered in pairs, these should end up at the same table
-            $hasPresetTeams = $this->settings->allianceTeamMode == AllianceTeamMode::PRESET;
-            $groups = (new Randomizer())->shuffleArray(array_chunk($names, $hasPresetTeams ? 2 : 1));
-            $names = array_merge(...$groups);
-        }
+        $names = $this->seatInOrder ? $entered : $this->shuffledNames();
 
         // within a table, stick to the order in which names were entered
         return array_map(

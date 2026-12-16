@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Draft;
 
+use App\Draft\Exceptions\InvalidRequestException;
 use App\TwilightImperium\Faction;
+use App\TwilightImperium\Keleres;
 use App\TwilightImperium\Tile;
 
 class Draft
@@ -30,6 +32,8 @@ class Draft
         public readonly array $bannedFactions = [],
         /** Unix timestamp, null until the first pick: players might open the draft days in advance */
         public ?int $turnStartedAt = null,
+        /** The faction whose home system the Council Keleres use, null if their player hasn't chosen yet */
+        public ?string $keleresHome = null,
     ) {
     }
 
@@ -58,6 +62,7 @@ class Draft
             $data['event'] ?? null,
             $data['banned_factions'] ?? [],
             $data['turn_started_at'] ?? null,
+            $data['keleres_home'] ?? null,
         );
     }
 
@@ -115,6 +120,10 @@ class Draft
             $data['locked_players'] = array_keys($this->secrets->playerPasswords);
         }
 
+        if (! empty($this->secrets->tableAdmins)) {
+            $data['table_admins'] = $this->secrets->tableAdmins;
+        }
+
         if ($this->eventId != null) {
             $data['event'] = $this->eventId;
             $data['banned_factions'] = $this->bannedFactions;
@@ -124,6 +133,32 @@ class Draft
             $data['turn_started_at'] = $this->turnStartedAt;
             // the clock of a visitor might be off, so this tells them how long it has been
             $data['turn_seconds'] = max(0, time() - $this->turnStartedAt);
+        }
+
+        if ($this->keleresHome != null) {
+            $data['keleres_home'] = $this->keleresHome;
+        }
+
+        $keleres = $this->keleresPlayer();
+        if ($keleres != null && $this->everyoneHasAFaction()) {
+            $home = $this->homeOfKeleres();
+            $data['keleres'] = [
+                'player' => $keleres->id->value,
+                'home' => $home != null ? Keleres::describeHome($home) : null,
+                'options' => array_map(Keleres::describeHome(...), Keleres::homes($this->playedFactions())),
+            ];
+        }
+
+        if ($this->blockedFactions() != []) {
+            $data['blocked_factions'] = $this->blockedFactions();
+        }
+
+        if ($this->settings->allianceMode && $this->currentPlayerId != null) {
+            $rules = new AllianceRules($this);
+            $data['alliance_options'] = [
+                'categories' => array_column($rules->categories(), 'value'),
+                'positions' => $rules->positions(),
+            ];
         }
 
         if ($includeSecrets) {
@@ -149,6 +184,44 @@ class Draft
         $this->turnStartedAt = $this->isDone || empty($this->log) ? null : time();
     }
 
+    /** @return array<string> */
+    private function playedFactions(): array
+    {
+        return array_values(array_filter(array_map(fn (Player $p) => $p->pickedFaction, $this->players)));
+    }
+
+    public function everyoneHasAFaction(): bool
+    {
+        return count($this->playedFactions()) == count($this->players);
+    }
+
+    /** @return array<string> factions that can't be picked at the moment, even though they're still there */
+    public function blockedFactions(): array
+    {
+        if ($this->everyoneHasAFaction()) {
+            return [];
+        }
+
+        return Keleres::blockedFactions(array_map(fn (Faction $f) => $f->name, $this->factionPool), $this->playedFactions());
+    }
+
+    public function keleresPlayer(): ?Player
+    {
+        return array_find($this->players, fn (Player $p) => $p->pickedFaction == Keleres::NAME);
+    }
+
+    /** The faction that lends its home system to the Council Keleres, null as long as that's not decided */
+    public function homeOfKeleres(): ?string
+    {
+        if ($this->keleresPlayer() == null || ! $this->everyoneHasAFaction()) {
+            return null;
+        }
+
+        $homes = Keleres::homes($this->playedFactions());
+
+        return count($homes) == 1 ? $homes[0] : (in_array($this->keleresHome, $homes, true) ? $this->keleresHome : null);
+    }
+
     public function canRegenerate(): bool
     {
         return empty($this->log);
@@ -162,7 +235,7 @@ class Draft
             }
         }
 
-        throw new \Exception('No player found with id ' . $id->value);
+        throw new InvalidRequestException('No player found with id ' . $id->value);
     }
 
     public function updatePlayerData(Player $newPlayerData): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Draft\Commands;
 
 use App\Draft\Draft;
+use App\Draft\Exceptions\InvalidRequestException;
 use App\Draft\Seed;
 use App\Shared\Command;
 
@@ -22,7 +23,7 @@ class RegenerateDraft implements Command
     public function handle(): Draft
     {
         if (count($this->draft->log) > 0) {
-            throw new \Exception('Cannot regenerate ongoing draft');
+            throw new InvalidRequestException('Cannot regenerate ongoing draft');
         }
 
         // generate new seed to use for the reshuffle

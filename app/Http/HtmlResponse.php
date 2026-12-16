@@ -32,7 +32,15 @@ class HtmlResponse extends HttpResponse
     {
         ob_start();
         extract($data);
-        include $template;
+
+        try {
+            include $template;
+        } catch (\Throwable $e) {
+            // otherwise half of the page would end up in front of the error message
+            ob_end_clean();
+
+            throw $e;
+        }
 
         return ob_get_clean();
     }

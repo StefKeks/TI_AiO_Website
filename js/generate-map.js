@@ -386,7 +386,7 @@ function generate_map() {
     for(let pid in draft.draft.players) {
         let p = draft.draft.players[pid];
         if(p.position != null) {
-            speaker_order[p.position] = p.name;
+            speaker_order[p.position] = escape_html(p.name);
         }
     }
 
@@ -452,9 +452,12 @@ function lookup(player_index, tile_index) {
                     if(typeof(h) != 'undefined') {
                         tile = h;
                     }
+                    if(draft.keleres && draft.keleres.player == p.id && draft.keleres.home) {
+                        tile = draft.keleres.home.tile;
+                    }
                 }
 
-                return [tile, p.name];
+                return [tile, p.name, p.id];
             }
             else if(p.slice != null) {
                 // huzzah!
@@ -483,7 +486,7 @@ function draw_tile(tile) {
     } else {
         if(chunks[0] == "M") {
             // adding new mecatol tile, whenever te tiles are included
-            tilename = $('#include-te').data('te') ? 112 : 18;
+            tilename = draft.config.include_te_tiles ? 112 : 18;
             label = tilename;
         } else {
             let result = lookup(chunks[0], chunks[1]);
@@ -496,6 +499,7 @@ function draw_tile(tile) {
             if(chunks[1] == "H") {
                 if(tilename == "EMPTY") tilename = "0";
                 label = result[1];
+                if(tilename == '0' && draft.keleres && result[2] == draft.keleres.player) label += ': home system not chosen yet';
             }
         }
     }
@@ -509,7 +513,7 @@ function draw_tile(tile) {
     let html = '<div data-q="' + tile[0] +'" data-r="' + tile[1] + '" class="tile ' + (is_hyperlane ? 'hyperlane' : 'regular') + '">' +
         '<img src="' + tile_image + '" data-rotate="' + rotation + '"  />' +
         '<img class="zoom" src="' + tile_image + '" data-rotate="' + rotation + '" />' +
-        '<span>' + label + '</span></div>';
+        '<span>' + escape_html(label) + '</span></div>';
 
     return {
         html: html,

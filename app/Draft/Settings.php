@@ -149,6 +149,10 @@ class Settings
             throw InvalidDraftSettingsException::notEnoughPlayers();
         }
 
+        if ($this->allianceMode && count($this->playerNames) % 2 != 0) {
+            throw InvalidDraftSettingsException::oddNumberOfPlayersInAlliance();
+        }
+
         if (count($this->playerNames) > $this->numberOfSlices) {
             throw InvalidDraftSettingsException::notEnoughSlicesForPlayers();
         }

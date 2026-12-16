@@ -7,6 +7,7 @@ namespace App\Event;
 use App\Draft\Draft;
 use App\Draft\Exceptions\DraftRepositoryException;
 use App\Draft\Player;
+use App\Game\GameView;
 use App\TwilightImperium\Faction;
 
 /**
@@ -48,6 +49,10 @@ class EventOverview
             $draft = app()->repository->load($table->draftId);
         } catch (DraftRepositoryException) {
             return [...$data, 'draft' => null, 'state' => 'deleted', 'steps' => 1, 'steps_done' => 1, 'players' => []];
+        }
+
+        if (app()->games()->exists($table->draftId)) {
+            return [...$data, ...(new GameView(app()->games()->load($table->draftId), time()))->summary()];
         }
 
         return [

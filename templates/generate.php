@@ -11,6 +11,7 @@
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <title>TI4 - Milty Draft</title>
     <link rel="stylesheet" href="<?= asset_url('css/style.css') ?>">
+    <link rel="stylesheet" href="<?= asset_url('css/rules.css') ?>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,300;0,600;1,300&family=Staatliches&display=swap" rel="stylesheet">
@@ -40,7 +41,7 @@
                     <a class="active" href="#generator">Generator</a>
                 </div>
                 <div class="right">
-                    <a class="external" href="<?= url('stats') ?>">History</a> <a href="#tutorials">Tutorials</a> <a href="#faq">FAQ</a>
+                    <a class="external" href="<?= url('stats') ?>">History</a> <a href="#rules">Rules</a> <a href="#tutorials">Tutorials</a> <a href="#faq">FAQ</a>
                 </div>
             </div>
         </nav>
@@ -95,6 +96,15 @@
                                 <label for="seat_in_order" class="check">
                                     <input type="checkbox" name="seat_in_order" id="seat_in_order" /> Fill tables in the order below (don't randomise)
                                 </label>
+                            </div>
+
+                            <div class="input">
+                                <label for="choose_admins" class="check">
+                                    <input type="checkbox" name="choose_admins" id="choose_admins" /> Choose admins among the players
+                                </label>
+                                <span class="help" id="admins_help">
+                                    Tick at least one player per table, or <a href="#" id="all-admins">everyone</a>. Admins can pick for others, undo picks, release names and restart the game tracker, but only at their own table. If tables are randomised, every table still gets one. You can change this later.
+                                </span>
                             </div>
 
                             <div class="players_inputs">
@@ -584,7 +594,8 @@
             </form>
         </div>
 
-        <?php require_once 'templates/tutorials.php'; ?>
+        <?php require_once 'templates/rules.php'; ?>
+            <?php require_once 'templates/tutorials.php'; ?>
         <?php require_once 'templates/faq.php'; ?>
     </div>
 </div>
@@ -612,6 +623,7 @@
 <script src="<?= asset_url('js/vendor.js') ?>"></script>
 <script src="<?= asset_url('js/main.js') ?>"></script>
 <script src="<?= asset_url('js/setup.js') ?>"></script>
+<script src="<?= asset_url('js/rules.js') ?>"></script>
 </body>
 
 </html>

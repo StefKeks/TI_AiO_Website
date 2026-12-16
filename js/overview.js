@@ -3,7 +3,9 @@ const OVERVIEW_INTERVAL = 5000;
 const STATES = {
     voting: 'Voting',
     drafting: 'Drafting',
-    done: 'Done',
+    done: 'Draft done',
+    playing: 'Playing',
+    finished: 'Game over',
     deleted: 'This draft has been deleted',
 };
 
@@ -36,6 +38,8 @@ function render_overview() {
         $('<p>').append(
             $('<strong>').text(STATES[table.state]),
             table.state == 'voting' ? ': ' + table.steps_done + ' of ' + table.steps + ' voted' : '',
+            table.state == 'playing' ? ': round ' + table.round + ', ' + table.phase + ' phase' : '',
+            table.state == 'finished' ? ' after ' + table.round + ' rounds' : '',
             table.state == 'drafting' ? ': ' + table.steps_done + ' of ' + table.steps + ' picks' : '',
         ).appendTo($table);
         $('<progress>').attr({max: table.steps, value: table.steps_done, 'aria-label': 'Progress'}).appendTo($table);
@@ -46,7 +50,9 @@ function render_overview() {
             $('<p>').text('Banned: ' + table.banned.join(', ')).appendTo($table);
         }
         if (table.draft) {
-            $('<a class="btn small">').attr('href', routes.draft + table.draft).text('Go to draft').appendTo($table);
+            const has_game = ['playing', 'finished'].includes(table.state);
+            $('<a class="btn small">').attr('href', routes.draft + table.draft + (has_game ? '/game' : ''))
+                .text(has_game ? 'Go to game' : 'Go to draft').appendTo($table);
         }
 
         return $table;
@@ -56,7 +62,8 @@ function render_overview() {
 
 function render_overview_player(player) {
     const $player = $('<li>').toggleClass('current', !!player.current);
-    const picks = [
+    const has_points = player.points !== undefined;
+    const picks = has_points ? [player.points + (player.points == 1 ? ' point' : ' points') + (player.winner ? ', winner' : '')] : [
         player.position,
         player.faction,
         player.slice ? 'Slice ' + player.slice : null,

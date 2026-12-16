@@ -63,6 +63,21 @@ $(document).ready(function () {
         $('#tabs nav a[href="' + window.location.hash + '"]').click();
     }
 
+    $('.toggle-admin').on('click', function () {
+        const id = $(this).data('id');
+        loading();
+        $.ajax({
+            type: 'POST',
+            url: window.routes.table_admin,
+            dataType: 'json',
+            data: {draft: draft.id, player: id, table_admin: is_table_admin(id) ? 0 : 1, admin: admin_secret()},
+            success: function (resp) {
+                window.draft = resp.draft;
+                refresh();
+            }
+        });
+    });
+
     $('button.draft').on('click', function (e) {
         e.preventDefault();
 
@@ -78,7 +93,7 @@ $(document).ready(function () {
         };
 
         if (IS_ADMIN) {
-            draft_pick.admin = localStorage.getItem('admin_' + draft.id);
+            draft_pick.admin = admin_secret();
         }
 
         $('#confirm-category').html(draft_pick.category);
@@ -91,7 +106,10 @@ $(document).ready(function () {
             show_value = (draft_pick.value == 0) ? 'speaker' : ordinal(parseInt(draft_pick.value) + 1);
         }
 
-        $('#confirm-value').html(show_value);
+        $('#confirm-value').text(show_value);
+        // admins can always draft, so make sure they know who this is for
+        const is_for_someone_else = typeof (me) == 'undefined' || me.id != draft_pick.player;
+        $('#confirm-for').toggle(is_for_someone_else).find('strong').text(find_player(draft_pick.player).name);
 
         $('#confirm-popup').show();
     })
@@ -112,7 +130,7 @@ $(document).ready(function () {
             data: draft_pick,
             success: function (resp) {
                 if (resp.error) {
-                    $('#error-message').html(resp.error);
+                    $('#error-message').text(resp.error);
                     $('#error-popup').show();
 
                     loading(false);
@@ -134,73 +152,68 @@ $(document).ready(function () {
         who_am_i();
         draft_status();
 
-        if (!IS_ADMIN) {
-            hide_regen();
-        } else {
-
-            // if it's the first time we're opening this draft as the admin, show the passkey popup
-            if(localStorage.getItem('admin_popup_' + draft.id) == null) {
-
-                session_status();
-                $('#session-popup').addClass('open');
-                localStorage.setItem('admin_popup_' + draft.id, true);
-            }
-
-            $('#regenerate').on('click', function () {
-                if (!$('#shuffle_factions').is(':checked') && !$('#shuffle_slices').is(':checked') && !$('#shuffle_order').is(':checked')) {
-                    return;
-                };
-
-                loading();
-                $.ajax({
-                    type: 'POST',
-                    url: window.routes.regenerate,
-                    dataType: 'json',
-                    data: {
-                        'id': draft.id,
-                        'admin': localStorage.getItem('admin_' + draft.id),
-                        'slices': $('#shuffle_slices').is(':checked'),
-                        'factions': $('#shuffle_factions').is(':checked'),
-                        'order': $('#shuffle_order').is(':checked'),
-                    },
-                    success: function (resp) {
-                        if (resp.error) {
-                            $('#error-message').html(resp.error);
-                            $('#error-popup').show();
-                            loading(false);
-                        } else {
-                            window.location.hash = '';
-                            window.location.reload();
-                        }
-
-                    }
-                });
-            });
-
-            $(".undo-last-action").on('click', function () {
-                loading();
-                $.ajax({
-                    type: 'POST',
-                    url: window.routes.undo,
-                    dataType: 'json',
-                    data: {
-                        'id': draft.id,
-                        'admin': localStorage.getItem('admin_' + draft.id),
-                    },
-                    success: function (resp) {
-                        if (resp.error) {
-                            $('#error-message').html(resp.error);
-                            $('#error-popup').show();
-                            loading(false);
-                        } else {
-                            window.draft = resp.draft;
-                            reset_draft();
-                            refresh();
-                        }
-                    }
-                });
-            });
+        // if it's the first time we're opening this draft as the admin, show the passkey popup
+        if (IS_ORGANISER && localStorage.getItem('admin_popup_' + draft.id) == null) {
+            session_status();
+            $('#session-popup').addClass('open');
+            localStorage.setItem('admin_popup_' + draft.id, true);
         }
+
+        // players can become admin while this page is open, so these are only hidden until they need them
+        $('#regenerate').on('click', function () {
+            if (!$('#regen-options input:checked:not(:disabled)').length) {
+                return;
+            };
+
+            loading();
+            $.ajax({
+                type: 'POST',
+                url: window.routes.regenerate,
+                dataType: 'json',
+                data: {
+                    'id': draft.id,
+                    'admin': admin_secret(),
+                    'slices': $('#shuffle_slices').is(':checked:not(:disabled)'),
+                    'factions': $('#shuffle_factions').is(':checked:not(:disabled)'),
+                    'order': $('#shuffle_order').is(':checked'),
+                },
+                success: function (resp) {
+                    if (resp.error) {
+                        $('#error-message').text(resp.error);
+                        $('#error-popup').show();
+                        loading(false);
+                    } else {
+                        window.location.hash = '';
+                        window.location.reload();
+                    }
+
+                }
+            });
+        });
+
+        $(".undo-last-action").on('click', function () {
+            loading();
+            $.ajax({
+                type: 'POST',
+                url: window.routes.undo,
+                dataType: 'json',
+                data: {
+                    'id': draft.id,
+                    'admin': admin_secret(),
+                },
+                success: function (resp) {
+                    if (resp.error) {
+                        $('#error-message').text(resp.error);
+                        $('#error-popup').show();
+                        loading(false);
+                    } else {
+                        window.draft = resp.draft;
+                        reset_draft();
+                        refresh();
+                    }
+                }
+            });
+        });
 
 
         $('.claim').on('click', function (e) {
@@ -222,7 +235,7 @@ $(document).ready(function () {
                 },
                 success: function (resp) {
                     if (resp.error) {
-                        $('#error-message').html(resp.error);
+                        $('#error-message').text(resp.error);
                         $('#error-popup').show();
                         loading(false);
                     } else {
@@ -230,7 +243,7 @@ $(document).ready(function () {
                         window.draft = resp.draft;
                         localStorage.setItem('draft_' + draft.id, resp.player);
                         $('#session-popup').addClass('open');
-                        $('#popup-passkey').html(resp.secret);
+                        $('#popup-passkey').text(resp.secret);
                         localStorage.setItem('secret_' + draft.id, resp.secret);
                         refresh();
                     }
@@ -240,6 +253,7 @@ $(document).ready(function () {
         }
 
         $('.unclaim').on('click', function (e) {
+            const is_me = $(this).data('id') == localStorage.getItem('draft_' + draft.id);
             $(this).hide();
             loading();
             $.ajax({
@@ -250,18 +264,21 @@ $(document).ready(function () {
                     'draft': draft.id,
                     'player': $(this).data('id'),
                     'secret': localStorage.getItem('secret_' + draft.id),
-                    'admin': localStorage.getItem('admin_' + draft.id),
+                    'admin': admin_secret(),
                     'unclaim': 1
                 },
                 success: function (resp) {
                     if (resp.error) {
-                        $('#error-message').html(resp.error);
+                        $('#error-message').text(resp.error);
                         $('#error-popup').show();
                         loading(false);
                     } else {
                         window.draft = resp.draft;
-                        localStorage.removeItem('draft_' + draft.id);
-                        localStorage.removeItem('secret_' + draft.id);
+                        // an admin who releases someone else keeps their own name
+                        if (is_me) {
+                            localStorage.removeItem('draft_' + draft.id);
+                            localStorage.removeItem('secret_' + draft.id);
+                        }
                         refresh();
                     }
                 }
@@ -280,9 +297,7 @@ function refresh() {
 
 function who_am_i() {
     var player_id = localStorage.getItem('draft_' + draft.id);
-    var admin_id = localStorage.getItem('admin_' + draft.id);
 
-    window.IS_ADMIN = !!admin_id;
     // the admin might have released my name
     window.me = undefined;
 
@@ -316,6 +331,13 @@ function who_am_i() {
         }
     }
 
+    window.IS_ORGANISER = !!localStorage.getItem('admin_' + draft.id);
+    window.IS_ADMIN = !!admin_secret();
+    for (p_id in draft.draft.players) {
+        $('.table-admin[data-id="' + p_id + '"]').toggle(is_table_admin(p_id));
+        $('.toggle-admin[data-id="' + p_id + '"]').toggle(IS_ORGANISER).text(is_table_admin(p_id) ? 'Remove admin' : 'Make admin');
+    }
+
     if (IS_ADMIN) {
         for (p_id in draft.draft.players) {
             let p = draft.draft.players[p_id];
@@ -337,6 +359,19 @@ function loading(loading = true) {
 /** Players with a password can log in again from another device */
 function is_locked(id) {
     return (draft.locked_players || []).includes(id);
+}
+
+/** Admins of this table can do everything the organiser can, except for choosing other admins */
+function is_table_admin(id) {
+    return (draft.table_admins || []).includes(id);
+}
+
+/** The passkey that proves I'm allowed to change things for others, if I have one */
+function admin_secret() {
+    const organiser = localStorage.getItem('admin_' + draft.id);
+    if (organiser) return organiser;
+
+    return typeof (me) != 'undefined' && is_table_admin(me.id) ? localStorage.getItem('secret_' + draft.id) : null;
 }
 
 function find_player(id) {
@@ -361,7 +396,7 @@ function restoreSession(e) {
         },
         success: function (resp) {
             if (resp.error) {
-                $('#error-message').html(resp.error);
+                $('#error-message').text(resp.error);
                 $('#error-popup').show();
                 loading(false);
             } else {
@@ -395,19 +430,20 @@ function draft_status() {
             show_value = (log_item.value == 0) ? 'speaker' : ordinal(parseInt(log_item.value) + 1) + " position";
         }
 
-        $('#player-' + p.id + ' .chosen-' + log_item.category).html(show_value);
+        $('#player-' + p.id + ' .chosen-' + log_item.category).text(show_value);
         let $btn = $('button[data-category="' + log_item.category + '"][data-value="' + log_item.value + '"]');
-        $('.drafted-by[data-category="' + log_item.category + '"][data-value="' + log_item.value + '"]').html(p.name).show();
+        $('.drafted-by[data-category="' + log_item.category + '"][data-value="' + log_item.value + '"]').text(p.name).show();
         $btn.prop('disabled', true);
         $btn.parents('.option').addClass('picked');
 
-        log += '<p><strong>' + p.name + '</strong> picked <strong>' + show_value + '</strong></p>';
+        log += '<p><strong>' + escape_html(p.name) + '</strong> picked <strong>' + escape_html(show_value) + '</strong></p>';
     }
 
-    if (log != '') {
-        if (IS_ADMIN) $(".undo-last-action").show();
-        hide_regen();
-    }
+    render_keleres();
+    render_blocked_factions();
+
+    $('.undo-last-action').toggle(IS_ADMIN && log != '');
+    toggle_regen(IS_ADMIN && log == '');
 
     $('#log-content').html(log);
     $('.player').removeClass('active');
@@ -430,15 +466,15 @@ function draft_status() {
     if (IS_ADMIN) {
         $('button.draft').show();
 
-        $('#current-name').html(is_my_turn ? 'your' : current_player.name + "'s");
+        $('#current-name').text(is_my_turn ? 'your' : current_player.name + "'s");
     } else {
         if (is_my_turn) {
             // IT'S MY TURN!
             $('button.draft').show();
-            $('#current-name').html('your');
+            $('#current-name').text('your');
         } else {
             $('button.draft').hide();
-            $('#current-name').html(current_player.name + "'s");
+            $('#current-name').text(current_player.name + "'s");
         }
     }
 
@@ -453,58 +489,79 @@ function draft_status() {
         $('button.draft[data-category="slice"]').hide();
     }
 
-    // Forcing team positions logic
-    if (current_player.position == null && draft.config.alliance && draft.config.alliance["alliance_teams_position"] != 'none') {
-        var allowedValues = [...Array(draft.config.players.length).keys()];
-        for (let i in draft.draft.players) {
-            let p = draft.draft.players[i];
-            let numberOfPlayers = +draft.config.players.length;
-            let oppositePosition = +((+p.position + (numberOfPlayers / 2)) % numberOfPlayers);
-            let neighborsPositions = [+((+p.position + 1) % numberOfPlayers), +((+p.position - 1 + numberOfPlayers) % numberOfPlayers)];
-            if (p.id != current_player.id && p.position && p.team == current_player.team) {
-                if (draft.config.alliance["alliance_teams_position"] == 'opposites') {
-                    allowedValues = [oppositePosition];
-                }
-                if (draft.config.alliance["alliance_teams_position"] == 'neighbors') {
-                    allowedValues = allowedValues.filter(e => neighborsPositions.includes(e));
-                }
-            }
-            else if (p.id != current_player.id && p.position && p.team != current_player.team) {
-                if (draft.config.alliance["alliance_teams_position"] == 'opposites') {
-                    allowedValues = allowedValues.filter(e => e != oppositePosition);
-                }
-                if (draft.config.alliance["alliance_teams_position"] == 'neighbors') {
-                    let partner = getPartner(p.id);
-                    if (partner.position == null && getPlayerInPosition(neighborsPositions[0])) {
-                        allowedValues = allowedValues.filter(e => e != neighborsPositions[1]);
-                    }
-                    if (partner.position == null && getPlayerInPosition(neighborsPositions[1])) {
-                        allowedValues = allowedValues.filter(e => e != neighborsPositions[0]);
-                    }
-                }
-            }
-        }
-        $('button.draft[data-category="position"]').hide();
-        var selector = 'button.draft[data-category="position"][data-value="' + allowedValues.join('"],button.draft[data-category="position"][data-value="') + '"]';
-        $(selector).show();
-    }
+    // in alliance mode, not everything is possible
+    if (draft.alliance_options) {
+        $('button.draft').filter(function () {
+            const category = $(this).attr('data-category');
 
-    // Force teammates to pick within the same category back to back
-    if (draft.config.alliance && draft.config.alliance["force_double_picks"]) {
-        let partner = getPartner(current_player.id);
-        if (current_player.faction == null && partner.faction != null) {
-            $('button.draft[data-category="position"]').hide();
-            $('button.draft[data-category="slice"]').hide();
-        }
-        if (current_player.slice == null && partner.slice != null) {
-            $('button.draft[data-category="faction"]').hide();
-            $('button.draft[data-category="position"]').hide();
-        }
-        if (current_player.position == null && partner.position != null) {
-            $('button.draft[data-category="faction"]').hide();
-            $('button.draft[data-category="slice"]').hide();
-        }
+            return !draft.alliance_options.categories.includes(category)
+                || (category == 'position' && !draft.alliance_options.positions.includes($(this).attr('data-value')));
+        }).hide();
     }
+}
+
+/** The Council Keleres use the home system of a faction that nobody plays */
+function render_keleres() {
+    const keleres = draft.keleres;
+    const is_mine = !!keleres && typeof (me) != 'undefined' && me.id == keleres.player;
+
+    $('.keleres-home').empty();
+    $('#keleres-choice').toggle(!!keleres && keleres.options.length > 1 && (is_mine || IS_ADMIN));
+    if (!keleres) return;
+
+    let home = keleres.home ? keleres.home.faction : 'not chosen yet';
+    if (!keleres.options.length) home = 'none of them is free';
+    $('#player-' + keleres.player + ' .keleres-home').text('Home system: ' + home).append('<br />');
+
+    $('#keleres-help').text(
+        (is_mine ? 'You play' : find_player(keleres.player).name + ' plays')
+        + ' the Council Keleres. Choose the faction whose home system, tokens and hero they use:'
+    );
+    $('#keleres-options').empty();
+    for (const option of keleres.options) {
+        const chosen = !!keleres.home && keleres.home.faction == option.faction;
+        $('<button type="button" class="small">')
+            .text((chosen ? '✓ ' : '') + option.faction + ' (' + option.planets + ')')
+            .attr('aria-pressed', chosen)
+            .on('click', () => choose_keleres_home(option.faction))
+            .appendTo('#keleres-options');
+    }
+}
+
+function choose_keleres_home(faction) {
+    loading();
+    $.ajax({
+        type: 'POST',
+        url: window.routes.keleres,
+        dataType: 'json',
+        data: {id: draft.id, home: faction, secret: localStorage.getItem('secret_' + draft.id), admin: admin_secret()},
+        success: function (resp) {
+            window.draft = resp.draft;
+            refresh();
+            if ($('#map').hasClass('active')) generate_map();
+        }
+    });
+}
+
+/** One of three factions has to stay free for the Council Keleres */
+function render_blocked_factions() {
+    const blocked = draft.blocked_factions || [];
+
+    $('.blocked-help').remove();
+    $('.faction.option').each(function () {
+        const is_blocked = blocked.includes($(this).data('faction'));
+        $(this).toggleClass('blocked', is_blocked);
+        if ($(this).hasClass('picked')) return;
+
+        $(this).find('button.draft').prop('disabled', is_blocked);
+        if (is_blocked) {
+            $('<p class="blocked-help">').text(
+                $(this).data('faction') == 'The Council Keleres'
+                    ? "Can't be picked: Mentak, Xxcha and Argent are taken, so they have no home system"
+                    : "Can't be picked: the Council Keleres need this home system"
+            ).appendTo(this);
+        }
+    });
 }
 
 function session_status() {
@@ -527,7 +584,7 @@ function session_status() {
     }
 
     if (secret) {
-        $('#popup-passkey').html(secret);
+        $('#popup-passkey').text(secret);
         $('#current-session-player').show();
         $('#current-session-player').find('strong').text(secret);
     } else {
@@ -537,9 +594,21 @@ function session_status() {
 
 }
 
-function hide_regen() {
-    $('#tabs nav a[href="#regen"]').hide();
-    $('.regen-help').hide();
+function toggle_regen(is_possible) {
+    // the options are missing if the draft was already going on when this page was opened
+    const is_visible = is_possible && $('#regen-options').length > 0;
+    $('#tabs nav a[href="#regen"], .regen-help').toggle(is_visible);
+    if (!is_visible && $('#regen').hasClass('active')) $('#tabs nav a[href="#draft"]').trigger('click');
+
+    // other tables have the same slices and factions
+    const only_order = window.shares_options && !IS_ORGANISER;
+    $('#shuffle_slices, #shuffle_factions').prop('disabled', only_order).parent().toggleClass('disabled', only_order);
+    $('#only-order-help').toggle(only_order);
+}
+
+/** Names can contain anything */
+function escape_html(text) {
+    return $('<div>').text(text).html();
 }
 
 function ordinal(number) {
@@ -556,31 +625,8 @@ function reset_draft() {
     $('.drafted-by').html("").hide();
     $('button.draft').prop('disabled', false);
     $('.option').removeClass('picked');
-    $(".undo-last-action").hide();
     $('#done').removeClass('show');
 }
-
-function getPartner(playerId) {
-    let player = draft.draft.players[playerId];
-    for (let i in draft.draft.players) {
-        let p = draft.draft.players[i];
-        if (p.id != playerId && player.team == p.team) {
-            return p;
-        }
-    }
-    // Throw an error here? Shouldn't happen if the draft is set up correctly
-}
-
-function getPlayerInPosition(position) {
-    for (let i in draft.draft.players) {
-        let p = draft.draft.players[i];
-        if (p.position == position) {
-            return p;
-        }
-    }
-    return null;
-}
-
 
 let mapRotation = 0;
 function rotateMap(direction) {

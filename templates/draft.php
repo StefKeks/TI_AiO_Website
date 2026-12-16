@@ -1,5 +1,6 @@
 <?php
     /** @var \App\Draft\Draft $draft */
+    /** @var bool $sharesOptions whether other tables have the same slices and factions */
 ?>
 
 <!DOCTYPE html>
@@ -10,6 +11,7 @@
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <title><?= $draft->settings->name ?> | TI4 - Milty Draft</title>
     <link rel="stylesheet" href="<?= asset_url('css/style.css') ?>">
+    <link rel="stylesheet" href="<?= asset_url('css/rules.css') ?>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,300;0,600;1,300&family=Staatliches&display=swap" rel="stylesheet">
@@ -46,7 +48,7 @@
                         <?php if ($draft->eventId != null) : ?>
                             <a class="external" href="<?= url('e/' . $draft->eventId) ?>">All tables</a>
                         <?php endif; ?>
-                        <a class="external" href="<?= url('stats') ?>">History</a> <a href="#tutorials">Tutorials</a> <a href="#faq">FAQ</a>
+                        <a class="external" href="<?= url('stats') ?>">History</a> <a href="#rules">Rules</a> <a href="#tutorials">Tutorials</a> <a href="#faq">FAQ</a>
                     </div>
                 </div>
             </nav>
@@ -56,7 +58,7 @@
                         <p>It's <span id="current-name">x's</span> turn to draft something. <span id="admin-msg">You are the admin so you can do this for them.</span> <span id="turn-timer" title="Time since the last pick"></span></p>
                     </div>
                     <div class="status" id="done">
-                        <p>This draft is over. <a class="view-map" href="#map">View map</a></p>
+                        <p>This draft is over. <a class="view-map" href="#map">View map</a>, <a href="<?= url('d/' . $draft->id . '/components') ?>">gather your components</a> or <a href="<?= url('d/' . $draft->id . '/game') ?>">start the game</a></p>
                     </div>
 
                     <?php if ($draft->canRegenerate()) : ?>
@@ -68,26 +70,37 @@
                     <p class="page-tools">
                         <button type="button" class="small show-qr">Show QR code</button>
                         <button type="button" class="small" id="toggle-sound"></button>
+                        <a class="btn small when-done" href="<?= url('d/' . $draft->id . '/components') ?>">Component checklist</a>
+                        <a class="btn small when-done" id="open-game" href="<?= url('d/' . $draft->id . '/game') ?>">Game tracker</a>
                     </p>
 
                     <?php if (! empty($draft->bannedFactions)) : ?>
                         <p>Banned factions: <strong><?= htmlspecialchars(implode(', ', $draft->bannedFactions)) ?></strong></p>
                     <?php endif; ?>
 
+                    <div id="keleres-choice" style="display: none">
+                        <h3>Home system of the Council Keleres</h3>
+                        <p id="keleres-help"></p>
+                        <p id="keleres-options"></p>
+                    </div>
+
                     <div class="players">
                         <?php foreach (array_values($draft->players) as $i => $player) : ?>
                             <div id="player-<?= $player->id ?>" class="player">
-                                <h3><span><?= $i + 1 ?></span> <?= $player->name ?> <?= $player->team ? '<span class="team team_' . $player->team . '">[Team ' . $player->team . ']</span>' : '' ?></h3>
+                                <h3><span><?= $i + 1 ?></span> <?= htmlspecialchars($player->name) ?> <?= $player->team ? '<span class="team team_' . $player->team . '">[Team ' . $player->team . ']</span>' : '' ?></h3>
 
                                 <span class="you" data-id="<?= $player->id ?>">you</span>
+                                <span class="table-admin" data-id="<?= $player->id ?>" title="Can pick for others, undo picks and release names at this table">Admin</span>
                                 <p>
                                     Slice: <span class="chosen-slice">?</span><br />
                                     Faction: <span class="chosen-faction">?</span><br />
+                                    <span class="keleres-home"></span>
                                     Position: <span class="chosen-position">?</span>
                                 </p>
                                 <p class="center">
                                     <button class="claim" data-id="<?= $player->id ?>">Claim</button>
                                     <button class="unclaim" data-id="<?= $player->id ?>">Unclaim</button>
+                                    <button type="button" class="toggle-admin" data-id="<?= $player->id ?>" title="Admins can pick for others, undo picks and release names at this table"></button>
                                 </p>
                             </div>
                         <?php endforeach; ?>
@@ -195,7 +208,8 @@
                     </div>
 
                     <script>
-                        window.draft = <?= json_encode($draft->toArray(false)); ?>;
+                        window.draft = <?= json_encode($draft->toArray(false), JSON_HEX_TAG); ?>;
+                        window.shares_options = <?= json_encode($sharesOptions) ?>;
                     </script>
                 </div>
             </div>
@@ -206,6 +220,7 @@
                         <?php if ($draft->eventId != null) : ?>
                             <p>New slices and factions apply to all tables of this event, so this is only possible until one of them starts drafting. A new player order only applies to this table.</p>
                         <?php endif; ?>
+                        <p id="only-order-help">You're an admin of this table, so you can only change the player order. The organiser can change slices and factions.</p>
                         <p id="regen-options">
                             <label for="shuffle_slices"><input type="checkbox" checked id="shuffle_slices" name="shuffle_slices" /> New Slices</label>
                             <label for="shuffle_factions"><input type="checkbox" checked id="shuffle_factions" name="shuffle_factions" /> New Factions</label>
@@ -268,7 +283,7 @@
                     <p>
                         <label>Custom Factions:</label> <strong>
                             <?php if ($draft->settings->customFactions != null) : ?>
-                                <?= implode(', ', $draft->settings->customFactions) ?>
+                                <?= htmlspecialchars(implode(', ', $draft->settings->customFactions)) ?>
                             <?php else : ?>
                                 no
                             <?php endif; ?>
@@ -278,7 +293,7 @@
                         <label>Custom Slices:</label> <strong>
                             <?php if ($draft->settings->customSlices != null) : ?>
                                 <?php foreach ($draft->settings->customSlices as $slice) : ?>
-                                    <?= implode(',', $slice) ?><br />
+                                    <?= htmlspecialchars(implode(',', $slice)) ?><br />
                                 <?php endforeach; ?>
                             <?php else : ?>
                                 no
@@ -391,6 +406,7 @@
                   </div>
                 </div>
             </div>
+            <?php require_once 'templates/rules.php'; ?>
             <?php require_once 'templates/tutorials.php'; ?>
         <?php require_once 'templates/faq.php'; ?>
         </div>
@@ -400,8 +416,9 @@
         <div class="content">
             <p>
                 Are you sure you wish to draft the following <span id="confirm-category"></span>: <span id="confirm-value"></span>.<br />
-                This can only be undone by the creator of your draft.
+                This can only be undone by an admin.
             </p>
+            <p id="confirm-for">It's not your turn: you're doing this for <strong></strong>.</p>
             <p>
                 <button id="confirm">Confirm</button>
                 <button id="confirm-cancel">Cancel</button>
@@ -460,7 +477,9 @@
             "regenerate": "<?= url('api/regenerate') ?>",
             "tile_images": "<?= url('img/tiles') ?>",
             "data": "<?= url('api/draft/' . $draft->id) ?>",
+            "table_admin": "<?= url('api/table-admin') ?>",
             "undo": "<?= url('api/undo') ?>",
+            "keleres": "<?= url('api/keleres') ?>",
             "restore": "<?= url('api/restore') ?>",
             "draft": "<?= url('d/') ?>"
         }
@@ -469,9 +488,11 @@
     <script src="<?= asset_url('js/claim.js') ?>"></script>
     <script src="<?= asset_url('js/qrcode.js') ?>"></script>
     <script src="<?= asset_url('js/share.js') ?>"></script>
+    <script src="<?= asset_url('js/turn-sound.js') ?>"></script>
     <script src="<?= asset_url('js/live.js') ?>"></script>
     <script src="<?= asset_url('js/draft.js') ?>"></script>
     <script src="<?= asset_url('js/generate-map.js') ?>"></script>
+<script src="<?= asset_url('js/rules.js') ?>"></script>
 </body>
 
 </html>

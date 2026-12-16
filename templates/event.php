@@ -133,6 +133,7 @@
             "data": "<?= url('api/event/' . $event->id) ?>",
             "claim": "<?= url('api/event/claim') ?>",
             "vote": "<?= url('api/event/vote') ?>",
+            "table_admin": "<?= url('api/table-admin') ?>",
             "close": "<?= url('api/event/close') ?>",
             "restore": "<?= url('api/event/restore') ?>",
             "draft": "<?= url('d/') ?>"
@@ -143,6 +144,6 @@
     <script src="<?= asset_url('js/qrcode.js') ?>"></script>
     <script src="<?= asset_url('js/share.js') ?>"></script>
     <script src="<?= asset_url('js/event.js') ?>"></script>
-    <script>remember_page('event', event_data.id, <?= json_encode((string) $event->settings->name, JSON_HEX_TAG) ?>);</script>
+    <script>remember_page('event', event_data.id, $('h1').first().text());</script>
 </body>
 </html>

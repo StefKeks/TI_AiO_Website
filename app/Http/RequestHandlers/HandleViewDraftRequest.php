@@ -20,6 +20,7 @@ class HandleViewDraftRequest extends DraftRequestHandler
             'templates/draft.php',
             [
                  'draft' => $draft,
+                 'sharesOptions' => $this->sharesOptionsWithOtherTables($draft),
              ],
         );
     }

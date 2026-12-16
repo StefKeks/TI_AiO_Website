@@ -73,6 +73,17 @@
     font-weight: 600;
 }
 
+.event-table li .table-admin {
+    display: inline-block;
+    margin-left: 8px;
+}
+
+.event-table li .toggle-admin {
+    background: none;
+    border: 2px solid rgba(128, 128, 128, 0.6);
+    color: inherit;
+}
+
 .event-table .state {
     display: flex;
     align-items: center;
@@ -204,7 +215,8 @@
     accent-color: #38618f;
 }
 
-#overview .state-done {
+#overview .state-done,
+#overview .state-finished {
     border-color: #2e7d32;
 }
 

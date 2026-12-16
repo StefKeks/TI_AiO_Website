@@ -1,0 +1,255 @@
+{
+    "general": [
+        {"name": "Antimass Deflectors", "color": "blue", "needs": "", "set": "BaseGame", "text": ["Your ships can move into and through asteroid fields.", "When other players' units use SPACE CANNON against your units, apply -1 to each of those rolls."]},
+        {"name": "Dark Energy Tap", "color": "blue", "needs": "", "set": "PoK", "text": ["After a tactical action in a system with a frontier token, explore that token if you have a ship there.", "Your ships can retreat into adjacent systems without other players' units, even if you have nothing there."]},
+        {"name": "Gravity Drive", "color": "blue", "needs": "B", "set": "BaseGame", "text": ["After you activate a system, apply +1 to the move value of 1 of your ships during this tactical action."]},
+        {"name": "Sling Relay", "color": "blue", "needs": "B", "set": "PoK", "text": ["Action: exhaust this card to produce 1 ship in any system that contains one of your space docks."]},
+        {"name": "Fleet Logistics", "color": "blue", "needs": "BB", "set": "BaseGame", "text": ["During each of your turns of the action phase, you may perform 2 actions instead of 1."]},
+        {"name": "Light/Wave Deflector", "color": "blue", "needs": "BBB", "set": "BaseGame", "text": ["Your ships can move through systems that contain other players' ships."]},
+
+        {"name": "Neural Motivator", "color": "green", "needs": "", "set": "BaseGame", "text": ["During the status phase, draw 2 action cards instead of 1."]},
+        {"name": "Psychoarchaeology", "color": "green", "needs": "", "set": "PoK", "text": ["You can use technology specialties on your planets without exhausting them, even if those planets are exhausted.", "During the action phase, you can exhaust your planets with a technology specialty to gain 1 trade good each."]},
+        {"name": "Dacxive Animators", "color": "green", "needs": "G", "set": "BaseGame", "text": ["After you win a ground combat, you may place 1 infantry from your reinforcements on that planet."]},
+        {"name": "Bio-Stims", "color": "green", "needs": "G", "set": "PoK", "text": ["At the end of your turn, you may exhaust this card to ready 1 of your planets with a technology specialty or 1 of your other technologies."]},
+        {"name": "Hyper Metabolism", "color": "green", "needs": "GG", "set": "BaseGame", "text": ["During the status phase, gain 3 command tokens instead of 2."]},
+        {"name": "X-89 Bacterial Weapon", "color": "green", "needs": "GGG", "set": "BaseGame", "text": ["Double the hits produced by your units' BOMBARDMENT and ground combat rolls.", "Exhaust each planet you use BOMBARDMENT against."], "codex": {"volume": "IV", "before": "Action: exhaust this card to destroy all infantry on 1 planet in a system that contains your ships with BOMBARDMENT."}},
+
+        {"name": "Sarween Tools", "color": "yellow", "needs": "", "set": "BaseGame", "text": ["When your units use PRODUCTION, reduce the combined cost of the produced units by 1."]},
+        {"name": "Scanlink Drone Network", "color": "yellow", "needs": "", "set": "PoK", "text": ["When you activate a system, you may explore 1 planet there that contains your units."]},
+        {"name": "Graviton Laser System", "color": "yellow", "needs": "Y", "set": "BaseGame", "text": ["You may exhaust this card before your units use SPACE CANNON; hits from those units must be assigned to non-fighter ships if able."]},
+        {"name": "Predictive Intelligence", "color": "yellow", "needs": "Y", "set": "PoK", "text": ["At the end of your turn, you may exhaust this card to redistribute your command tokens.", "When you vote on an agenda, you may cast 3 additional votes. If you do and your outcome isn't resolved, exhaust this card."]},
+        {"name": "Transit Diodes", "color": "yellow", "needs": "YY", "set": "BaseGame", "text": ["At the start of your turn in the action phase, you may exhaust this card to move up to 4 of your ground forces from the board to planets you control."]},
+        {"name": "Integrated Economy", "color": "yellow", "needs": "YYY", "set": "BaseGame", "text": ["After you gain control of a planet, you may produce units on it with a combined cost up to that planet's resource value."]},
+
+        {"name": "Plasma Scoring", "color": "red", "needs": "", "set": "BaseGame", "text": ["When your units use BOMBARDMENT or SPACE CANNON, 1 of those units may roll 1 additional die."]},
+        {"name": "AI Development Algorithm", "color": "red", "needs": "", "set": "PoK", "text": ["When you research a unit upgrade, you may exhaust this card to ignore any 1 prerequisite.", "When your units use PRODUCTION, you may exhaust this card to reduce the combined cost by the number of unit upgrades you own."]},
+        {"name": "Magen Defense Grid", "color": "red", "needs": "R", "set": "BaseGame", "text": ["When any player activates a system that contains your structures, place 1 infantry from your reinforcements with each of those structures.", "At the start of ground combat on a planet with your structures, produce 1 hit against your opponent's ground forces."], "codex": {"volume": "IV", "before": "Exhaust this card at the start of a round of ground combat on a planet with your PLANETARY SHIELD; your opponent can't make combat rolls this round."}},
+        {"name": "Self-Assembly Routines", "color": "red", "needs": "R", "set": "PoK", "text": ["After your units use PRODUCTION, you may exhaust this card to place 1 mech from your reinforcements on a planet you control in that system.", "After 1 of your mechs is destroyed, gain 1 trade good."]},
+        {"name": "Duranium Armor", "color": "red", "needs": "RR", "set": "BaseGame", "text": ["In each combat round, after you assign hits, repair 1 of your damaged units that didn't use SUSTAIN DAMAGE during this round."]},
+        {"name": "Assault Cannon", "color": "red", "needs": "RRR", "set": "BaseGame", "text": ["At the start of a space combat in a system with 3 or more of your non-fighter ships, your opponent must destroy 1 of their non-fighter ships."]},
+
+        {"name": "Infantry II", "color": "unit", "needs": "GG", "set": "BaseGame", "stats": "Cost 1 (x2), combat 7", "text": ["After this unit is destroyed, roll a die: on 6 or more, place it on this card. At the start of your next turn, place those units on a planet you control in your home system."]},
+        {"name": "Fighter II", "color": "unit", "needs": "BG", "set": "BaseGame", "stats": "Cost 1 (x2), combat 8, move 2", "text": ["Can move without being transported.", "Fighters in excess of your ships' capacity count against your fleet pool."]},
+        {"name": "Carrier II", "color": "unit", "needs": "BB", "set": "BaseGame", "stats": "Cost 3, combat 9, move 2, capacity 6", "text": []},
+        {"name": "Destroyer II", "color": "unit", "needs": "RR", "set": "BaseGame", "stats": "Cost 1, combat 8, move 2", "text": ["ANTI-FIGHTER BARRAGE 6 (x3)"]},
+        {"name": "Space Dock II", "color": "unit", "needs": "YY", "set": "BaseGame", "stats": "", "text": ["PRODUCTION: 4 more than the planet's resource value.", "Up to 3 fighters in this system don't count against your ships' capacity."]},
+        {"name": "PDS II", "color": "unit", "needs": "YR", "set": "BaseGame", "stats": "", "text": ["PLANETARY SHIELD, SPACE CANNON 5", "Can use SPACE CANNON against ships in adjacent systems."]},
+        {"name": "Cruiser II", "color": "unit", "needs": "GYR", "set": "BaseGame", "stats": "Cost 2, combat 6, move 3, capacity 1", "text": []},
+        {"name": "Dreadnought II", "color": "unit", "needs": "BBY", "set": "BaseGame", "stats": "Cost 4, combat 5, move 2, capacity 1", "text": ["SUSTAIN DAMAGE, BOMBARDMENT 5", "Can't be destroyed by \"Direct Hit\" action cards."]},
+        {"name": "War Sun", "color": "unit", "needs": "YRRR", "set": "BaseGame", "stats": "Cost 12, combat 3 (x3), move 2, capacity 6", "text": ["SUSTAIN DAMAGE, BOMBARDMENT 3 (x3)", "Other players' units in this system lose PLANETARY SHIELD.", "Without this technology, you can't produce war suns."]}
+    ],
+
+    "factions": {
+        "Sardakk N'orr": {
+            "technologies": [
+                {"name": "Exotrireme II", "color": "unit", "needs": "BBY", "stats": "Cost 4, combat 5, move 2, capacity 1", "text": ["SUSTAIN DAMAGE, BOMBARDMENT 4 (x2)", "Can't be destroyed by \"Direct Hit\". After a round of space combat, you may destroy this unit to destroy up to 2 ships in the system."]},
+                {"name": "Valkyrie Particle Weave", "color": "red", "needs": "RR", "text": ["After combat rolls in a ground combat: if your opponent produced a hit, you produce 1 additional hit."]}
+            ],
+            "breakthrough": {"name": "N'orr Supremacy", "synergy": ["blue", "red"], "text": ["After you win a combat, gain 1 command token or research a unit upgrade."]}
+        },
+        "The Arborec": {
+            "technologies": [
+                {"name": "Letani Warrior II", "color": "unit", "needs": "GG", "stats": "Cost 1 (x2), combat 7", "text": ["PRODUCTION 2", "After this unit is destroyed, roll a die: on 6 or more, it returns to your home system at the start of your next turn."]},
+                {"name": "Bioplasmosis", "color": "green", "needs": "GG", "text": ["At the end of the status phase, you may move any of your infantry from your planets to planets you control in the same or adjacent systems."]}
+            ],
+            "breakthrough": {"name": "Psychospore", "synergy": ["green", "red"], "text": ["Action: exhaust this card to remove a command token from a system with your infantry. Then place 1 infantry in that system."]}
+        },
+        "The Barony of Letnev": {
+            "technologies": [
+                {"name": "L4 Disruptors", "color": "yellow", "needs": "Y", "text": ["During an invasion, units can't use SPACE CANNON against your units."]},
+                {"name": "Non-Euclidean Shielding", "color": "red", "needs": "RR", "text": ["When 1 of your units uses SUSTAIN DAMAGE, cancel 2 hits instead of 1."]}
+            ],
+            "breakthrough": {"name": "Gravleash Maneuvers", "synergy": ["blue", "red"], "text": ["Before you roll dice in a space combat, add the number of ship types you have there to the rolls of 1 of your ships.", "Your non-fighter ships move as fast as the fastest ship that moves out of the same system."]}
+        },
+        "The Clan of Saar": {
+            "technologies": [
+                {"name": "Chaos Mapping", "color": "blue", "needs": "B", "text": ["Other players can't activate asteroid fields that contain your ships.", "At the start of your turn in the action phase, you may produce 1 unit in a system with one of your units that has PRODUCTION."]},
+                {"name": "Floating Factory II", "color": "unit", "needs": "YY", "stats": "Move 2, capacity 5", "text": ["PRODUCTION 7", "Is placed in space and moves like a ship. It's destroyed if it's blockaded."]}
+            ],
+            "breakthrough": {"name": "Deorbit Barrage", "synergy": ["blue", "red"], "text": ["Action: exhaust this card and spend any amount of resources. Choose a planet up to 2 systems away from an asteroid field with your ships and roll that many dice: each 4 or more is a hit on a ground force there."]}
+        },
+        "The Embers of Muaat": {
+            "technologies": [
+                {"name": "Magmus Reactor", "color": "red", "needs": "RR", "codex": {"volume": "I"}, "text": ["Your ships can move into supernovas.", "Each supernova that contains your units gains PRODUCTION 5 as if it were one of your units."]},
+                {"name": "Prototype War Sun II", "color": "unit", "needs": "YRRR", "stats": "Cost 10, combat 3 (x3), move 3, capacity 6", "text": ["SUSTAIN DAMAGE, BOMBARDMENT 3 (x3)", "Other players' units in this system lose PLANETARY SHIELD."]}
+            ],
+            "breakthrough": {"name": "Stellar Genesis", "synergy": ["yellow", "red"], "text": ["Place the planet Avernus in a non-home system adjacent to a planet you control; gain control of it and ready it.", "When one of your war suns moves out of or through its system into a non-home system, Avernus can move along."]}
+        },
+        "The Emirates of Hacan": {
+            "technologies": [
+                {"name": "Production Biomes", "color": "green", "needs": "GG", "text": ["Action: exhaust this card and spend 1 token from your strategy pool to gain 4 trade goods; another player of your choice gains 2."]},
+                {"name": "Quantum Datahub Node", "color": "yellow", "needs": "YYY", "text": ["At the end of the strategy phase, you may spend 1 token from your strategy pool and give another player 3 trade goods to swap strategy cards with them."]}
+            ],
+            "breakthrough": {"name": "Auto-Factories", "synergy": ["yellow", "red"], "text": ["When you produce 3 or more non-fighter ships, place 1 command token from your reinforcements in your fleet pool."]}
+        },
+        "The Federation of Sol": {
+            "technologies": [
+                {"name": "Spec Ops II", "color": "unit", "needs": "GG", "stats": "Cost 1 (x2), combat 6", "text": ["After this unit is destroyed, roll a die: on 5 or more, it returns to your home system at the start of your next turn."]},
+                {"name": "Advanced Carrier II", "color": "unit", "needs": "BB", "stats": "Cost 3, combat 9, move 2, capacity 8", "text": ["SUSTAIN DAMAGE"]}
+            ],
+            "breakthrough": {"name": "Bellum Gloriosum", "synergy": ["green", "yellow"], "text": ["When you produce a ship with capacity, you may also produce ground forces and fighters up to its capacity. They don't count against your PRODUCTION limit."]}
+        },
+        "The Ghosts of Creuss": {
+            "technologies": [
+                {"name": "Dimensional Splicer", "color": "red", "needs": "R", "text": ["At the start of space combat in a system with a wormhole and your ships, you may produce 1 hit and assign it to one of your opponent's ships."]},
+                {"name": "Wormhole Generator", "color": "blue", "needs": "BB", "codex": {"volume": "I"}, "text": ["Action: exhaust this card to place or move a Creuss wormhole token into a system with a planet you control, or a non-home system without other players' ships."]}
+            ],
+            "breakthrough": {"name": "Particle Synthesis", "synergy": ["blue", "yellow"], "text": ["Each wormhole in a system with your ships gains PRODUCTION 1 as if it were your unit.", "Units you produce in systems with wormholes cost 1 less in total for each wormhole there."]}
+        },
+        "The L1z1x Mindnet": {
+            "technologies": [
+                {"name": "Inheritance Systems", "color": "yellow", "needs": "YY", "text": ["When you research a technology, you may exhaust this card and spend 2 resources to ignore all of its prerequisites."]},
+                {"name": "Super Dreadnought II", "color": "unit", "needs": "BBY", "stats": "Cost 4, combat 4, move 2, capacity 2", "text": ["SUSTAIN DAMAGE, BOMBARDMENT 4", "Can't be destroyed by \"Direct Hit\" action cards."]}
+            ],
+            "breakthrough": {"name": "Fealty Uplink", "synergy": ["green", "red"], "text": ["When you gain control of a planet, place infantry on it equal to its influence value."]}
+        },
+        "The Mentak Coalition": {
+            "technologies": [
+                {"name": "Salvage Operations", "color": "yellow", "needs": "YY", "text": ["After you win or lose a space combat, gain 1 trade good. If you won, you may also produce 1 ship there of a type that was destroyed in that combat."]},
+                {"name": "Mirror Computing", "color": "yellow", "needs": "YYY", "text": ["Each trade good you spend is worth 2 resources or influence instead of 1."]}
+            ],
+            "breakthrough": {"name": "The Table's Grace", "synergy": ["green", "yellow"], "text": ["If you have Cruiser II, this card turns it into the Corsair: cost 2, combat 6, move 3, capacity 2. It can move through other players' ships if the active system contains another player's non-fighter ships."]}
+        },
+        "The Naalu Collective": {
+            "technologies": [
+                {"name": "Neuroglaive", "color": "green", "needs": "GGG", "text": ["After another player activates a system with your ships, they remove 1 token from their fleet pool."]},
+                {"name": "Hybrid Crystal Fighter II", "color": "unit", "needs": "BG", "stats": "Cost 1 (x2), combat 7, move 2", "text": ["Can move without being transported.", "Each fighter in excess of your ships' capacity counts as half a ship against your fleet pool."]}
+            ],
+            "breakthrough": {"name": "Mindsieve", "synergy": ["green", "red"], "text": ["You may give the active player a promissory note to resolve the secondary ability of their strategy card without spending a command token."]}
+        },
+        "The Nekro Virus": {
+            "technologies": [
+                {"name": "Valefar Assimilator X", "color": "none", "needs": "", "text": ["When one of your faction abilities would gain you another player's technology, you may place the X token on one of their faction technologies instead. This card gains its text."]},
+                {"name": "Valefar Assimilator Y", "color": "none", "needs": "", "text": ["Works the same as Valefar Assimilator X, with the Y token. There can't be two assimilator tokens on one technology."]}
+            ],
+            "breakthrough": {"name": "Valefar Assimilator Z", "synergy": [], "text": ["When one of your faction abilities would gain you another player's technology, you may place a Z token on their faction sheet instead. Your flagship gains the text abilities of their flagship as well."]}
+        },
+        "The Universities of Jol-Nar": {
+            "technologies": [
+                {"name": "Spatial Conduit Cylinder", "color": "blue", "needs": "BB", "text": ["After you activate a system with your units, you may exhaust this card: that system is adjacent to all other systems with your units during this activation."]},
+                {"name": "E-Res Siphons", "color": "yellow", "needs": "YY", "text": ["After another player activates a system with your ships, gain 4 trade goods."]}
+            ],
+            "breakthrough": {"name": "Specialized Compounds", "synergy": ["green", "yellow"], "text": ["When you research with the Technology strategy card, you may exhaust a planet with a technology specialty instead of spending resources; you have to research a technology of that color."]}
+        },
+        "The Winnu": {
+            "technologies": [
+                {"name": "Lazax Gate Folding", "color": "blue", "needs": "BB", "text": ["During your tactical actions, if you don't control Mecatol Rex, its system has an alpha and a beta wormhole.", "Action: if you control Mecatol Rex, exhaust this card to place 1 infantry there."]},
+                {"name": "Hegemonic Trade Policy", "color": "yellow", "needs": "YY", "text": ["When your units use PRODUCTION, exhaust this card to swap the resource and influence values of 1 of your planets for that production."]}
+            ],
+            "breakthrough": {"name": "Imperator", "synergy": ["blue", "red"], "text": ["Apply +1 to your combat rolls for each \"Support for the Throne\" in your opponent's play area.", "After you activate a system with a legendary planet, apply +1 to the move value of 1 of your ships."]}
+        },
+        "The Xxcha Kingdom": {
+            "technologies": [
+                {"name": "Instinct Training", "color": "green", "needs": "G", "text": ["When another player plays an action card, you may exhaust this card and spend 1 token from your strategy pool to cancel it."]},
+                {"name": "Nullification Field", "color": "yellow", "needs": "YY", "text": ["After another player activates a system with your ships, you may exhaust this card and spend 1 token from your strategy pool to end their turn immediately."]}
+            ],
+            "breakthrough": {"name": "Archon's Gift", "synergy": ["green", "yellow"], "text": ["You can spend influence as resources and resources as influence."]}
+        },
+        "The Yin Brotherhood": {
+            "technologies": [
+                {"name": "Yin Spinner", "color": "green", "needs": "GG", "codex": {"volume": "I"}, "text": ["After you produce units, place up to 2 infantry on any planet you control or in any space area with your ships."]},
+                {"name": "Impulse Core", "color": "yellow", "needs": "YY", "text": ["At the start of a space combat, you may destroy 1 of your cruisers or destroyers there to produce 1 hit; it has to be assigned to a non-fighter ship if able."]}
+            ],
+            "breakthrough": {"name": "Yin Ascendant", "synergy": ["green", "yellow"], "text": ["When you gain this card or score a public objective, gain the alliance ability of a random faction that isn't in the game."]}
+        },
+        "The Yssaril Tribes": {
+            "technologies": [
+                {"name": "Transparasteel Plating", "color": "green", "needs": "G", "text": ["During your turn in the action phase, players who have passed can't play action cards."]},
+                {"name": "Mageon Implants", "color": "green", "needs": "GGG", "text": ["Action: exhaust this card to look at another player's action cards and take 1 of them."]}
+            ],
+            "breakthrough": {"name": "Deepgloom Executable", "synergy": ["green", "yellow"], "text": ["You can let other players use your Stall Tactics or Scheming. When you do, you may make a transaction with them, which doesn't count against the limit during the action phase."]}
+        },
+        "The Argent Flight": {
+            "technologies": [
+                {"name": "Aerie Hololattice", "color": "yellow", "needs": "Y", "text": ["Other players can't move ships through systems with your structures.", "Each planet with your structures gains PRODUCTION 1 as if it were a unit."]},
+                {"name": "Strike Wing Alpha II", "color": "unit", "needs": "RR", "stats": "Cost 1, combat 7, move 2, capacity 1", "text": ["ANTI-FIGHTER BARRAGE 6 (x3)", "Each 9 or 10 in that barrage also destroys 1 of your opponent's infantry in the space area."]}
+            ],
+            "breakthrough": {"name": "Wing Transfer", "synergy": ["blue", "yellow"], "text": ["When you activate a system that contains only your units, you may also place command tokens in adjacent systems that contain only your units. At the end of the action, you may move ships among those systems."]}
+        },
+        "The Empyrean": {
+            "technologies": [
+                {"name": "Aetherstream", "color": "blue", "needs": "BB", "text": ["After you or a neighbor activates a system adjacent to an anomaly, you may apply +1 to the move value of all of that player's ships."]},
+                {"name": "Voidwatch", "color": "green", "needs": "G", "text": ["After a player moves ships into a system with your units, they have to give you 1 promissory note from their hand, if able."]}
+            ],
+            "breakthrough": {"name": "Void Tether", "synergy": ["blue", "green"], "text": ["When you activate a system that contains or is adjacent to your units or planets, you may place or move a void tether on one of its borders. Other players don't treat the two systems as adjacent unless you allow it."]}
+        },
+        "The Mahact Gene-sorcerers": {
+            "technologies": [
+                {"name": "Genetic Recombination", "color": "green", "needs": "G", "text": ["Before a player votes, you may exhaust this card: they have to cast at least 1 vote for an outcome you choose, or remove 1 token from their fleet pool."]},
+                {"name": "Crimson Legionnaire II", "color": "unit", "needs": "GG", "stats": "Cost 1 (x2), combat 7", "text": ["After this unit is destroyed, gain 1 commodity or convert 1 to a trade good. It returns to your home system at the start of your next turn."]}
+            ],
+            "breakthrough": {"name": "Vaults of the Heir", "synergy": ["green", "yellow"], "text": ["Action: exhaust this card and purge 1 of your technologies to gain 1 relic."]}
+        },
+        "The Naaz-Rokha Alliance": {
+            "technologies": [
+                {"name": "Supercharge", "color": "red", "needs": "R", "text": ["At the start of a combat round, you may exhaust this card to apply +1 to your combat rolls in this round."]},
+                {"name": "Pre-Fab Arcologies", "color": "green", "needs": "GGG", "text": ["After you explore a planet, ready it."]}
+            ],
+            "breakthrough": {"name": "Absolute Synergy", "synergy": ["blue", "green"], "text": ["When you have 4 mechs in one system, you may return 3 of them to turn the last one into the Eidolon Maximum: combat 4 (x4), move 3, SUSTAIN DAMAGE, both a ship and a ground force."]}
+        },
+        "The Nomad": {
+            "technologies": [
+                {"name": "Temporal Command Suite", "color": "yellow", "needs": "Y", "text": ["After any player's agent is exhausted, you may exhaust this card to ready it. If it isn't yours, you may make a transaction with that player."]},
+                {"name": "Memoria II", "color": "unit", "needs": "BGY", "stats": "Cost 8, combat 5 (x2), move 2, capacity 6", "text": ["SUSTAIN DAMAGE, ANTI-FIGHTER BARRAGE 5 (x3)", "You may treat this flagship as adjacent to systems with your mechs."]}
+            ],
+            "breakthrough": {"name": "Thunder's Paradox", "synergy": ["green", "yellow"], "text": ["At the start of any player's turn, you may exhaust 1 of your agents to ready any other agent."]}
+        },
+        "The Titans of Ul": {
+            "technologies": [
+                {"name": "Saturn Engine II", "color": "unit", "needs": "GYR", "stats": "Cost 2, combat 6, move 3, capacity 2", "text": ["SUSTAIN DAMAGE"]},
+                {"name": "Hel-Titan II", "color": "unit", "needs": "YR", "stats": "Combat 6", "text": ["PLANETARY SHIELD, SPACE CANNON 5, SUSTAIN DAMAGE, PRODUCTION 1", "Is both a structure and a ground force, and can't be transported. Can use SPACE CANNON against ships in adjacent systems."]}
+            ],
+            "breakthrough": {"name": "Slumberstate Computing", "synergy": ["green", "yellow"], "text": ["When Coalescence leads to a ground combat and you commit no other units, your units may coexist instead.", "In the status phase, you and each player you coexist with draw 1 more action card for it.", "Other players may let you place a sleeper token on their planets."]}
+        },
+        "The Vuil'raith Cabal": {
+            "technologies": [
+                {"name": "Vortex", "color": "red", "needs": "R", "text": ["Action: exhaust this card and choose another player's non-structure unit in a system adjacent to your space docks. Capture 1 unit of that type from their reinforcements."]},
+                {"name": "Dimensional Tear II", "color": "unit", "needs": "YY", "stats": "", "text": ["PRODUCTION 7", "This system is a gravity rift, but your ships don't roll for it. Up to 12 fighters here don't count against your ships' capacity."]}
+            ],
+            "breakthrough": {"name": "Al'raith Ix Ianovar", "synergy": ["green", "red"], "text": ["The Fracture enters play without a roll. Then move up to 2 ingress tokens into systems with gravity rifts.", "Apply +1 to the move value of your ships that start in The Fracture."]}
+        },
+        "The Council Keleres": {
+            "technologies": [
+                {"name": "I.I.H.Q. Modernization", "color": "yellow", "needs": "Y", "only": "without TE", "text": ["You are neighbors with all players that have units or planets in or next to the Mecatol Rex system.", "Gain the planet card Custodia Vigilia and its ability card. You can't lose them."]},
+                {"name": "Executive Order", "color": "yellow", "needs": "Y", "only": "TE", "text": ["Action: exhaust this card and draw the top or bottom agenda. Everyone votes on it right away as if you were the speaker. You can spend trade goods and resources as votes."]},
+                {"name": "Agency Supply Network", "color": "yellow", "needs": "YY", "text": ["When you resolve a unit's PRODUCTION, you may resolve another of your units' PRODUCTION in any system. Once per action."]}
+            ],
+            "breakthrough": {"name": "I.I.H.Q. Modernization", "synergy": ["green", "yellow"], "text": ["Gain the planet card Custodia Vigilia and its ability card.", "You are neighbors with all players that have units or planets in or next to the Mecatol Rex system."]}
+        },
+        "Last Bastion": {
+            "technologies": [
+                {"name": "Proxima Targeting VI", "color": "red", "needs": "R", "text": ["Cancel 1 hit from BOMBARDMENT against your ground forces for each of your galvanized units there.", "At the start of a round of ground combat, you may use BOMBARDMENT 8 (x3) against your opponent; if you do, make the same roll against yourself."]},
+                {"name": "4X41C \"Helios\" V2", "color": "unit", "needs": "YY", "stats": "", "text": ["PRODUCTION: 4 more than the planet's resource value, which is increased by 2.", "Up to 3 fighters in this system don't count against your ships' capacity."]}
+            ],
+            "breakthrough": {"name": "The Icon", "synergy": ["yellow", "red"], "text": ["When you produce ships, you may exhaust this card to place them in a system with one of your command tokens, your ground forces and no other player's ships."]}
+        },
+        "The Ral Nel Consortium": {
+            "technologies": [
+                {"name": "Nanomachines", "color": "red", "needs": "R", "text": ["Action: exhaust this card to do one of these: place 1 PDS on a planet you control, repair all of your units, or discard 1 action card to draw 1."]},
+                {"name": "Linkship II", "color": "unit", "needs": "RR", "stats": "Cost 1, combat 8, move 4", "text": ["ANTI-FIGHTER BARRAGE 6 (x3)", "Can use the SPACE CANNON of one of your structures in its space area. Each linkship can use the same structure."]}
+            ],
+            "breakthrough": {"name": "Data Skimmer", "synergy": ["green", "yellow"], "text": ["Until you pass, action cards that other players discard during the action phase are placed on this card.", "When you pass, take 1 of them and discard the rest."]}
+        },
+        "The Deepwrought Scholarate": {
+            "technologies": [
+                {"name": "Hydrothermal Mining", "color": "green", "needs": "G", "text": ["At the start of the status phase, gain 1 trade good for each ocean card in play."]},
+                {"name": "Radical Advancement", "color": "green", "needs": "G", "text": ["At the start of the status phase, you may replace 1 of your technologies (not a unit upgrade) with one of the same color that has exactly 1 more prerequisite."]}
+            ],
+            "breakthrough": {"name": "Visionaria Select", "synergy": ["green", "yellow"], "text": ["Action: exhaust this card. Each other player may spend 3 trade goods and give you 1 promissory note to research a general technology that isn't a unit upgrade. You gain those technologies as well."]}
+        },
+        "The Crimson Rebellion": {
+            "technologies": [
+                {"name": "Subatomic Splicer", "color": "yellow", "needs": "Y", "text": ["When one of your ships is destroyed, you may produce a ship of the same type at a space dock in your home system."]},
+                {"name": "Exile II", "color": "unit", "needs": "RR", "stats": "Cost 1, combat 7, move 2", "text": ["ANTI-FIGHTER BARRAGE 6 (x3)", "At the end of any combat up to 2 systems away, you may place 1 breach (active or inactive) in that system."]}
+            ],
+            "breakthrough": {"name": "Resonance Generator", "synergy": ["blue", "red"], "text": ["During your tactical actions, ships that start in your home system or a system with an active breach get +1 move.", "Action: exhaust this card to flip any breach, or to place an active breach in a non-home system with your units."]}
+        },
+        "The Firmament / The Obsidian": {
+            "technologies": [
+                {"name": "Neural Parasite", "color": "green", "needs": "GG", "text": ["Firmament: at the start of the status phase, you may place 1 infantry on a planet you control in your home system.", "Obsidian: at the start of your turn, destroy 1 of another player's infantry in or next to a system with your infantry."]},
+                {"name": "Planesplitter", "color": "yellow", "needs": "YY", "text": ["Firmament: when you gain this card, put The Fracture into play.", "Obsidian: at the start of your strategic actions, you may move an ingress token into a system that contains or is adjacent to your units."]}
+            ],
+            "breakthrough": {"name": "The Sowing / The Reaping", "synergy": ["green", "yellow"], "text": ["Firmament: when you gain this card and at the start of the status phase, you may place up to 3 of your trade goods on it.", "Obsidian: each combat you win against a puppeted player adds 1 trade good. At the start of the status phase, gain all of them and the same number from the supply."]}
+        }
+    }
+}

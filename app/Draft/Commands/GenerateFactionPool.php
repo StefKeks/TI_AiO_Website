@@ -7,6 +7,7 @@ namespace App\Draft\Commands;
 use App\Draft\Settings;
 use App\Shared\Command;
 use App\TwilightImperium\Faction;
+use App\TwilightImperium\Keleres;
 
 /**
  * Generates a pool of draftable factions based on settings
@@ -82,7 +83,39 @@ class GenerateFactionPool implements Command
             $pool,
         );
 
-        return array_values(array_filter($factions));
+        return $this->leaveHomeForKeleres(array_values(array_filter($factions)), $reserve);
+    }
+
+    /**
+     * If every faction in the pool is going to be played, one that could lend the Council Keleres
+     * its home system has to stay out.
+     *
+     * @param array<Faction> $pool
+     * @param array<Faction> $reserve
+     * @return array<Faction>
+     */
+    private function leaveHomeForKeleres(array $pool, array $reserve): array
+    {
+        $names = array_map(fn (Faction $f) => $f->name, $pool);
+
+        if (count($pool) > count($this->settings->playerNames) || ! in_array(Keleres::NAME, $names) || Keleres::homes($names) != []) {
+            return $pool;
+        }
+
+        if ($reserve == []) {
+            // only these factions were selected, but they can't be played together
+            $reserve = array_filter(
+                $this->gatherFactionsFromSelectedSets(),
+                fn (Faction $f) => ! in_array($f->name, [...$names, ...$this->bannedFactions], true),
+            );
+            shuffle($reserve);
+        }
+        if ($reserve != []) {
+            $homes = array_keys(array_intersect($names, array_keys(Keleres::HEROES)));
+            $pool[end($homes)] = reset($reserve);
+        }
+
+        return $pool;
     }
 
     /**

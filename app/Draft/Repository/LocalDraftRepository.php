@@ -18,6 +18,11 @@ class LocalDraftRepository implements DraftRepository
 
     private function pathToDraft(string $draftId)
     {
+        // ids come straight from the request, so make sure they can't point to another file
+        if (! preg_match('/^[A-Za-z0-9_-]+$/D', $draftId)) {
+            throw DraftRepositoryException::notFound($draftId);
+        }
+
         return $this->storagePath . '/' . 'draft_' . $draftId . '.json';
     }
 
@@ -36,6 +41,21 @@ class LocalDraftRepository implements DraftRepository
         fclose($file);
 
         return Draft::fromJson($rawDraft);
+    }
+
+    /**
+     * Only one request at a time can change drafts, the others wait until this one is done (a few milliseconds).
+     *
+     * @return resource close it to let the next one continue
+     */
+    public function lock()
+    {
+        $file = fopen($this->storagePath . '/drafts.lock', 'c');
+        if ($file === false || ! flock($file, LOCK_EX)) {
+            throw new \Exception('Could not open the draft');
+        }
+
+        return $file;
     }
 
     public function save(Draft $draft): void

@@ -5,10 +5,16 @@ declare(strict_types=1);
 namespace App;
 
 use App\Draft\Commands\CleanUpDrafts;
+use App\Draft\Exceptions\InvalidClaimException;
+use App\Draft\Exceptions\InvalidDraftSettingsException;
+use App\Draft\Exceptions\InvalidPickException;
+use App\Draft\Exceptions\InvalidRequestException;
 use App\Draft\Repository\DraftRepository;
 use App\Draft\Repository\LocalDraftRepository;
 use App\Draft\Repository\S3DraftRepository;
 use App\Event\EventRepository;
+use App\Game\GameRepository;
+use App\Http\ChangesDrafts;
 use App\Http\ErrorResponse;
 use App\Http\HttpRequest;
 use App\Http\HttpResponse;
@@ -16,6 +22,7 @@ use App\Http\RequestHandler;
 use App\Http\Route;
 use App\Http\RouteMatch;
 use App\Shared\Command;
+use App\Shared\InvalidIdStringExcepion;
 use App\Testing\DispatcherSpy;
 
 /**
@@ -41,6 +48,11 @@ final class Application
     public function events(): EventRepository
     {
         return new EventRepository();
+    }
+
+    public function games(): GameRepository
+    {
+        return new GameRepository();
     }
 
     public function run(): void
@@ -81,18 +93,33 @@ final class Application
         }
     }
 
-    private function handleIncomingRequest(): HttpResponse
+    public function handleIncomingRequest(): HttpResponse
     {
+        $lock = null;
+
         try {
             $handler = $this->handlerForRequest($_SERVER['REQUEST_URI']);
             if ($handler == null) {
                 return new ErrorResponse('Page not found', 404, true);
-            } else {
-                return $handler->handle();
+            }
+            if ($handler instanceof ChangesDrafts && $this->repository instanceof LocalDraftRepository) {
+                $lock = $this->repository->lock();
             }
 
+            return $handler->handle();
+        } catch (InvalidPickException|InvalidClaimException|InvalidDraftSettingsException|InvalidRequestException|InvalidIdStringExcepion $e) {
+            return new ErrorResponse($e->getMessage(), 400);
         } catch (\Exception $e) {
             return new ErrorResponse($e->getMessage());
+        } catch (\TypeError|\ValueError $e) {
+            // somebody sent something that isn't part of any form
+            error_log($e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+
+            return new ErrorResponse('Invalid request', 400);
+        } finally {
+            if ($lock != null) {
+                fclose($lock);
+            }
         }
     }
 

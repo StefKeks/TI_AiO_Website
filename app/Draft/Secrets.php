@@ -11,6 +11,7 @@ class Secrets
 {
     private const ADMIN_SECRET_KEY = 'admin_pass';
     private const PASSWORDS_KEY = 'player_passwords';
+    private const TABLE_ADMINS_KEY = 'table_admins';
 
     public function __construct(
         public readonly string $adminSecret,
@@ -24,6 +25,12 @@ class Secrets
          * @var array<string, string> $playerPasswords
          */
         public array $playerPasswords = [],
+        /**
+         * Players who can do the same as the admin, but only at their own table
+         *
+         * @var array<string> $tableAdmins player ids
+         */
+        public array $tableAdmins = [],
     ) {
     }
 
@@ -36,6 +43,9 @@ class Secrets
 
         if (! empty($this->playerPasswords)) {
             $data[self::PASSWORDS_KEY] = $this->playerPasswords;
+        }
+        if (! empty($this->tableAdmins)) {
+            $data[self::TABLE_ADMINS_KEY] = $this->tableAdmins;
         }
 
         return $data;
@@ -65,17 +75,40 @@ class Secrets
         return $this->playerSecrets[$playerId->value] ?? null;
     }
 
+    /** Whether this is the passkey of whoever created the draft or event */
     public function checkAdminSecret(?string $secret): bool {
         if ($secret == null) {
             return false;
         }
 
-        return $secret == $this->adminSecret;
+        return $secret === $this->adminSecret;
+    }
+
+    /** Whether this is the passkey of the admin, or of a player who was made admin of this table */
+    public function checkTableAdminSecret(?string $secret): bool
+    {
+        if ($this->checkAdminSecret($secret)) {
+            return true;
+        }
+        $playerId = $secret != null ? $this->playerIdBySecret($secret) : null;
+
+        return $playerId != null && $this->isTableAdmin($playerId);
+    }
+
+    public function isTableAdmin(PlayerId $id): bool
+    {
+        return in_array($id->value, $this->tableAdmins, true);
+    }
+
+    public function setTableAdmin(PlayerId $id, bool $isAdmin): void
+    {
+        $others = array_values(array_diff($this->tableAdmins, [$id->value]));
+        $this->tableAdmins = $isAdmin ? [...$others, $id->value] : $others;
     }
 
     public function playerIdBySecret(string $secret): ?PlayerId {
         foreach($this->playerSecrets as $key => $playerSecret) {
-            if ($playerSecret == $secret) {
+            if ($playerSecret === $secret) {
                 return PlayerId::fromString($key);
             }
         }
@@ -88,7 +121,7 @@ class Secrets
             return false;
         }
 
-        return isset($this->playerSecrets[$id->value]) && $secret == $this->playerSecrets[$id->value];
+        return isset($this->playerSecrets[$id->value]) && $secret === $this->playerSecrets[$id->value];
     }
 
     public function setPassword(PlayerId $id, ?string $password): void
@@ -116,10 +149,11 @@ class Secrets
             $data[self::ADMIN_SECRET_KEY],
             array_filter(
                 $data,
-                fn (string $key) => ! in_array($key, [self::ADMIN_SECRET_KEY, self::PASSWORDS_KEY]),
+                fn (string $key) => ! in_array($key, [self::ADMIN_SECRET_KEY, self::PASSWORDS_KEY, self::TABLE_ADMINS_KEY]),
                 ARRAY_FILTER_USE_KEY,
             ),
             $data[self::PASSWORDS_KEY] ?? [],
+            $data[self::TABLE_ADMINS_KEY] ?? [],
         );
     }
 }

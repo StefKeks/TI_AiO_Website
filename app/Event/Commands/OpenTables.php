@@ -30,12 +30,14 @@ class OpenTables implements Command
         private readonly Event $event,
         /** Don't wait for players that haven't voted yet */
         private readonly bool $force = false,
+        /** Number of the only table to open, the others keep waiting */
+        private readonly ?int $onlyTable = null,
     ) {
     }
 
     public function handle(): void
     {
-        $closed = array_values(array_filter($this->event->tables, fn (EventTable $t) => ! $t->isOpen()));
+        $closed = array_values(array_filter($this->event->tables, fn (EventTable $t) => ! $t->isOpen() && in_array($this->onlyTable, [null, $t->number], true)));
         if (empty($closed)) {
             return;
         }
@@ -146,6 +148,7 @@ class OpenTables implements Command
             $this->event->secrets->adminSecret,
             [],
             array_intersect_key($this->event->secrets->playerPasswords, $atThisTable),
+            array_values(array_filter($this->event->secrets->tableAdmins, fn (string $id) => isset($atThisTable[$id]))),
         );
 
         foreach ($draftPlayers as $draftPlayer) {

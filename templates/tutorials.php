@@ -1,7 +1,7 @@
 <div class="tab" id="tutorials">
     <div class="content-wrap">
         <h3>Tutorials</h3>
-        <p>New to Twilight Imperium, or has it been a while? These videos are by Cardboard Crash Course.</p>
+        <p>New to Twilight Imperium, or has it been a while? The videos are by Cardboard Crash Course.</p>
 
         <h4>Quick guide</h4>
         <p>

@@ -1,0 +1,555 @@
+{
+    "Sardakk N'orr": {
+        "tiles": ["13"],
+        "technologies": ["Exotrireme II", "Valkyrie Particle Weave"],
+        "promissory_notes": ["Tekklar Legion"],
+        "leaders": {
+            "agent": ["T'ro"],
+            "commander": ["G'hom Sek'kus"],
+            "hero": ["Sh'val, Harbinger"]
+        },
+        "mech": "Valkyrie Exoskeleton",
+        "breakthrough": "N'orr Supremacy",
+        "extra": [],
+        "start": {
+            "units": {"carrier": 2, "cruiser": 1, "infantry": 5, "spacedock": 1, "pds": 1},
+            "technologies": []
+        }
+    },
+    "The Arborec": {
+        "tiles": ["5"],
+        "technologies": ["Bioplasmosis", "Letani Warrior II"],
+        "promissory_notes": ["Stymie"],
+        "leaders": {
+            "agent": ["Letani Ospha"],
+            "commander": ["Dirzuga Rophal"],
+            "hero": ["Letani Miasmiala"]
+        },
+        "mech": "Letani Behemoth",
+        "breakthrough": "Psychospore",
+        "extra": [],
+        "start": {
+            "units": {"carrier": 1, "cruiser": 1, "fighter": 2, "infantry": 4, "pds": 1, "spacedock": 1},
+            "technologies": ["Magen Defense Grid"]
+        }
+    },
+    "The Barony of Letnev": {
+        "tiles": ["10"],
+        "technologies": ["L4 Disruptors", "Non-Euclidean Shielding"],
+        "promissory_notes": ["War Funding"],
+        "leaders": {
+            "agent": ["Viscount Unlenn"],
+            "commander": ["Rear Admiral Farran"],
+            "hero": ["Darktalon Treilla"]
+        },
+        "mech": "Dunlain Reaper",
+        "breakthrough": "Gravleash Maneuvers",
+        "extra": [],
+        "start": {
+            "units": {"dreadnought": 1, "carrier": 1, "destroyer": 1, "fighter": 1, "infantry": 3, "spacedock": 1},
+            "technologies": ["Antimass Deflectors", "Plasma Scoring"]
+        }
+    },
+    "The Clan of Saar": {
+        "tiles": ["11"],
+        "technologies": ["Floating Factory II", "Chaos Mapping"],
+        "promissory_notes": ["Ragh's Call"],
+        "leaders": {
+            "agent": ["Captain Mendosa"],
+            "commander": ["Rowl Sarrig"],
+            "hero": ["Gurno Aggero"]
+        },
+        "mech": "Scavenger Zeta",
+        "breakthrough": "Deorbit Barrage",
+        "extra": [],
+        "start": {
+            "units": {"carrier": 2, "cruiser": 1, "fighter": 2, "infantry": 4, "spacedock": 1},
+            "technologies": ["Antimass Deflectors"]
+        }
+    },
+    "The Embers of Muaat": {
+        "tiles": ["4"],
+        "technologies": ["Prototype War Sun II", "Magmus Reactor"],
+        "promissory_notes": ["Fires of the Gashlai"],
+        "leaders": {
+            "agent": ["Umbat"],
+            "commander": ["Magmus"],
+            "hero": ["Adjudicator Ba'al"]
+        },
+        "mech": "Ember Colossus",
+        "breakthrough": "Stellar Genesis",
+        "extra": [
+            {"name": "Supernova tile", "details": "81, for your hero", "count": 1, "set": "PoK"},
+            {"name": "Avernus planet token", "details": "for your breakthrough", "count": 1, "set": "TE"}
+        ],
+        "start": {
+            "units": {"warsun": 1, "fighter": 2, "infantry": 4, "spacedock": 1},
+            "technologies": ["Plasma Scoring"]
+        }
+    },
+    "The Emirates of Hacan": {
+        "tiles": ["16"],
+        "technologies": ["Quantum Datahub Node", "Production Biomes"],
+        "promissory_notes": ["Trade Convoys"],
+        "leaders": {
+            "agent": ["Carth of Golden Sands"],
+            "commander": ["Gila the Silvertongue"],
+            "hero": ["Harrugh Gefhara"]
+        },
+        "mech": "Pride of Kenara",
+        "breakthrough": "Auto-Factories",
+        "extra": [],
+        "start": {
+            "units": {"carrier": 2, "cruiser": 1, "fighter": 2, "infantry": 4, "spacedock": 1},
+            "technologies": ["Sarween Tools", "Antimass Deflectors"]
+        }
+    },
+    "The Federation of Sol": {
+        "tiles": ["1"],
+        "technologies": ["Spec Ops II", "Advanced Carrier II"],
+        "promissory_notes": ["Military Support"],
+        "leaders": {
+            "agent": ["Evelyn DeLouis"],
+            "commander": ["Claire Gibson"],
+            "hero": ["Jace X, 4th Air Legion"]
+        },
+        "mech": "ZS Thunderbolt M2",
+        "breakthrough": "Bellum Gloriosum",
+        "extra": [],
+        "start": {
+            "units": {"carrier": 2, "destroyer": 1, "fighter": 3, "infantry": 5, "spacedock": 1},
+            "technologies": ["Antimass Deflectors", "Neural Motivator"]
+        }
+    },
+    "The Ghosts of Creuss": {
+        "tiles": ["17", "51"],
+        "technologies": ["Dimensional Splicer", "Wormhole Generator"],
+        "promissory_notes": ["Creuss Iff"],
+        "leaders": {
+            "agent": ["Emissary Taivra"],
+            "commander": ["Sai Seravus"],
+            "hero": ["Riftwalker Meian"]
+        },
+        "mech": "Icarus Drive",
+        "breakthrough": "Particle Synthesis",
+        "extra": [
+            {"name": "Creuss wormhole tokens", "details": "alpha and beta", "count": 2, "set": "BaseGame"},
+            {"name": "Creuss wormhole token", "details": "gamma", "count": 1, "set": "PoK"}
+        ],
+        "start": {
+            "units": {"carrier": 1, "destroyer": 2, "fighter": 2, "infantry": 4, "spacedock": 1},
+            "technologies": ["Gravity Drive"]
+        }
+    },
+    "The L1z1x Mindnet": {
+        "tiles": ["6"],
+        "technologies": ["Inheritance Systems", "Super Dreadnought II"],
+        "promissory_notes": ["Cybernetic Enhancements"],
+        "leaders": {
+            "agent": ["I48S"],
+            "commander": ["2RAM"],
+            "hero": ["The Helmsman"]
+        },
+        "mech": "Annihilator",
+        "breakthrough": "Fealty Uplink",
+        "extra": [],
+        "start": {
+            "units": {"dreadnought": 1, "carrier": 1, "fighter": 3, "infantry": 5, "spacedock": 1, "pds": 1},
+            "technologies": ["Plasma Scoring", "Neural Motivator"]
+        }
+    },
+    "The Mentak Coalition": {
+        "tiles": ["2"],
+        "technologies": ["Mirror Computing", "Salvage Operations"],
+        "promissory_notes": ["Promise of Protection"],
+        "leaders": {
+            "agent": ["Suffi An"],
+            "commander": ["S'ula Mentarion"],
+            "hero": ["Ipswitch, Loose Cannon"]
+        },
+        "mech": "Moll Terminus",
+        "breakthrough": "The Table's Grace",
+        "extra": [],
+        "start": {
+            "units": {"carrier": 1, "cruiser": 2, "fighter": 3, "infantry": 4, "pds": 1, "spacedock": 1},
+            "technologies": ["Plasma Scoring", "Sarween Tools"]
+        }
+    },
+    "The Naalu Collective": {
+        "tiles": ["9"],
+        "technologies": ["Neuroglaive", "Hybrid Crystal Fighter II"],
+        "promissory_notes": ["Gift of Prescience"],
+        "leaders": {
+            "agent": ["Z'eu"],
+            "commander": ["M'aban"],
+            "hero": ["The Oracle"]
+        },
+        "mech": "Iconoclast",
+        "breakthrough": "Mindsieve",
+        "extra": [
+            {"name": "Naalu \"0\" token", "details": "", "count": 1, "set": "BaseGame"}
+        ],
+        "start": {
+            "units": {"carrier": 1, "cruiser": 1, "destroyer": 1, "fighter": 3, "infantry": 4, "pds": 1, "spacedock": 1},
+            "technologies": ["Sarween Tools", "Neural Motivator"]
+        }
+    },
+    "The Nekro Virus": {
+        "tiles": ["8"],
+        "technologies": ["Valefar Assimilator X", "Valefar Assimilator Y"],
+        "promissory_notes": ["Antivirus"],
+        "leaders": {
+            "agent": ["Nekro Malleon"],
+            "commander": ["Nekro Acidos"],
+            "hero": ["UNIT.DSGN.FLAYESH"]
+        },
+        "mech": "Mordred",
+        "breakthrough": "Valefar Assimilator Z",
+        "extra": [
+            {"name": "Assimilator tokens", "details": "X and Y", "count": 2, "set": "BaseGame"},
+            {"name": "Dimensional tear tokens", "details": "", "count": 3, "set": "PoK"},
+            {"name": "Assimilator tokens", "details": "Z", "count": 7, "set": "TE"},
+            {"name": "Helios tokens", "details": "", "count": 3, "set": "TE"},
+            {"name": "Helios cards", "details": "", "count": 3, "set": "TE"}
+        ],
+        "start": {
+            "units": {"dreadnought": 1, "carrier": 1, "cruiser": 1, "fighter": 2, "infantry": 2, "spacedock": 1},
+            "technologies": ["Dacxive Animators"]
+        }
+    },
+    "The Universities of Jol-Nar": {
+        "tiles": ["12"],
+        "technologies": ["E-Res Siphons", "Spatial Conduit Cylinder"],
+        "promissory_notes": ["Research Agreement"],
+        "leaders": {
+            "agent": ["Doctor Sucaban"],
+            "commander": ["Agnlan Oln"],
+            "hero": ["Rin, the Master's Legacy"]
+        },
+        "mech": "Shield Paling",
+        "breakthrough": "Specialized Compounds",
+        "extra": [],
+        "start": {
+            "units": {"dreadnought": 1, "carrier": 2, "fighter": 1, "infantry": 2, "spacedock": 1, "pds": 2},
+            "technologies": ["Antimass Deflectors", "Sarween Tools", "Neural Motivator", "Plasma Scoring"]
+        },
+        "without_te": {
+            "leaders": {
+                "commander": ["Ta Zern"]
+            }
+        }
+    },
+    "The Winnu": {
+        "tiles": ["7"],
+        "technologies": ["Lazax Gate Folding", "Hegemonic Trade Policy"],
+        "promissory_notes": ["Acquiescence"],
+        "leaders": {
+            "agent": ["Berekar Berekon"],
+            "commander": ["Rickar Rickani"],
+            "hero": ["Mathis Mathinus"]
+        },
+        "mech": "Reclaimer",
+        "breakthrough": "Imperator",
+        "extra": [],
+        "start": {
+            "units": {"carrier": 1, "cruiser": 1, "fighter": 2, "infantry": 2, "pds": 1, "spacedock": 1},
+            "technologies": []
+        }
+    },
+    "The Xxcha Kingdom": {
+        "tiles": ["14"],
+        "technologies": ["Instinct Training", "Nullification Field"],
+        "promissory_notes": ["Political Favor"],
+        "leaders": {
+            "agent": ["Ggrocuto Rinn"],
+            "commander": ["Elder Qanoj"],
+            "hero": ["Xxekir Grom"]
+        },
+        "mech": "Indomitus",
+        "breakthrough": "Archon's Gift",
+        "extra": [],
+        "start": {
+            "units": {"carrier": 1, "cruiser": 2, "fighter": 3, "infantry": 4, "pds": 1, "spacedock": 1},
+            "technologies": ["Graviton Laser System"]
+        }
+    },
+    "The Yin Brotherhood": {
+        "tiles": ["3"],
+        "technologies": ["Yin Spinner", "Impulse Core"],
+        "promissory_notes": ["Greyfire Mutagen"],
+        "leaders": {
+            "agent": ["Brother Milor"],
+            "commander": ["Brother Omar"],
+            "hero": ["Dannel of the Tenth"]
+        },
+        "mech": "Moyin's Ashes",
+        "breakthrough": "Yin Ascendant",
+        "extra": [],
+        "start": {
+            "units": {"carrier": 2, "destroyer": 1, "fighter": 4, "infantry": 4, "spacedock": 1},
+            "technologies": ["Sarween Tools"]
+        }
+    },
+    "The Yssaril Tribes": {
+        "tiles": ["15"],
+        "technologies": ["Transparasteel Plating", "Mageon Implants"],
+        "promissory_notes": ["Spy Net"],
+        "leaders": {
+            "agent": ["Ssruu"],
+            "commander": ["So Ata"],
+            "hero": ["Kyver, Blade and Key"]
+        },
+        "mech": "Blackshade Infiltrator",
+        "breakthrough": "Deepgloom Executable",
+        "extra": [],
+        "start": {
+            "units": {"carrier": 2, "cruiser": 1, "fighter": 2, "infantry": 5, "pds": 1, "spacedock": 1},
+            "technologies": ["Neural Motivator"]
+        }
+    },
+    "The Argent Flight": {
+        "tiles": ["58"],
+        "technologies": ["Aerie Hololattice", "Strike Wing Alpha II"],
+        "promissory_notes": ["Strike Wing Ambuscade"],
+        "leaders": {
+            "agent": ["Trilossa Aun Mirik"],
+            "commander": ["Trrakan Aun Zulok"],
+            "hero": ["Mirik Aun Sissiri"]
+        },
+        "mech": "Aerie Sentinel",
+        "breakthrough": "Wing Transfer",
+        "extra": [],
+        "start": {
+            "units": {"carrier": 1, "destroyer": 2, "fighter": 2, "infantry": 5, "pds": 1, "spacedock": 1},
+            "technologies": []
+        }
+    },
+    "The Empyrean": {
+        "tiles": ["56"],
+        "technologies": ["Voidwatch", "Aetherstream"],
+        "promissory_notes": ["Dark Pact", "Blood Pact"],
+        "leaders": {
+            "agent": ["Acamar"],
+            "commander": ["Xuange"],
+            "hero": ["Conservator Procyon"]
+        },
+        "mech": "Watcher",
+        "breakthrough": "Void Tether",
+        "extra": [
+            {"name": "Void tether tokens", "details": "for your breakthrough", "count": 2, "set": "TE"}
+        ],
+        "start": {
+            "units": {"carrier": 2, "destroyer": 1, "fighter": 2, "infantry": 4, "spacedock": 1},
+            "technologies": ["Dark Energy Tap"]
+        }
+    },
+    "The Mahact Gene-sorcerers": {
+        "tiles": ["52"],
+        "technologies": ["Crimson Legionnaire II", "Genetic Recombination"],
+        "promissory_notes": ["Scepter of Dominion"],
+        "leaders": {
+            "agent": ["Jae Mir Kan"],
+            "commander": ["Il Na Viroset"],
+            "hero": ["Airo Shir Aur"]
+        },
+        "mech": "Starlancer",
+        "breakthrough": "Vaults of the Heir",
+        "extra": [],
+        "start": {
+            "units": {"dreadnought": 1, "carrier": 1, "cruiser": 1, "fighter": 2, "infantry": 3, "spacedock": 1},
+            "technologies": ["Predictive Intelligence", "Bio-Stims"]
+        }
+    },
+    "The Naaz-Rokha Alliance": {
+        "tiles": ["57"],
+        "technologies": ["Pre-Fab Arcologies", "Supercharge"],
+        "promissory_notes": ["Black Market Forgery"],
+        "leaders": {
+            "agent": ["Garv and Gunn"],
+            "commander": ["Dart and Tai"],
+            "hero": ["Hesh and Prit"]
+        },
+        "mech": "Eidolon / Z-Grav Eidolon",
+        "breakthrough": "Absolute Synergy",
+        "extra": [],
+        "start": {
+            "units": {"carrier": 2, "destroyer": 1, "fighter": 2, "infantry": 3, "mech": 1, "spacedock": 1},
+            "technologies": ["Psychoarchaeology", "AI Development Algorithm"]
+        }
+    },
+    "The Nomad": {
+        "tiles": ["53"],
+        "technologies": ["Memoria II", "Temporal Command Suite"],
+        "promissory_notes": ["The Cavalry"],
+        "leaders": {
+            "agent": ["Field Marshal Mercer", "The Thundarian", "Artuno the Betrayer"],
+            "commander": ["Navarch Feng"],
+            "hero": ["Ahk-Syl Siven"]
+        },
+        "mech": "Quantum Manipulator",
+        "breakthrough": "Thunder's Paradox",
+        "extra": [],
+        "start": {
+            "units": {"carrier": 1, "destroyer": 1, "fighter": 3, "flagship": 1, "infantry": 4, "spacedock": 1},
+            "technologies": ["Sling Relay"]
+        }
+    },
+    "The Titans of Ul": {
+        "tiles": ["55"],
+        "technologies": ["Hel-Titan II", "Saturn Engine II"],
+        "promissory_notes": ["Terraform"],
+        "leaders": {
+            "agent": ["Tellurian"],
+            "commander": ["Tungstantus"],
+            "hero": ["Ul the Progenitor"]
+        },
+        "mech": "Hecatoncheires",
+        "breakthrough": "Slumberstate Computing",
+        "extra": [
+            {"name": "Sleeper tokens", "details": "", "count": 5, "set": "PoK"},
+            {"name": "Attachment tokens", "details": "Terraform and Ul the Progenitor", "count": 2, "set": "PoK"}
+        ],
+        "start": {
+            "units": {"dreadnought": 1, "cruiser": 2, "fighter": 2, "infantry": 3, "spacedock": 1},
+            "technologies": ["Antimass Deflectors", "Scanlink Drone Network"]
+        }
+    },
+    "The Vuil'raith Cabal": {
+        "tiles": ["54"],
+        "technologies": ["Dimensional Tear II", "Vortex"],
+        "promissory_notes": ["Crucible"],
+        "leaders": {
+            "agent": ["The Stillness of Stars"],
+            "commander": ["That Which Molds Flesh"],
+            "hero": ["It Feeds on Carrion"]
+        },
+        "mech": "Reanimator",
+        "breakthrough": "Al'raith Ix Ianovar",
+        "extra": [
+            {"name": "Dimensional tear tokens", "details": "", "count": 3, "set": "PoK"}
+        ],
+        "start": {
+            "units": {"dreadnought": 1, "carrier": 1, "cruiser": 1, "fighter": 3, "infantry": 3, "spacedock": 1},
+            "technologies": ["Self-Assembly Routines"]
+        }
+    },
+    "The Council Keleres": {
+        "tiles": [],
+        "technologies": ["Executive Order", "Agency Supply Network"],
+        "promissory_notes": ["Keleres Rider"],
+        "leaders": {
+            "agent": ["Xander Alexin Victori III"],
+            "commander": ["Suffi An"],
+            "hero": ["Harka Leeds", "Odlynn Myrr", "Kuuasi Aun Jalatai"]
+        },
+        "mech": "Omniopiares",
+        "breakthrough": "I.I.H.Q. Modernization",
+        "extra": [
+            {"name": "Custodia Vigilia", "details": "planet card and its ability card", "count": 2, "set": "PoK"}
+        ],
+        "start": {
+            "units": {"infantry": 2, "carrier": 2, "fighter": 2, "cruiser": 1, "spacedock": 1},
+            "technologies": []
+        },
+        "without_te": {
+            "technologies": ["I.I.H.Q. Modernization", "Agency Supply Network"]
+        }
+    },
+    "Last Bastion": {
+        "tiles": ["92"],
+        "technologies": ["Proxima Targeting VI", "4X41C \"Helios\" V2"],
+        "promissory_notes": ["Raise the Standard"],
+        "leaders": {
+            "agent": ["Dame Briar"],
+            "commander": ["Nip and Tuck"],
+            "hero": ["Lyra Keen"]
+        },
+        "mech": "A3 Valiance",
+        "breakthrough": "The Icon",
+        "extra": [
+            {"name": "Galvanize tokens", "details": "the setup rules say 8, the list of components 7", "count": 7, "set": "TE"},
+            {"name": "Helios tokens", "details": "", "count": 3, "set": "TE"},
+            {"name": "Helios cards", "details": "", "count": 3, "set": "TE"},
+            {"name": "Legendary ability card", "details": "Ordinian", "count": 1, "set": "TE"}
+        ],
+        "start": {
+            "units": {"infantry": 3, "spacedock": 1, "fighter": 2, "carrier": 1, "dreadnought": 1, "cruiser": 1},
+            "technologies": []
+        }
+    },
+    "The Ral Nel Consortium": {
+        "tiles": ["93"],
+        "technologies": ["Nanomachines", "Linkship II"],
+        "promissory_notes": ["Nano-Link Permit"],
+        "leaders": {
+            "agent": ["Kan Kip Rel"],
+            "commander": ["Watchful Ojz"],
+            "hero": ["Director Nel"]
+        },
+        "mech": "Alarum",
+        "breakthrough": "Data Skimmer",
+        "extra": [],
+        "start": {
+            "units": {"infantry": 4, "carrier": 1, "fighter": 2, "dreadnought": 1, "pds": 2, "destroyer": 1, "spacedock": 1},
+            "technologies": []
+        }
+    },
+    "The Deepwrought Scholarate": {
+        "tiles": ["95"],
+        "technologies": ["Hydrothermal Mining", "Radical Advancement"],
+        "promissory_notes": ["Share Knowledge"],
+        "leaders": {
+            "agent": ["Doctor Carrina"],
+            "commander": ["Aello"],
+            "hero": ["Ta Zern"]
+        },
+        "mech": "Eanautic",
+        "breakthrough": "Visionaria Select",
+        "extra": [
+            {"name": "Ocean cards", "details": "", "count": 5, "set": "TE"}
+        ],
+        "start": {
+            "units": {"infantry": 3, "spacedock": 1, "fighter": 4, "carrier": 1, "dreadnought": 1},
+            "technologies": []
+        }
+    },
+    "The Crimson Rebellion": {
+        "tiles": ["94", "118"],
+        "technologies": ["Subatomic Splicer", "Exile II"],
+        "promissory_notes": ["Sever"],
+        "leaders": {
+            "agent": ["Ahk Ravin"],
+            "commander": ["Ahk Siever"],
+            "hero": ["Homesick Phantom"]
+        },
+        "mech": "Revenant",
+        "breakthrough": "Resonance Generator",
+        "extra": [
+            {"name": "Breach tokens", "details": "", "count": 7, "set": "TE"},
+            {"name": "Sever token", "details": "", "count": 1, "set": "TE"}
+        ],
+        "start": {
+            "units": {"infantry": 4, "spacedock": 1, "fighter": 3, "pds": 1, "carrier": 1, "destroyer": 2},
+            "technologies": []
+        }
+    },
+    "The Firmament / The Obsidian": {
+        "tiles": ["96a", "96b"],
+        "technologies": ["Planesplitter", "Neural Parasite"],
+        "promissory_notes": ["Black Ops", "Malevolency"],
+        "leaders": {
+            "agent": ["Myru Vos", "Vos Hollow"],
+            "commander": ["Captain Aroz", "Aroz Hollow"],
+            "hero": ["Sharsiss", "Sharsiss Hollow"]
+        },
+        "mech": "Viper EX-23 / Viper Hollow",
+        "breakthrough": "The Sowing / The Reaping",
+        "extra": [
+            {"name": "Plot cards", "details": "", "count": 5, "set": "TE"}
+        ],
+        "start": {
+            "units": {"infantry": 3, "carrier": 1, "fighter": 3, "cruiser": 1, "destroyer": 1, "spacedock": 1},
+            "technologies": []
+        }
+    }
+}

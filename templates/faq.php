@@ -48,27 +48,6 @@
             The optimal value of a system, then, is just the total of all the planet's optimal values.
         </p>
 
-        <h4>How long can my draft stay online?</h4>
-        <p>
-            Well, that kind of depends on how popular this gets. Hosting isn't free, sadly, so I'm planning to weed out drafts older than one year every so often.
-        </p>
-
-        <h4>Can I help?</h4>
-        <p>
-            Sure you can! This is an open source project, if you're a programmer you can check out if there's any <a href="https://github.com/shenanigans-be/miltydraft/issues" target="_blank">open issues</a> you might want to tacke.<br />
-            If you're not technically inclined: you can make a paypal donation to help pay for hosting-costs. <br />
-            Please don't feel like you have to. I'm more than happy to keep this site running by myself as my gift to a wonderful community.
-        </p>
-        <form action="https://www.paypal.com/donate" method="post" target="_top">
-            <input type="hidden" name="business" value="5JW6PWQTX8C58" />
-            <input type="hidden" name="no_recurring" value="0" />
-            <input type="hidden" name="item_name" value="Hi there! Thank you so much for considering a donation to the Miltydraft tool." />
-            <input type="hidden" name="currency_code" value="EUR" />
-            <input type="image" src="https://www.paypalobjects.com/en_US/i/btn/btn_donate_SM.gif" border="0" name="submit" title="PayPal - The safer, easier way to pay online!" alt="Donate with PayPal button" />
-            <img alt="" border="0" src="https://www.paypal.com/en_BE/i/scr/pixel.gif" width="1" height="1" />
-        </form>
-
-
         <h4>Why only five players without PoK?</h4>
         <p>
             Technically it could go up to six (6 is a hard limit because there are only 12 red tiles in the base game), but here's why only five:<br />
@@ -78,12 +57,22 @@
             I might implement all this and you'll be able to go up to six, I'm working my way through feedback and feature requests, but I also have a day job.
         </p>
 
-        <h4>I picked Council Keleres and my homesystem doesn't show up on the map!</h4>
+        <h4>How do the Council Keleres get their home system?</h4>
         <p>
-            It's difficult to integrate Keleres into the draft gracefully. There are a lot of differing opinions on how/when they should pick their
-            flavor and it just seemed like the best option to leave it up to each group to decide amongst themselves. So because of that — in short — no: The Council's homesystem doesn't show up because the draft system doesn't know what the correct system is.
+            They don't have one of their own: they use the home system, tokens and hero of the Mentak, the Xxcha or the Argent Flight, whichever of them nobody plays. As soon as everyone has a faction, the player of the Keleres chooses one at the top of the draft page. After that it's on the map and in the component checklist.<br />
+            The Keleres can't play without one, so at least one of these three factions has to stay free. If it comes to that, the draft doesn't let you pick the last one (or the Keleres, if all three are taken).
         </p>
 
+        <h4>What do I need from the boxes?</h4>
+        <p>
+            Once the draft is done, there's a component checklist for every player. It has one list with everything that belongs to your faction, one for everything in your color, and what you put on the table before the first round. You can tick what you have, print it, or use it to pack up after the game.
+        </p>
+
+        <h4>What can the game tracker do?</h4>
+        <p>
+            Once the draft is done you can start the game right away: names, factions, seats and galactic events are already filled in. It keeps track of strategy cards, turns, phases, objectives, victory points, the speaker and how long everyone is thinking.<br />
+            Everyone who has claimed their name can use it on their own phone, or one person does it for the whole table. Anything can be undone, and the log shows who entered what. If something usually isn't allowed you can do it anyway, because some cards break the rules.
+        </p>
 
         <h4>What's your privacy policy?</h4>
         <p>
@@ -96,6 +85,13 @@
             Once you claim a player your browser will remember you for this draft, so you don't have to keep this tab open the whole time. <br />
             If you lose access to whatever browser/device you claimed your place on the admin can make picks for you.<br />
             Pretty much the same thing happens for admins though, so if both the admin and you lose access at the same time then you're pretty much boned.
+        </p>
+
+        <h4>Can players be admins as well?</h4>
+        <p>
+            Yes, whoever created the draft (the organiser) can choose them: either in the setup, or later with the "Make admin" button next to a name. Any number of players can be an admin, but once you use this every table keeps at least one.<br />
+            They can pick for others, undo picks, release names, change the player order and restart the game tracker, but only at their own table. Slices and factions are the same for all tables, so with several tables only the organiser can change those. Only the organiser can choose admins.<br />
+            Being an admin belongs to the name, so whoever claims that name first is the admin. Admins should claim their name early, preferably with a password.
         </p>
 
         <h4>This thing is awesome!</h4>
@@ -117,14 +113,5 @@
         <p>
             You can ask the admin to Undo the last pick. The undo button can be found in the admin's "Log" tab.
         </p>
-
-        <h4><strong style="opacity: 0.6">June 2023</strong>: What's all this new stuff?</h4>
-        <p>
-            <?php if (! \App\TwilightImperium\Edition::DISCORDANT_STARS->isArchived()) : ?>
-            The tool now supports the Discordant Stars expansion (big shoutout to <a href="https://github.com/JoelNarr" target="_blank">JoelNarr</a> who did most of the work)<br />
-            <?php endif; ?>
-            and I've added functionality for admins to regenerate the options if they're not entirely to their liking. As well as a "slice"-view in the map tab.
-        </p>
-
     </div>
 </div>

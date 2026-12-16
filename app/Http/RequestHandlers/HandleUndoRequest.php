@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Http\RequestHandlers;
 
 use App\Draft\Commands\UndoLastPick;
+use App\Http\ChangesDrafts;
 use App\Http\HttpResponse;
 use App\Http\JsonResponse;
 
-class HandleUndoRequest extends DraftRequestHandler
+class HandleUndoRequest extends DraftRequestHandler implements ChangesDrafts
 {
     public function handle(): HttpResponse
     {
@@ -20,7 +21,7 @@ class HandleUndoRequest extends DraftRequestHandler
 
         $adminSecret = $this->request->get('admin');
 
-        if (! $draft->secrets->checkAdminSecret($adminSecret)) {
+        if (! $draft->secrets->checkTableAdminSecret($adminSecret)) {
             return $this->error('Only the admin can undo picks', 403);
         }
 

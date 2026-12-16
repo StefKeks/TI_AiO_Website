@@ -30,7 +30,7 @@ class CleanUpDrafts implements Command
         $deleted = 0;
 
         foreach ($this->drafts->allIds() as $id) {
-            if ($this->drafts->lastChange($id) >= $deleteBefore) {
+            if (max($this->drafts->lastChange($id), app()->games()->lastChange($id)) >= $deleteBefore) {
                 continue;
             }
 
@@ -45,6 +45,7 @@ class CleanUpDrafts implements Command
                 $archive->add(DraftRecord::fromDraft($draft));
             }
             $this->drafts->delete($id);
+            app()->games()->delete($id);
             $deleted++;
         }
 

@@ -24,6 +24,12 @@ use App\TwilightImperium\GalacticEvent;
 
 class HandleGenerateDraftRequest extends RequestHandler
 {
+    private const NO_ADMINS = 'Choose at least one admin for each table';
+
+    /** 20 tables with 8 players */
+    private const MAX_PLAYERS = 160;
+    private const MAX_NAME_LENGTH = 60;
+
     private Settings $settings;
 
     public function __construct(HttpRequest $request)
@@ -50,7 +56,22 @@ class HandleGenerateDraftRequest extends RequestHandler
             return $this->error($e->getMessage(), 400);
         }
 
-        $draft = dispatch(new GenerateDraft($this->settings, $this->adminPassword()));
+        $tableAdmins = $this->tableAdmins();
+        if ($tableAdmins === []) {
+            return $this->error(self::NO_ADMINS, 400);
+        }
+
+        try {
+            $draft = dispatch(new GenerateDraft($this->settings, $this->adminPassword()));
+        } catch (InvalidDraftSettingsException $e) {
+            // there might be no slices with these settings
+            return $this->error($e->getMessage(), 400);
+        }
+        foreach ($tableAdmins === null ? [] : $draft->players as $player) {
+            if (in_array($player->name, $tableAdmins, true)) {
+                $draft->secrets->setTableAdmin($player->id, true);
+            }
+        }
 
         app()->repository->save($draft);
 
@@ -67,24 +88,45 @@ class HandleGenerateDraftRequest extends RequestHandler
 
     private function numberOfBans(): int
     {
-        return (int) $this->request->get('num_bans', 0);
+        // more than there are factions is impossible anyway
+        return min((int) $this->request->get('num_bans', 0), 1000);
+    }
+
+    /** @return ?array<string> names of players, null if the organiser is the only admin */
+    private function tableAdmins(): ?array
+    {
+        if ($this->request->get('choose_admins') != 'on') {
+            return null;
+        }
+
+        // these are the positions in the list of players
+        return array_values(array_intersect_key(
+            $this->settings->playerNames,
+            array_flip(array_filter((array) $this->request->get('table_admins', []), is_numeric(...))),
+        ));
     }
 
     /** Multiple tables and/or a ban vote */
     private function handleEvent(): HttpResponse
     {
+        $tableAdmins = $this->tableAdmins();
+        if ($tableAdmins === []) {
+            return $this->error(self::NO_ADMINS, 400);
+        }
+
         try {
             $event = dispatch(new CreateEvent(
                 $this->settings,
                 $this->numberOfTables(),
                 new BanSettings(
                     $this->numberOfBans(),
-                    VoteScope::tryFrom((string) $this->request->get('vote_scope', '')) ?? VoteScope::SHARED,
-                    TieBreak::tryFrom((string) $this->request->get('tie_break', '')) ?? TieBreak::BACKUP,
+                    VoteScope::tryFrom($this->textParameter('vote_scope')) ?? VoteScope::SHARED,
+                    TieBreak::tryFrom($this->textParameter('tie_break')) ?? TieBreak::BACKUP,
                 ),
                 $this->request->get('seat_in_order') == 'on',
                 $this->adminPassword(),
                 $this->numberOfBans() == 0 ? [] : $this->drawGalacticEvents(),
+                $tableAdmins ?? [],
             ));
         } catch (InvalidDraftSettingsException $e) {
             return $this->error($e->getMessage(), 400);
@@ -118,16 +160,21 @@ class HandleGenerateDraftRequest extends RequestHandler
 
     private function adminPassword(): string
     {
-        $password = $this->request->get('admin_password', '');
+        return trim($this->textParameter('admin_password'));
+    }
 
-        return is_string($password) ? trim($password) : '';
+    private function textParameter(string $key): string
+    {
+        $value = $this->request->get($key, '');
+
+        return is_string($value) ? $value : '';
     }
 
     private function settingsFromRequest(): Settings
     {
         $playerNames = [];
-        for ($i = 0; $i < $this->request->get('num_players'); $i++) {
-            $playerNames[] = trim($this->request->get('player')[$i] ?? '');
+        for ($i = 0; $i < min((int) $this->request->get('num_players'), self::MAX_PLAYERS); $i++) {
+            $playerNames[] = mb_substr(trim($this->request->get('player')[$i] ?? ''), 0, self::MAX_NAME_LENGTH);
         }
 
         $allianceMode = (bool) $this->request->get('alliance_on', false);
@@ -163,12 +210,12 @@ class HandleGenerateDraftRequest extends RequestHandler
             (float) $this->request->get('min_res'),
             (float) $this->request->get('min_total'),
             (float) $this->request->get('max_total'),
-            $this->request->get('custom_factions') ?? [],
+            (array) $this->request->get('custom_factions', []),
             $customSlices,
             $allianceMode,
             $allianceMode ? AllianceTeamMode::from($this->request->get('alliance_teams')) : null,
             $allianceMode ? AllianceTeamPosition::from($this->request->get('alliance_teams_position')) : null,
-            $allianceMode ? $this->request->get('force_double_picks') == 'on' : null,
+            $allianceMode ? in_array($this->request->get('force_double_picks'), ['on', 'true'], true) : null,
             $this->galacticEventsMarkedAs('forced'),
             $this->request->get('show_timer') == 'on',
         );
@@ -177,7 +224,7 @@ class HandleGenerateDraftRequest extends RequestHandler
     protected function tileSetsFromRequest()
     {
         $sets = [Edition::BASE_GAME];
-        foreach($this->request->get('tileSets', []) as $key => $value) {
+        foreach((array) $this->request->get('tileSets', []) as $key => $value) {
             $edition = Edition::from($key);
             if ($value == 'on' && ! in_array($edition, $sets) && ! $edition->isArchived()) {
                 $sets[] = $edition;
@@ -190,7 +237,7 @@ class HandleGenerateDraftRequest extends RequestHandler
     protected function factionSetsFromRequest()
     {
         $sets = [];
-        foreach($this->request->get('factionSets', []) as $key => $value) {
+        foreach((array) $this->request->get('factionSets', []) as $key => $value) {
             $edition = Edition::from($key);
             if ($value == 'on' && ! $edition->isArchived()) {
                 $sets[] = $edition;

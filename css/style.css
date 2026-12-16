@@ -1689,6 +1689,59 @@ strong {
         color: #FEFCF8;
     }
 }
+.table-admin {
+    display: none;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    background-color: #8d6e00;
+    color: #FFF;
+}
+#draft .players .player > .table-admin {
+    position: absolute;
+    bottom: 100%;
+    left: 15px;
+    margin-bottom: -10px;
+}
+#draft .toggle-admin, #confirm-for, #only-order-help {
+    display: none;
+}
+#draft .toggle-admin {
+    margin-top: 5px;
+    background: none;
+    border: 2px solid rgba(128, 128, 128, 0.6);
+    color: inherit;
+}
+#regen-options label.disabled {
+    opacity: 0.4;
+}
+.player .is-admin {
+    display: none;
+}
+.choosing-admins .player .is-admin {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    margin: 0;
+    transform: translateY(-50%);
+    font-size: 1em;
+}
+.choosing-admins .player {
+    position: relative;
+}
+.choosing-admins .player input[type=text] {
+    padding-right: 100px;
+}
+.player .is-admin input {
+    width: auto;
+    margin: 0;
+}
 .page-tools {
     display: flex;
     flex-wrap: wrap;
@@ -1780,3 +1833,33 @@ strong {
     }
 }
 /*# sourceMappingURL=style.css.map */
+
+#keleres-choice {
+  margin: 20px 0;
+  padding: 15px 20px;
+  border: 2px solid #38618f;
+  border-radius: 6px;
+}
+#keleres-choice h3 {
+  margin-top: 0;
+}
+#keleres-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+#keleres-options button {
+  margin: 0;
+}
+#keleres-options button[aria-pressed=true] {
+  background-color: #2e7d32;
+}
+
+.option.blocked {
+  opacity: 0.6;
+}
+.blocked-help {
+  font-size: 14px;
+  line-height: 1.3;
+}

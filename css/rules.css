@@ -1,0 +1,337 @@
+/* Rules overview */
+.rules-overview {
+    --line: rgba(128, 128, 128, 0.4);
+    --box: rgba(128, 128, 128, 0.1);
+    --text: #16232c;
+    --blue: #1976b8;
+    --green: #2e8b40;
+    --yellow: #b08a00;
+    --red: #c62f2f;
+    --new: #7a4fc9;
+    font-family: 'Source Sans Pro', sans-serif;
+    font-size: 16px;
+    line-height: 1.4;
+    color: var(--text);
+    padding-bottom: 40px;
+}
+
+@media (prefers-color-scheme: dark) {
+    .rules-overview {
+        --text: #FEFCF8;
+        --new: #a98bea;
+    }
+}
+
+.rules-overview [hidden],
+.rules-overview .no-match,
+.rules-overview.hide-te [data-set="te"],
+.rules-overview.hide-pok [data-set="pok"],
+.rules-overview.hide-pok.hide-te [data-set="pok te"],
+.rules-overview:not(.hide-te) [data-set="no-te"],
+.rules-overview.searching .part h3,
+.rules-overview .nothing-found {
+    display: none !important;
+}
+
+.rules-overview.nothing .nothing-found {
+    display: block !important;
+}
+
+.rules-overview p,
+.rules-overview li,
+.rules-overview td,
+.rules-overview th,
+.rules-overview summary {
+    font-size: 16px;
+    line-height: 1.4;
+    color: var(--text);
+}
+
+.rules-overview p {
+    margin: 0 0 8px;
+}
+
+.rules-overview strong,
+.rules-overview th {
+    font-family: inherit;
+    font-weight: 600;
+    text-transform: none;
+    color: inherit;
+}
+
+.rules-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.rules-tools .switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rules-tools .switch button {
+    margin: 0;
+}
+
+.rules-tools .switch button:not(.active) {
+    background: transparent;
+    color: var(--text);
+    box-shadow: inset 0 0 0 2px var(--line);
+}
+
+.rules-tools .sets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+}
+
+.rules-tools label {
+    width: auto;
+    margin: 0;
+    padding: 6px 0;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.rules-overview .boxes {
+    columns: 340px 3;
+    column-gap: 16px;
+}
+
+.rules-overview .boxes > section {
+    break-inside: avoid;
+    margin: 0 0 16px;
+    padding: 14px 16px 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--box);
+}
+
+.rules-overview .boxes > .wide {
+    column-span: all;
+    margin-top: 16px;
+}
+
+.rules-overview .boxes > .new {
+    border-color: var(--new);
+}
+
+.rules-overview h4 {
+    margin: 0 0 8px;
+    font-size: 1.25em;
+    line-height: 1.2;
+}
+
+.rules-overview h3 {
+    margin: 32px 0 12px;
+}
+
+.rules-overview ol,
+.rules-overview ul {
+    margin: 0 0 8px;
+    padding-left: 22px;
+}
+
+.rules-overview ul {
+    list-style: disc;
+}
+
+.rules-overview ol {
+    list-style: decimal;
+}
+
+.rules-overview ol ol {
+    margin-bottom: 4px;
+}
+
+.rules-overview li {
+    margin: 0 0 3px;
+}
+
+.rules-overview summary {
+    cursor: pointer;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.rules-overview .set {
+    display: inline-block;
+    padding: 0 7px;
+    border-radius: 9px;
+    font-family: 'Source Sans Pro', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 18px;
+    text-transform: none;
+    white-space: nowrap;
+    vertical-align: middle;
+    color: #fff;
+    background: #5a6b78;
+}
+
+.rules-overview .set-te {
+    background: #6d45b8;
+}
+
+.rules-overview table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 8px;
+}
+
+.rules-overview th,
+.rules-overview td {
+    padding: 6px 10px 6px 0;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--line);
+}
+
+.rules-overview tbody th {
+    white-space: nowrap;
+}
+
+.rules-overview .dot {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    font: 600 12px/18px 'Source Sans Pro', sans-serif;
+    text-align: center;
+    color: #fff;
+}
+
+.rules-overview .dot.blue { background: var(--blue); }
+.rules-overview .dot.green { background: var(--green); }
+.rules-overview .dot.yellow { background: var(--yellow); }
+.rules-overview .dot.red { background: var(--red); }
+
+.rules-overview .search-technologies {
+    width: 100%;
+    max-width: 420px;
+    padding: 10px 12px;
+    font-size: 16px;
+}
+
+.rules-overview .faction {
+    margin-bottom: 24px;
+}
+
+.rules-overview .technologies {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+    gap: 12px;
+}
+
+.rules-overview .technology {
+    padding: 10px 14px 4px;
+    border: 1px solid var(--line);
+    border-left: 5px solid var(--line);
+    border-radius: 6px;
+    background: var(--box);
+}
+
+.rules-overview .color-blue { border-left-color: var(--blue); }
+.rules-overview .color-green { border-left-color: var(--green); }
+.rules-overview .color-yellow { border-left-color: var(--yellow); }
+.rules-overview .color-red { border-left-color: var(--red); }
+.rules-overview .breakthrough { border-left-color: var(--new); }
+
+.rules-overview h5 {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0 0 4px;
+    font: 600 17px/1.25 'Source Sans Pro', sans-serif;
+    text-transform: none;
+    color: var(--text);
+}
+
+.rules-overview .needs {
+    display: inline-flex;
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+.rules-overview .stats {
+    font-weight: 600;
+    font-size: 15px;
+}
+
+.rules-overview .note {
+    font-size: 14px;
+    opacity: 0.85;
+}
+
+.rules-overview .credits {
+    margin-top: 32px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+}
+
+.rules-overview .credits p {
+    font-size: 14px;
+    max-width: 900px;
+}
+
+@media (max-width: 700px) {
+    .rules-overview tr,
+    .rules-overview td,
+    .rules-overview th {
+        display: block;
+        border: none;
+        padding: 0;
+    }
+
+    .rules-overview thead {
+        display: none;
+    }
+
+    .rules-overview tr {
+        padding: 8px 0;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .rules-overview td + td::before {
+        content: 'Secondary: ';
+        font-weight: 600;
+    }
+
+    .rules-overview .units thead {
+        display: block;
+    }
+
+    .rules-overview .units tr {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1.2fr 1fr 1.2fr;
+    }
+
+    /* abilities get their own line */
+    .rules-overview .units td:last-child {
+        grid-column: 1 / -1;
+    }
+
+    .rules-overview .units td[colspan] {
+        grid-column: span 3;
+    }
+
+    .rules-overview .units th:nth-child(6) {
+        display: none;
+    }
+
+    .rules-overview .units td::before {
+        content: none;
+    }
+}
+
+@media print {
+    .rules-tools,
+    .page-tools {
+        display: none !important;
+    }
+}

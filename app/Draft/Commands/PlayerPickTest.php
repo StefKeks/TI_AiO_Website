@@ -34,7 +34,7 @@ class PlayerPickTest extends TestCase
         ];
         yield 'Picking faction' => [
             'category' => PickCategory::FACTION,
-            'pick' => 'Mahact',
+            'pick' => 'first',
         ];
         yield 'Picking slice' => [
             'category' => PickCategory::SLICE,
@@ -42,10 +42,35 @@ class PlayerPickTest extends TestCase
         ];
     }
 
+    /** Factions are different for every draft */
+    private function option(string $pick): string
+    {
+        return $pick == 'first' ? $this->testDraft->factionPool[0]->name : $pick;
+    }
+
+    public static function thingsThatAreNotOnOffer()
+    {
+        yield 'Unknown faction' => [PickCategory::FACTION, 'Foo'];
+        yield 'Slice that does not exist' => [PickCategory::SLICE, '8'];
+        yield 'Position that does not exist' => [PickCategory::POSITION, '6'];
+        yield 'Not a number' => [PickCategory::POSITION, '01'];
+        yield 'Nothing' => [PickCategory::SLICE, ''];
+    }
+
+    #[Test]
+    #[DataProvider('thingsThatAreNotOnOffer')]
+    public function itOnlyAcceptsOptions(PickCategory $category, string $pick): void
+    {
+        $this->expectException(InvalidPickException::class);
+
+        (new PlayerPick($this->testDraft, new Pick($this->testDraft->currentPlayerId, $category, $pick)))->handle();
+    }
+
     #[Test]
     #[DataProvider('picks')]
     public function itCanPerformPick(PickCategory $category, string $pick): void
     {
+        $pick = $this->option($pick);
         $playerId = $this->testDraft->currentPlayerId;
         $pickCmd = new PlayerPick($this->testDraft, new Pick($playerId, $category, $pick));
 
@@ -71,6 +96,7 @@ class PlayerPickTest extends TestCase
     #[DataProvider('picks')]
     public function itSavesPickInLog(PickCategory $category, string $pick): void
     {
+        $pick = $this->option($pick);
         $playerId = PlayerId::fromString(array_key_first($this->testDraft->players));
 
         $pickVo = new Pick($playerId, $category, $pick);
@@ -103,6 +129,7 @@ class PlayerPickTest extends TestCase
     #[DataProvider('picks')]
     public function itThrowsAnErrorWhenPickCategoryIsPicked(PickCategory $category, string $pick): void
     {
+        $pick = $this->option($pick);
         $playerId = PlayerId::fromString(array_key_first($this->testDraft->players));
         $pickCmd = new PlayerPick($this->testDraft, new Pick($playerId, $category, $pick));
         $pickCmd->handle();
@@ -116,6 +143,7 @@ class PlayerPickTest extends TestCase
     #[DataProvider('picks')]
     public function itThrowsAnErrorWhenPickWasAlreadyPicked(PickCategory $category, string $pick): void
     {
+        $pick = $this->option($pick);
         $player1Id = PlayerId::fromString(array_key_first($this->testDraft->players));
         $player2Id = PlayerId::fromString(array_key_last($this->testDraft->players));
         $pickCmd = new PlayerPick($this->testDraft, new Pick($player1Id, $category, $pick));

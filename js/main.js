@@ -92,7 +92,7 @@ $(document).ready(function () {
             let data = JSON.parse(request.responseText);
 
             if (data.error) {
-                $('#error').show().html(data.error);
+                $('#error').show().text(data.error);
                 loading(false);
             } else if (data.event) {
                 save_setup();
@@ -128,6 +128,12 @@ $(document).ready(function () {
     });
 
     $('.draft-faction').on('change', update_custom_factions);
+
+    $('#choose_admins').on('change', update_admin_options);
+    $('#all-admins').on('click', function (e) {
+        e.preventDefault();
+        $('.player:lt(' + $('#num_players').val() + ') .is-admin input').prop('checked', true);
+    });
 
     $('#num_tables').on('change', update_player_count);
     $('#num_bans, input[name="vote_scope"]').on('change', update_vote_options);
@@ -198,6 +204,18 @@ function add_player_inputs(numPlayers) {
         }
         $('.players_inputs').append($team);
     }
+
+    $('.players_inputs .player').each((i, el) => {
+        if ($(el).find('.is-admin').length) return;
+        // the value is the position in the list, because names can still change
+        $(el).append($('<label class="check is-admin">').append($('<input type="checkbox" name="table_admins[]" />').val(i), ' Admin'));
+    });
+}
+
+function update_admin_options() {
+    const choosing = $('#choose_admins').is(':checked');
+    $('#admins_help').toggle(choosing);
+    $('.players_inputs').toggleClass('choosing-admins', choosing);
 }
 
 function toggleExpansion($checkbox) {
@@ -357,5 +375,8 @@ function update_player_count() {
     $('#num_players').attr('max', maxPlayers).val(numPlayers);
     $('#add-player').toggle(numPlayers < maxPlayers);
     update_table_options(numPlayers);
-    $('.player:gt(' + (numPlayers - 1) + ')').hide().find('input').val('');
+    const $unused = $('.player:gt(' + (numPlayers - 1) + ')').hide();
+    $unused.find('input[type=text]').val('');
+    $unused.find('input[type=checkbox]').prop('checked', false);
+    update_admin_options();
 }

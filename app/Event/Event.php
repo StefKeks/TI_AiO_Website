@@ -95,12 +95,25 @@ class Event
     public function unclaim(PlayerId $id, ?string $secret, ?string $adminSecret): void
     {
         $player = $this->playerBeforeDraft($id);
-        if (! $this->secrets->checkAdminSecret($adminSecret) && ! $this->secrets->checkPlayerSecret($id, $secret)) {
+        if (! $this->isAdminOf($player->table, $adminSecret) && ! $this->secrets->checkPlayerSecret($id, $secret)) {
             throw EventException::notAllowed();
         }
         // $player->voted is kept on purpose, so that nobody gets to vote twice
         $player->claimed = false;
         $this->secrets->removeSecretForPlayer($id);
+    }
+
+    /** Table admins only have a say at their own table */
+    public function isAdminOf(int $table, ?string $secret): bool
+    {
+        if ($this->secrets->checkAdminSecret($secret)) {
+            return true;
+        }
+        $playerId = $secret != null ? $this->secrets->playerIdBySecret($secret) : null;
+
+        return $playerId != null
+            && $this->secrets->isTableAdmin($playerId)
+            && $this->players[$playerId->value]->table == $table;
     }
 
     /**
@@ -166,7 +179,11 @@ class Event
         return [
             'id' => $this->id,
             'players' => array_map(
-                fn (EventPlayer $p) => [...$p->toArray(), 'locked' => $this->secrets->hasPassword($p->id)],
+                fn (EventPlayer $p) => [
+                    ...$p->toArray(),
+                    'locked' => $this->secrets->hasPassword($p->id),
+                    'admin' => $this->secrets->isTableAdmin($p->id),
+                ],
                 array_values($this->players),
             ),
             'tables' => array_map(fn (EventTable $t) => $t->toArray(), $this->tables),

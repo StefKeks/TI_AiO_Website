@@ -7,6 +7,7 @@ namespace App\Http\RequestHandlers;
 use App\Event\Commands\OpenTables;
 use App\Event\Event;
 use App\Event\EventException;
+use App\Event\VoteScope;
 use App\Http\HttpResponse;
 
 class HandleCloseVotingRequest extends EventRequestHandler
@@ -14,10 +15,20 @@ class HandleCloseVotingRequest extends EventRequestHandler
     protected function handleEvent(string $eventId): HttpResponse
     {
         return app()->events()->update($eventId, function (Event $event) {
-            if (! $event->secrets->checkAdminSecret($this->stringParameter('admin'))) {
-                throw EventException::notAllowed();
+            $secret = $this->stringParameter('admin');
+
+            if ($event->secrets->checkAdminSecret($secret)) {
+                dispatch(new OpenTables($event, true));
+            } else {
+                $table = (int) $this->stringParameter('table');
+                if (! $event->isAdminOf($table, $secret)) {
+                    throw EventException::notAllowed();
+                }
+                if ($event->bans->scope == VoteScope::SHARED && count($event->tables) > 1) {
+                    throw new EventException('All tables vote together, so only the organiser can close the vote', 403);
+                }
+                dispatch(new OpenTables($event, true, $table));
             }
-            dispatch(new OpenTables($event, true));
 
             return $this->eventJson($event);
         });
