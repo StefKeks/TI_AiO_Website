@@ -1,0 +1,6 @@
+# Campaign data, password hash and secret live here - never commit
+data/
+
+# Test leftovers on the server
+big.txt
+ping.php

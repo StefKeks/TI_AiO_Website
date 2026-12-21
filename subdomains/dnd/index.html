@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campaign Journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<style>
+:root{--bg:#16130f;--panel:#211c16;--panel2:#2a241c;--line:#3d3428;--text:#ece3d3;--muted:#a89a85;--accent:#d4a24c;--accent2:#b5482f;--good:#6fa86b;--bad:#c0573f;--radius:10px}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.55}
+a{color:var(--accent)}
+h1,h2,h3,.brand{font-family:Cinzel,serif;letter-spacing:.02em}
+h1{font-size:1.7rem;margin:.2rem 0 1rem}
+h2{font-size:1.2rem;margin:1.4rem 0 .6rem;color:var(--accent)}
+.layout{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+nav{background:var(--panel);border-right:1px solid var(--line);padding:1rem .7rem;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{font-size:1.05rem;color:var(--accent);padding:.3rem .6rem 1rem;display:block;text-decoration:none}
+nav a.nl{display:flex;justify-content:space-between;padding:.45rem .7rem;border-radius:8px;color:var(--text);text-decoration:none}
+nav a.nl:hover{background:var(--panel2)}nav a.nl.active{background:var(--panel2);color:var(--accent)}
+nav .count{color:var(--muted);font-size:.8rem}
+nav .sep{border-top:1px solid var(--line);margin:.7rem 0}
+main{padding:1.5rem 2rem;max-width:1100px;width:100%}
+.today{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:.6rem .7rem;margin:0 0 1rem;font-size:.85rem}
+.today b{color:var(--accent);display:block;font-family:Cinzel,serif;font-size:.95rem}
+button,.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:.45rem .85rem;cursor:pointer;font:inherit;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:#1b1408;border-color:var(--accent);font-weight:600}
+button.danger{color:var(--bad)}
+button.small{padding:.2rem .55rem;font-size:.85rem}
+input,select,textarea{width:100%;background:#120f0c;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;font:inherit}
+textarea{min-height:260px;font-family:ui-monospace,Menlo,monospace;font-size:.9rem}
+label{display:block;font-size:.8rem;color:var(--muted);margin:.7rem 0 .25rem;text-transform:uppercase;letter-spacing:.05em}
+.row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.2rem 1rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1rem}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:1rem;text-decoration:none;color:var(--text);display:block}
+a.card:hover{border-color:var(--accent)}
+a.card.campaign{border-top:3px solid var(--c);padding:1.3rem}a.card.campaign:hover{border-color:var(--c)}
+.card h3{margin:0 0 .3rem;font-size:1.02rem}
+.card .meta{color:var(--muted);font-size:.85rem}
+.card img.av{width:56px;height:56px;border-radius:50%;object-fit:cover;float:right;margin-left:.5rem;border:2px solid var(--line)}
+.pill{display:inline-block;font-size:.75rem;padding:.08rem .5rem;border-radius:99px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);margin:.1rem .2rem .1rem 0}
+.pill.good{color:var(--good);border-color:#3e5a3b}.pill.bad{color:var(--bad);border-color:#5d3328}.pill.gold{color:var(--accent);border-color:#6b5226}
+.toolbar{display:flex;gap:.6rem;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:1rem}
+.toolbar input{max-width:280px}
+.md{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:1rem 1.3rem}
+.md img{max-width:100%}.md blockquote{border-left:3px solid var(--accent);margin:0;padding-left:1rem;color:var(--muted)}
+.md table{border-collapse:collapse}.md td,.md th{border:1px solid var(--line);padding:.3rem .6rem}
+a.wl{text-decoration:none;border-bottom:1px dashed var(--accent)}a.wl.missing{color:var(--bad);border-color:var(--bad)}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:.6rem;margin-bottom:1rem}
+.fact{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.5rem .7rem}
+.fact span{display:block;font-size:.72rem;text-transform:uppercase;color:var(--muted);letter-spacing:.05em}
+.scores{display:grid;grid-template-columns:repeat(6,1fr);gap:.4rem;margin:.6rem 0}
+.score{background:var(--panel2);border-radius:8px;text-align:center;padding:.3rem}
+.score b{display:block;font-size:1.15rem}.score small{color:var(--muted);text-transform:uppercase;font-size:.7rem}
+.cal{display:grid;gap:4px}
+.cal .d{background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:78px;padding:.25rem .35rem;font-size:.78rem;cursor:pointer;overflow:hidden}
+.cal .d:hover{border-color:var(--accent)}
+.cal .d.cur{border:2px solid var(--accent);background:#2e2618}
+.cal .d .n{color:var(--muted);font-weight:600}
+.cal .d .ev{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:4px;padding:0 .25rem;margin-top:2px;background:#3a2f1f}
+.cal .d .ev.session{background:#2d3a2a}.cal .d .ev.quest{background:#3d2a24}
+.festival{background:var(--panel);border:1px dashed var(--accent);border-radius:var(--radius);padding:1rem}
+.timeline{border-left:2px solid var(--line);margin-left:.4rem;padding-left:1.2rem}
+.timeline .t{position:relative;margin-bottom:1rem}
+.timeline .t:before{content:"";position:absolute;left:-1.62rem;top:.45rem;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.muted{color:var(--muted)}.small{font-size:.85rem}
+.center{min-height:100vh;display:flex;align-items:center;justify-content:center}
+.login{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:2rem;width:min(380px,92vw)}
+.toast{position:fixed;bottom:1rem;right:1rem;background:var(--panel2);border:1px solid var(--accent);padding:.6rem 1rem;border-radius:8px;z-index:9}
+.tabs{display:flex;gap:.3rem;margin-bottom:.5rem}.tabs button.on{border-color:var(--accent);color:var(--accent)}
+#menuBtn{display:none}
+@media (max-width:800px){.layout{grid-template-columns:1fr}nav{position:fixed;z-index:5;width:240px;transform:translateX(-100%);transition:.2s}nav.open{transform:none}main{padding:1rem}#menuBtn{display:inline-block;position:fixed;top:.6rem;right:.6rem;z-index:6}.scores{grid-template-columns:repeat(3,1fr)}.cal .d{min-height:54px}}
+.inv{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:1rem 1.1rem;margin-top:1rem}
+.inv-head{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap}.inv-head h2{margin:0}.inv-head .inv-filter{margin-left:auto;max-width:220px}
+.coins{display:flex;gap:.5rem;flex-wrap:wrap;margin:.8rem 0}
+.coin{display:flex;align-items:center;gap:.2rem;margin:0;background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:.1rem .2rem .1rem .7rem;font-weight:600;font-size:.75rem;letter-spacing:.05em}
+.coin input{width:80px;border:0;background:transparent;padding:.25rem .4rem;text-align:right}.coin input:focus{outline:1px solid var(--accent);border-radius:99px}
+.coin.pp span{color:#cfd8e3}.coin.gp span{color:#e6b84a}.coin.ep span{color:#9cc4a6}.coin.sp span{color:#b9bec5}.coin.cp span{color:#c98256}
+.invt{width:100%;border-collapse:collapse}
+.invt th{text-align:left;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:500;padding:.35rem .3rem;border-bottom:1px solid var(--line)}
+.invt td{padding:.2rem .3rem;border-bottom:1px solid #2c261e;vertical-align:middle}
+.invt tbody tr:hover td{background:#1c1813}
+.invt tr.zero td{opacity:.45}
+.invt .cell{border-color:transparent;background:transparent;padding:.3rem .45rem}
+.invt .cell:hover{border-color:var(--line)}.invt .cell:focus{border-color:var(--accent);background:#120f0c;outline:none}
+.invt .name{font-weight:600}
+.qty{display:flex;align-items:center;gap:2px}.qty input{width:48px;text-align:center;padding:.25rem .1rem;-moz-appearance:textfield;appearance:textfield}
+.qty input::-webkit-inner-spin-button,.qty input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.qty button{padding:.15rem .5rem;line-height:1.2}
+.acts{display:flex;gap:.3rem;align-items:center;justify-content:flex-end}.acts select{width:auto;max-width:160px;font-size:.85rem}
+.inv-add{display:flex;gap:.4rem;margin-top:.9rem;flex-wrap:wrap}.inv-add input{flex:1;min-width:130px}.inv-add input[name=qty]{flex:0 0 70px;min-width:0}.inv-add input[name=value]{flex:0 0 110px;min-width:0}
+.invlist{list-style:none;margin:.5rem 0;padding:0}.invlist li{display:flex;justify-content:space-between;gap:.5rem;padding:.18rem 0;border-bottom:1px dotted #332b21;font-size:.9rem}
+.invlist li b{color:var(--accent);font-weight:600;white-space:nowrap}
+.coinline{font-size:.85rem;margin-top:.35rem;color:var(--accent)}
+.invbox{display:flex;flex-direction:column}.invbox .btn{align-self:flex-start;margin-top:auto}
+.who{color:var(--muted);font-size:.82rem}
+.ddbinv{margin-top:1rem}.ddbinv summary{cursor:pointer;color:var(--muted)}.ddbinv td{padding:.3rem}
+@media (max-width:800px){.invt thead{display:none}.invt tr{display:grid;grid-template-columns:auto 1fr;gap:.15rem .4rem;padding:.45rem 0;border-bottom:1px solid var(--line)}.invt td{border:0;padding:0}.invt td:nth-child(3),.invt td:nth-child(4){grid-column:2}.invt td:nth-child(5){grid-column:1/-1}.inv-head .inv-filter{margin-left:0;max-width:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ---------- config ----------
+const TYPES = {
+  session:{label:'Journal',one:'Session',icon:'📜',fields:[['number','Session #','number'],['realDate','Played on (real date)','date'],['attendees','Players present']],hasDate:true,hasEnd:true},
+  pc:{label:'Party',one:'Player Character',icon:'🛡️',fields:[['player','Player'],['race','Species / Race'],['class','Class'],['level','Level','number'],['status','Status',['active','retired','dead','absent']],['portrait','Portrait image URL'],['ddbUrl','D&D Beyond link']]},
+  npc:{label:'NPCs',one:'NPC',icon:'🧙',fields:[['role','Role / Occupation'],['location','Location (name)'],['faction','Faction'],['attitude','Attitude',['friendly','neutral','hostile','unknown']],['status','Status',['alive','dead','missing','unknown']],['party','Travels with the party',['no','yes']],['portrait','Portrait image URL']],hasDate:true,dateLabel:'First met (in-game)'},
+  location:{label:'Locations',one:'Location',icon:'🏰',fields:[['region','Region'],['kind','Kind (town, dungeon, …)'],['image','Map / image URL']]},
+  quest:{label:'Quests',one:'Quest',icon:'🗺️',fields:[['status','Status',['open','active','done','failed']],['giver','Quest giver'],['reward','Reward'],['location','Location']],hasDate:true,dateLabel:'Received (in-game)'},
+  faction:{label:'Factions',one:'Faction',icon:'⚜️',fields:[['attitude','Attitude to party',['allied','friendly','neutral','hostile','unknown']]]},
+  item:{label:'Loot',one:'Item',icon:'💎',fields:[['holder','Carried by'],['value','Value'],['rarity','Rarity',['','common','uncommon','rare','very rare','legendary','artifact']]]},
+  inventory:{label:'Inventories',one:'Inventory',icon:'🎒',fields:[['kind','Kind (chest, bag, vault…)'],['location','Where is it?']]},
+  event:{label:'Events',one:'Calendar event',icon:'📅',fields:[],hasDate:true,hasEnd:true},
+  note:{label:'Notes',one:'Note',icon:'📝',fields:[]},
+};
+const NAV = ['session','pc','inventory','npc','location','quest','faction','item','event','note'];
+const S = {cid:null,role:null,items:{},calendar:null,campaign:'',author:localStorage.getItem('author')||''};
+const isDm = ()=>S.role==='dm';
+const COINS = ['pp','gp','ep','sp','cp'], GP = {pp:10,gp:1,ep:.5,sp:.1,cp:.01};
+const inParty = i=>i.type==='pc'||(i.type==='npc'&&i.fields?.party==='yes');
+const holds = i=>inParty(i)||i.type==='inventory'||!!(i.inv||[]).length;
+const invCount = i=>(i.inv||[]).reduce((a,r)=>a+(+r.qty||0),0);
+const coinStr = c=>COINS.filter(k=>+c?.[k]).map(k=>(+c[k]).toLocaleString()+' '+k).join(' · ');
+const gpValue = c=>COINS.reduce((a,k)=>a+(+c?.[k]||0)*GP[k],0);
+const fmtGp = c=>(+gpValue(c).toFixed(2)).toLocaleString();
+const hay = i=>(i.title+' '+JSON.stringify(i.fields)+' '+(i.tags||[]).join(' ')+' '+i.body+' '+(i.inv||[]).map(r=>r.name+' '+r.note).join(' ')).toLowerCase();
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function api(action, body={}){
+  const r = await fetch('api.php?c='+encodeURIComponent(S.cid)+'&action='+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,author:S.author}),credentials:'same-origin'});
+  const j = await r.json().catch(()=>({error:'Server error ('+r.status+')'}));
+  if(r.status===401 && !['login','dm_setup','change_dm_password'].includes(action)){ boot(); throw new Error('Not logged in'); }
+  if(j.error) throw new Error(j.error);
+  return j;
+}
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2600)}
+
+// ---------- calendar math ----------
+const cal = ()=>S.calendar;
+const yearLen = ()=>cal().months.reduce((a,m)=>a+m.days,0);
+function toOrd(d){let n=d.y*yearLen();for(let i=0;i<d.m;i++)n+=cal().months[i].days;return n+d.d-1}
+function fromOrd(n){const yl=yearLen();let y=Math.floor(n/yl),r=n-y*yl,m=0;while(r>=cal().months[m].days){r-=cal().months[m].days;m++}return{y,m,d:r+1}}
+function fmtDate(d){if(!d||!cal().months[d.m])return'';const mo=cal().months[d.m];return (mo.festival?'':d.d+' ')+mo.name+' '+d.y+(cal().yearSuffix?' '+cal().yearSuffix:'')}
+function fmtRange(a,b){return b&&toOrd(b)!==toOrd(a)?fmtDate(a)+' – '+fmtDate(b):fmtDate(a)}
+function dateInputs(prefix,d){d=d||{...cal().current};
+  return `<div class="row"><input type="number" id="${prefix}_d" value="${d.d}" min="1" style="width:80px" title="Day">
+  <select id="${prefix}_m" style="width:auto">${cal().months.map((m,i)=>`<option value="${i}" ${i==d.m?'selected':''}>${esc(m.name)}</option>`).join('')}</select>
+  <input type="number" id="${prefix}_y" value="${d.y}" style="width:100px" title="Year">
+  <button type="button" class="small" onclick="setDateInputs('${prefix}',cal().current)">today</button></div>`}
+function setDateInputs(p,d){$('#'+p+'_d').value=d.d;$('#'+p+'_m').value=d.m;$('#'+p+'_y').value=d.y}
+function readDate(p){const e=$('#'+p+'_d');if(!e)return null;const m=+$('#'+p+'_m').value;return{y:+$('#'+p+'_y').value,m,d:Math.min(Math.max(1,+e.value||1),cal().months[m].days)}}
+
+// ---------- markdown & wiki links ----------
+const byTitle = ()=>{const m={};for(const it of Object.values(S.items))m[it.title.toLowerCase()]=it;return m};
+function md(text){
+  const idx=byTitle();
+  const linked=String(text||'').replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(_,t,label)=>{const it=idx[t.trim().toLowerCase()];
+    return it?`<a class="wl" href="#/${S.cid}/item/${it.id}">${esc(label||t)}</a>`:`<a class="wl missing" href="#/${S.cid}/new/note?title=${encodeURIComponent(t.trim())}" title="Not created yet – click to create">${esc(label||t)}</a>`});
+  return DOMPurify.sanitize(marked.parse(linked));
+}
+function backlinks(it){const t=it.title.toLowerCase();return Object.values(S.items).filter(o=>o.id!==it.id&&(o.body||'').toLowerCase().match(new RegExp('\\[\\['+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(\\]\\]|\\|)')))}
+
+// ---------- shell ----------
+function shell(html){
+  const counts={};for(const it of Object.values(S.items)){counts[it.type]=(counts[it.type]||0)+1;if(it.type==='npc'&&inParty(it))counts.pc=(counts.pc||0)+1}
+  const route='#'+location.hash.slice(2+S.cid.length);
+  $('#app').innerHTML=`<button id="menuBtn" onclick="$('nav').classList.toggle('open')">☰</button><div class="layout"><nav>
+  <a class="brand" href="#/${S.cid}/">${esc(S.campaign)}</a>
+  <div class="row small" style="padding:0 .6rem .8rem;justify-content:space-between"><span class="pill ${isDm()?'gold':''}">${isDm()?'🎲 DM':'🧝 Player'}</span><a href="#/" class="muted">⇄ Switch campaign</a></div>
+  <div class="today"><span class="muted">In-game today</span><b>${esc(fmtDate(cal().current))}</b></div>
+  <a class="nl ${route==='#'||route==='#/'?'active':''}" href="#/${S.cid}/">🏠 Overview</a>
+  <a class="nl ${route.startsWith('#/calendar')?'active':''}" href="#/${S.cid}/calendar">🌙 Calendar</a>
+  <a class="nl ${route.startsWith('#/timeline')?'active':''}" href="#/${S.cid}/timeline">⏳ Timeline</a>
+  <div class="sep"></div>
+  ${NAV.map(t=>`<a class="nl ${route.startsWith('#/list/'+t)?'active':''}" href="#/${S.cid}/list/${t}"><span>${TYPES[t].icon} ${TYPES[t].label}</span><span class="count">${counts[t]||''}</span></a>`).join('')}
+  <div class="sep"></div>
+  <a class="nl" href="#/${S.cid}/search">🔎 Search</a>
+  <a class="nl" href="#/${S.cid}/settings">⚙️ Settings & export</a>
+  </nav><main>${html}</main></div>`;
+  document.title=S.campaign;
+}
+
+// ---------- views ----------
+function card(it){const f=it.fields||{};const T=TYPES[it.type];let meta=[];
+  if(it.type==='pc'){meta.push([f.race,f.class,f.level&&('lvl '+f.level)].filter(Boolean).join(' · '));if(f.player)meta.push('played by '+f.player)}
+  if(it.type==='npc')meta.push([f.role,f.location].filter(Boolean).join(' · '));
+  if(it.type==='session')meta.push(fmtRange(it.date,it.endDate)+(f.realDate?' · played '+f.realDate:''));
+  if(it.type==='quest')meta.push(f.giver?'from '+f.giver:'');
+  if(it.type==='event')meta.push(fmtRange(it.date,it.endDate));
+  if(it.type==='location')meta.push([f.kind,f.region].filter(Boolean).join(' · '));
+  if(it.type==='inventory')meta.push([f.kind,f.location].filter(Boolean).join(' · '));
+  if(it.type==='item')meta.push([f.rarity,f.holder&&('carried by '+f.holder)].filter(Boolean).join(' · '));
+  const img=f.portrait||it.ddb?.avatar;
+  return `<a class="card" href="#/${S.cid}/item/${it.id}">${img?`<img class="av" src="${esc(img)}" alt="">`:''}<h3>${T.icon} ${esc(it.type==='session'&&f.number?'#'+f.number+' – '+it.title:it.title)}</h3>
+   <div class="meta">${esc(meta.filter(Boolean).join(' — '))}</div><div>${it.dmOnly?'<span class="pill bad">🔒 DM only</span>':''}${it.type==='npc'&&inParty(it)?'<span class="pill gold">companion</span>':''}${(it.inv||[]).length?`<span class="pill">🎒 ${invCount(it)}</span>`:''}${statusPills(it)}${(it.tags||[]).map(t=>`<span class="pill">#${esc(t)}</span>`).join('')}</div></a>`}
+function statusPills(it){const f=it.fields||{};const v=f.status||f.attitude;if(!v)return'';
+  const good=['alive','friendly','allied','done','active'],bad=['dead','hostile','failed'];
+  return `<span class="pill ${good.includes(v)?'good':bad.includes(v)?'bad':v==='open'?'gold':''}">${esc(v)}</span>`}
+const sorted=(type)=>Object.values(S.items).filter(i=>i.type===type).sort((a,b)=>{
+  if(type==='session')return (+b.fields?.number||0)-(+a.fields?.number||0)||(b.date?toOrd(b.date):0)-(a.date?toOrd(a.date):0);
+  if(type==='event')return (b.date?toOrd(b.date):0)-(a.date?toOrd(a.date):0);
+  return a.title.localeCompare(b.title)});
+
+function viewHome(){
+  const sessions=sorted('session'),last=sessions[0];
+  const quests=sorted('quest').filter(q=>['open','active'].includes(q.fields?.status));
+  const cur=toOrd(cal().current);
+  const upcoming=Object.values(S.items).filter(i=>i.type==='event'&&i.date&&toOrd(i.date)>=cur).sort((a,b)=>toOrd(a.date)-toOrd(b.date)).slice(0,5);
+  const recent=Object.values(S.items).sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||'')).slice(0,8);
+  shell(`<h1>${esc(S.campaign)}</h1>
+  <div class="row" style="margin-bottom:1rem"><a class="btn" href="#/${S.cid}/new/session">+ Session log</a><a class="btn" href="#/${S.cid}/new/npc">+ NPC</a><a class="btn" href="#/${S.cid}/new/event">+ Event</a><a class="btn" href="#/${S.cid}/new/note">+ Note</a></div>
+  <h2>The Party</h2><div class="cards">${partyMembers().filter(p=>p.fields?.status!=='dead').map(card).join('')||'<p class="muted">No characters yet — <a href="#/${S.cid}/new/pc">add one</a>.</p>'}</div>
+  <h2>Last session</h2>${last?`${card(last)}<div class="md" style="margin-top:.6rem;max-height:340px;overflow:auto">${md(last.body)}</div>`:'<p class="muted">Nothing logged yet.</p>'}
+  <div class="grid2" style="gap:1rem;margin-top:.5rem"><div><h2>Open quests</h2>${quests.map(q=>`<div><a href="#/${S.cid}/item/${q.id}">${esc(q.title)}</a> ${statusPills(q)}</div>`).join('')||'<p class="muted">None.</p>'}</div>
+  <div><h2>Upcoming (in-game)</h2>${upcoming.map(e=>`<div><a href="#/${S.cid}/item/${e.id}">${esc(e.title)}</a> <span class="muted small">${esc(fmtDate(e.date))}</span></div>`).join('')||'<p class="muted">None.</p>'}</div>
+  <div><h2>Recently edited</h2>${recent.map(i=>`<div>${TYPES[i.type].icon} <a href="#/${S.cid}/item/${i.id}">${esc(i.title)}</a> <span class="muted small">${esc(i.updatedBy||'')}</span></div>`).join('')}</div></div>`)}
+
+function viewList(type,q=''){
+  const T=TYPES[type];let items=sorted(type);
+  const filt=q.toLowerCase();
+  if(filt)items=items.filter(i=>hay(i).includes(filt));
+  shell(`<div class="toolbar"><h1>${T.icon} ${T.label}</h1><div class="row"><input id="lf" placeholder="Filter…" value="${esc(q)}"><a class="btn" href="#/${S.cid}/new/${type}">+ New ${T.one}</a></div></div>
+  <div class="cards">${items.map(card).join('')||'<p class="muted">Nothing here yet.</p>'}</div>`);
+  const lf=$('#lf');lf.oninput=()=>{viewList(type,lf.value);const n=$('#lf');n.focus();n.setSelectionRange(n.value.length,n.value.length)};
+}
+
+function viewItem(id){
+  const it=S.items[id];if(!it)return shell('<p>Not found.</p>');
+  const T=TYPES[it.type],f=it.fields||{};
+  const facts=T.fields.filter(([k])=>f[k]&&k!=='portrait'&&k!=='image'&&!(k==='party'&&f[k]==='no')).map(([k,l])=>{let v=esc(f[k]);
+    if(k==='ddbUrl')v=`<a href="${esc(f[k])}" target="_blank" rel="noopener">Open sheet ↗</a>`;
+    const linked=byTitle()[String(f[k]).toLowerCase()];if(linked&&k!=='ddbUrl')v=`<a href="#/${S.cid}/item/${linked.id}">${v}</a>`;
+    return `<div class="fact"><span>${esc(l)}</span>${v}</div>`}).join('')
+    +(it.date?`<div class="fact"><span>${esc(T.dateLabel||'In-game date')}</span>${esc(fmtRange(it.date,it.endDate))}</div>`:'');
+  const img=f.portrait||f.image;
+  const back=backlinks(it);
+  const d=it.ddb;
+  shell(`<div class="toolbar"><h1>${T.icon} ${esc(it.title)}</h1><div class="row">${it.type==='npc'?`<button onclick="setParty('${id}',${!inParty(it)})">${inParty(it)?'Leave the party':'➕ Join the party'}</button>`:''}<a class="btn" href="#/${S.cid}/edit/${id}">Edit</a></div></div>
+  ${img?`<img src="${esc(img)}" alt="" style="max-width:240px;max-height:300px;border-radius:10px;float:right;margin:0 0 1rem 1rem;border:1px solid var(--line)">`:''}
+  ${it.dmOnly?'<p><span class="pill bad">🔒 DM only — hidden from players</span></p>':''}
+  <div class="facts">${facts}</div>
+  ${(it.tags||[]).map(t=>`<a class="pill" href="#/${S.cid}/search?q=%23${encodeURIComponent(t)}">#${esc(t)}</a>`).join('')}
+  ${it.type==='pc'?ddbBlock(it):''}
+  ${holds(it)?invPanel(it):''}
+  <div class="md" style="clear:both;margin-top:1rem">${md(it.body)||'<p class="muted">No notes yet.</p>'}</div>
+  ${back.length?`<h2>Mentioned in</h2>${back.map(b=>`<div>${TYPES[b.type].icon} <a href="#/${S.cid}/item/${b.id}">${esc(b.title)}</a></div>`).join('')}`:''}
+  <p class="muted small" style="margin-top:2rem">Created ${esc((it.createdAt||'').slice(0,10))} ${it.createdBy?'by '+esc(it.createdBy):''} · last edit ${esc((it.updatedAt||'').slice(0,16).replace('T',' '))} ${it.updatedBy?'by '+esc(it.updatedBy):''}</p>`)}
+
+function ddbBlock(it){const d=it.ddb,f=it.fields||{};
+  if(!f.ddbUrl)return `<p class="muted small">Add a D&D Beyond link (Edit) to pull level, HP and ability scores from a <b>public</b> character.</p>`;
+  const mod=v=>{const m=Math.floor((v-10)/2);return(m>=0?'+':'')+m};
+  return `<div class="md" style="margin-top:1rem"><div class="toolbar" style="margin:0"><b>D&D Beyond</b><div class="row"><span class="muted small">${d?'synced '+esc(d.fetchedAt.slice(0,16).replace('T',' ')):'not synced yet'}</span><button class="small" onclick="ddbSync('${it.id}')">↻ Sync</button></div></div>
+  ${d?`<div class="facts" style="margin-top:.6rem"><div class="fact"><span>Class</span>${esc(d.classes)}</div><div class="fact"><span>Species</span>${esc(d.race)}</div><div class="fact"><span>Level</span>${d.level}</div><div class="fact"><span>HP</span>${d.currentHp} / ${d.maxHp}${d.tempHp?' (+'+d.tempHp+' temp)':''}</div>${d.background?`<div class="fact"><span>Background</span>${esc(d.background)}</div>`:''}${d.gold!=null?`<div class="fact"><span>Gold</span>${d.gold} gp</div>`:''}</div>
+  <div class="scores">${Object.entries(d.scores).map(([k,v])=>`<div class="score"><small>${k}</small><b>${v}</b><span class="muted small">${mod(v)}</span></div>`).join('')}</div>
+  ${ddbInvRows(d).length?ddbInv(it):''}
+  <p class="muted small">Values are approximate (unofficial D&D Beyond data); the sheet itself is authoritative.</p>`:''}</div>`}
+async function ddbSync(id){const it=S.items[id];try{toast('Fetching from D&D Beyond…');const {ddb}=await api('ddb_fetch',{ref:it.fields.ddbUrl});
+  const f={...it.fields};if(!f.level||+f.level<ddb.level)f.level=ddb.level;if(!f.race)f.race=ddb.race;if(!f.class)f.class=ddb.classes;
+  const {item}=await api('save_item',{item:{...it,fields:f,ddb}});S.items[id]=item;route();toast('Synced')}catch(e){toast(e.message)}}
+
+// ---------- party ----------
+function partyMembers(){return [...sorted('pc'),...sorted('npc').filter(inParty)]}
+function viewParty(){
+  const pcs=sorted('pc'),comp=sorted('npc').filter(inParty);
+  const others=sorted('npc').filter(n=>!inParty(n)&&n.fields?.status!=='dead');
+  shell(`<div class="toolbar"><h1>🛡️ Party</h1><div class="row"><a class="btn" href="#/${S.cid}/new/pc">+ Player character</a><a class="btn" href="#/${S.cid}/new/npc?party=1">+ New companion</a></div></div>
+  <h2>Player characters</h2><div class="cards">${pcs.map(card).join('')||'<p class="muted">None yet.</p>'}</div>
+  <h2>Companions</h2><p class="muted small">NPCs travelling with the party: hirelings, sidekicks, animal companions, the cleric who won't leave.</p>
+  <div class="cards">${comp.map(card).join('')||'<p class="muted">No companions yet.</p>'}</div>
+  ${others.length?`<div class="row" style="margin-top:1rem"><select id="addComp" style="max-width:320px"><option value="">Add an existing NPC to the party…</option>${others.map(n=>`<option value="${n.id}">${esc(n.title)}</option>`).join('')}</select><button onclick="setParty($('#addComp').value,true)">Add to party</button></div>`:''}`)}
+async function setParty(id,on){if(!id)return;const it=S.items[id];
+  try{const {item}=await api('save_item',{item:{...it,fields:{...it.fields,party:on?'yes':'no'}}});S.items[id]=item;route();toast(on?item.title+' joined the party':item.title+' left the party')}catch(e){toast(e.message)}}
+
+// ---------- inventories ----------
+// Every party member, every companion and every 'Inventory' entry (chest at base, bag of holding…) can hold items.
+const holders=()=>Object.values(S.items).filter(i=>inParty(i)||i.type==='inventory').sort((a,b)=>(a.type==='inventory')-(b.type==='inventory')||(a.type==='npc')-(b.type==='npc')||a.title.localeCompare(b.title));
+const invFilters={};
+function invPanel(it){
+  const rows=it.inv||[],others=holders().filter(h=>h.id!==it.id),c=it.coins||{},flt=(invFilters[it.id]||'').toLowerCase();
+  const names=[...new Set(holders().flatMap(h=>(h.inv||[]).map(r=>r.name)))].slice(0,400);
+  return `<div class="inv" data-id="${it.id}">
+  <div class="inv-head"><h2>🎒 ${it.type==='inventory'?'Contents':'Inventory'}</h2><span class="muted small">${rows.length} ${rows.length===1?'entry':'entries'} · ${invCount(it)} ${invCount(it)===1?'item':'items'}${gpValue(c)?' · ≈ '+(+gpValue(c).toFixed(2)).toLocaleString()+' gp in coin':''}</span>
+    ${rows.length>6?`<input class="inv-filter" placeholder="Filter…" value="${esc(invFilters[it.id]||'')}" oninput="invFilter('${it.id}',this.value)">`:''}</div>
+  <div class="coins">${COINS.map(k=>`<label class="coin ${k}" title="${k}"><span>${k.toUpperCase()}</span><input type="number" min="0" data-coin="${k}" value="${+c[k]||0}" onchange="invCoins('${it.id}')"></label>`).join('')}</div>
+  <table class="invt"><thead><tr><th style="width:120px">Qty</th><th>Item</th><th>Notes</th><th style="width:100px">Value</th><th style="width:1%"></th></tr></thead><tbody>
+  ${rows.map(r=>`<tr data-row="${r.id}" data-hay="${esc((r.name+' '+r.note).toLowerCase())}" class="${+r.qty===0?'zero':''}" ${flt&&!(r.name+' '+r.note).toLowerCase().includes(flt)?'style="display:none"':''}>
+    <td><div class="qty"><button class="small" title="One less" onclick="invQty('${it.id}','${r.id}',-1)">−</button><input type="number" min="0" value="${+r.qty}" onchange="invSet('${it.id}','${r.id}','qty',this.value)"><button class="small" title="One more" onclick="invQty('${it.id}','${r.id}',1)">+</button></div></td>
+    <td><input class="cell name" value="${esc(r.name)}" onchange="invSet('${it.id}','${r.id}','name',this.value)"></td>
+    <td><input class="cell" value="${esc(r.note)}" placeholder="—" onchange="invSet('${it.id}','${r.id}','note',this.value)"></td>
+    <td><input class="cell" value="${esc(r.value)}" placeholder="—" onchange="invSet('${it.id}','${r.id}','value',this.value)"></td>
+    <td><div class="acts">${others.length?`<select class="cell" title="Move to another inventory" onchange="invMove('${it.id}','${r.id}',this)"><option value="">Move to…</option>${others.map(o=>`<option value="${o.id}">${TYPES[o.type].icon} ${esc(o.title)}</option>`).join('')}</select>`:''}<button class="small danger" title="Remove" onclick="invDel('${it.id}','${r.id}')">✕</button></div></td></tr>`).join('')}
+  ${rows.length?'':'<tr><td colspan="5" class="muted" style="padding:1rem;text-align:center">Empty. Add the first item below.</td></tr>'}
+  </tbody></table>
+  <datalist id="invNames_${it.id}">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+  <form class="inv-add" onsubmit="invAdd(event,'${it.id}')"><input type="number" name="qty" value="1" min="0" title="Quantity"><input name="name" placeholder="Add item… (e.g. Rope, hempen, 50 ft)" required list="invNames_${it.id}"><input name="note" placeholder="Notes (optional)"><input name="value" placeholder="Value"><button class="primary">+ Add</button></form>
+  </div>`}
+function rerenderInv(){document.querySelectorAll('.inv[data-id]').forEach(el=>{const it=S.items[el.dataset.id];if(it)el.outerHTML=invPanel(it)})}
+async function invOp(id,op,extra={}){
+  try{const r=await api('inv',{id,op,...extra});for(const x of r.items)S.items[x.id]=x;rerenderInv();return true}
+  catch(e){toast(e.message);rerenderInv();return false}}
+const invRow=(id,row)=>(S.items[id].inv||[]).find(r=>r.id===row);
+function invFilter(id,v){invFilters[id]=v;const f=v.toLowerCase();document.querySelectorAll(`.inv[data-id="${id}"] tr[data-row]`).forEach(tr=>tr.style.display=!f||tr.dataset.hay.includes(f)?'':'none')}
+function invQty(id,row,d){const r=invRow(id,row);if(!r)return;
+  if(d<0&&+r.qty<=1&&confirm('That was the last one. Remove "'+r.name+'" from the list?'))return invOp(id,'delete',{row});
+  const inp=document.querySelector(`.inv[data-id="${id}"] tr[data-row="${row}"] .qty input`);if(inp)inp.value=Math.max(0,+inp.value+d);
+  invOp(id,'qty',{row,delta:d})}
+function invSet(id,row,key,val){invOp(id,'update',{row,data:{[key]:key==='qty'?Math.max(0,parseInt(val)||0):val}})}
+function invDel(id,row){const r=invRow(id,row);if(r&&confirm('Remove "'+r.name+'"?'))invOp(id,'delete',{row})}
+async function invMove(id,row,sel){const to=sel.value,r=invRow(id,row);if(!to||!r)return;let qty=+r.qty||1;
+  if(+r.qty>1){const a=prompt('Move how many "'+r.name+'" to '+S.items[to].title+'? (you have '+r.qty+')',r.qty);if(a===null){sel.value='';return}qty=Math.max(1,Math.min(+r.qty,parseInt(a)||+r.qty))}
+  if(await invOp(id,'move',{row,to,qty}))toast('Moved to '+S.items[to].title)}
+function invCoins(id){const coins={};document.querySelectorAll(`.inv[data-id="${id}"] [data-coin]`).forEach(e=>coins[e.dataset.coin]=Math.max(0,parseInt(e.value)||0));invOp(id,'coins',{coins})}
+async function invAdd(e,id){e.preventDefault();const fd=new FormData(e.target);
+  if(await invOp(id,'add',{data:{name:fd.get('name'),qty:fd.get('qty'),note:fd.get('note'),value:fd.get('value')}}))document.querySelector(`.inv[data-id="${id}"] .inv-add [name=name]`)?.focus()}
+
+// D&D Beyond sheet inventory (read-only); older syncs stored "Name ×2" strings.
+function ddbInvRows(d){return (d?.inventory||[]).map(x=>{if(typeof x!=='string')return x;const m=x.match(/^(.*?)(?: ×(\d+))?$/);return{name:m[1],qty:+(m[2]||1)}})}
+function ddbInv(it){const rows=ddbInvRows(it.ddb).sort((a,b)=>(b.equipped?1:0)-(a.equipped?1:0)||a.name.localeCompare(b.name));
+  return `<details class="ddbinv"><summary>Inventory on the D&D Beyond sheet (${rows.length}, read-only)</summary>
+  <table class="invt" style="margin-top:.5rem"><thead><tr><th>Qty</th><th>Item</th><th>Type</th><th>Rarity</th><th>Equipped</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td>${r.qty}</td><td><b>${esc(r.name)}</b>${r.magic?' <span class="pill gold">magic</span>':''}</td><td class="muted">${esc(r.type||'')}</td><td class="muted">${esc(r.rarity&&r.rarity!=='Common'?r.rarity:'')}</td><td>${r.equipped?'✓':''}</td></tr>`).join('')}</tbody></table>
+  <p><button class="small" onclick="ddbImport('${it.id}')">Copy items missing from the inventory below</button> <span class="muted small">Matches by name; nothing already listed is changed.</span></p></details>`}
+async function ddbImport(id){const rows=ddbInvRows(S.items[id].ddb).map(r=>({name:r.name,qty:r.qty,note:r.equipped?'equipped':''}));
+  const before=(S.items[id].inv||[]).length;if(await invOp(id,'import',{rows}))toast(((S.items[id].inv||[]).length-before)+' items copied')}
+
+// The Inventories tab: a party inventory that adds up what everyone in the party carries, then every storage.
+function viewInventories(q=''){
+  const ql=q.toLowerCase().trim(),hs=holders(),party=hs.filter(h=>h.type!=='inventory'),store=hs.filter(h=>h.type==='inventory');
+  const match=r=>!ql||(r.name+' '+r.note).toLowerCase().includes(ql);
+  const agg={};for(const h of party)for(const r of h.inv||[]){if(!match(r))continue;const k=r.name.trim().toLowerCase();(agg[k]=agg[k]||{name:r.name,qty:0,who:[]});agg[k].qty+=+r.qty||0;agg[k].who.push([h,+r.qty||0])}
+  const aggRows=Object.values(agg).sort((a,b)=>a.name.localeCompare(b.name));
+  const sumCoins=list=>{const t={};for(const h of list)for(const k of COINS)t[k]=(t[k]||0)+(+h.coins?.[k]||0);return t};
+  const pc=sumCoins(party),all=sumCoins(hs);
+  const box=h=>{const rows=(h.inv||[]).filter(match);if(ql&&!rows.length)return'';const f=h.fields||{};
+    return `<div class="card invbox"><div class="toolbar" style="margin:0 0 .3rem"><h3 style="margin:0"><a href="#/${S.cid}/item/${h.id}" style="text-decoration:none">${TYPES[h.type].icon} ${esc(h.title)}</a></h3><span class="muted small">${invCount(h)} ${invCount(h)===1?'item':'items'}</span></div>
+    <div class="meta">${esc([f.kind,f.location,h.type==='pc'&&f.player?'played by '+f.player:'',h.type==='npc'?'companion':''].filter(Boolean).join(' · '))}</div>
+    ${coinStr(h.coins)?`<div class="coinline">💰 ${esc(coinStr(h.coins))}</div>`:''}
+    <ul class="invlist">${rows.slice(0,ql?999:10).map(r=>`<li><span>${esc(r.name)}</span><b>${+r.qty!==1?'×'+r.qty:''}</b></li>`).join('')}${!ql&&rows.length>10?`<li class="muted">+ ${rows.length-10} more</li>`:''}${rows.length?'':'<li class="muted">Empty</li>'}</ul>
+    <a class="btn small" href="#/${S.cid}/item/${h.id}">Open & edit</a></div>`};
+  shell(`<div class="toolbar"><h1>🎒 Inventories</h1><div class="row"><input id="lf" placeholder="Who has the…?" value="${esc(q)}"><a class="btn" href="#/${S.cid}/new/inventory">+ New inventory</a></div></div>
+  ${ddbPartyBlock(ql)}
+  <div class="inv"><div class="inv-head"><h2>🧮 Carried by everyone</h2><span class="muted small">What the party and companions carry in this journal, added up. Edit items in each character's inventory.</span></div>
+  <div class="coinline" style="margin:.6rem 0">💰 ${esc(coinStr(pc)||'no coin')}${gpValue(pc)?' <span class="muted">(≈ '+(+gpValue(pc).toFixed(2)).toLocaleString()+' gp)</span>':''}${gpValue(all)>gpValue(pc)?` <span class="muted small">· with storage ≈ ${(+gpValue(all).toFixed(2)).toLocaleString()} gp</span>`:''}</div>
+  ${aggRows.length?`<table class="invt"><thead><tr><th style="width:70px">Qty</th><th>Item</th><th>Carried by</th></tr></thead><tbody>${aggRows.map(a=>`<tr><td><b>${a.qty}</b></td><td><b>${esc(a.name)}</b></td><td class="who">${a.who.map(([h,n])=>`<a href="#/${S.cid}/item/${h.id}">${esc(h.title)}</a>${a.who.length>1?' ×'+n:''}`).join(', ')}</td></tr>`).join('')}</tbody></table>`
+    :`<p class="muted">${ql?'Nobody in the party carries that.':'Nobody carries anything yet. Open a character from the Party page and add items to their inventory.'}</p>`}</div>
+  <h2>Storage</h2><div class="cards">${store.map(box).join('')||(ql?'<p class="muted">No match in storage.</p>':'<p class="muted">No storage yet. Add one for the chest at base, the bag of holding, the bank vault…</p>')}</div>
+  <h2>Per character</h2><div class="cards">${party.map(box).join('')||'<p class="muted">'+(ql?'No match.':'No party members yet.')+'</p>'}</div>`);
+  const lf=$('#lf');lf.oninput=()=>{viewInventories(lf.value);const n=$('#lf');n.focus();n.setSelectionRange(n.value.length,n.value.length)};
+  if(!ddbSyncing&&!S.ddbPartyFailed&&(!S.ddbParty||Date.now()-Date.parse(S.ddbParty.fetchedAt)>15*60e3))ddbPartySync(true);
+}
+
+// Party inventory: a read-only copy of the campaign's shared Party Inventory on D&D Beyond, stored on the server so everyone sees it.
+let ddbSyncing=false;
+function ddbPartyBlock(ql){const P=S.ddbParty;
+  const head=`<div class="inv-head"><h2>🐉 Party inventory</h2><span class="muted small">${P?`Copied from D&D Beyond · ${P.campaignName?esc(P.campaignName):'campaign '+esc(P.campaignId)} · synced ${esc(String(P.fetchedAt).slice(0,16).replace('T',' '))}`:'Copied from the campaign\'s shared Party Inventory on D&D Beyond'}</span>
+    <button class="small" style="margin-left:auto" onclick="ddbPartySync()" ${ddbSyncing?'disabled':''}>${ddbSyncing?'Syncing…':'↻ Sync'}</button></div>`;
+  if(!P)return `<div class="inv" style="margin-top:0">${head}<p class="muted">${ddbSyncing?'Fetching from D&D Beyond…':S.ddbPartyError?esc(S.ddbPartyError):'Not synced yet.'}</p></div>`;
+  const rows=(P.items||[]).filter(r=>!ql||(r.name+' '+r.note+' '+r.in).toLowerCase().includes(ql)).sort((a,b)=>a.name.localeCompare(b.name));
+  return `<div class="inv" style="margin-top:0">${head}
+  <div class="coinline" style="margin:.6rem 0">💰 ${esc(coinStr(P.coins)||'no coin')}${gpValue(P.coins)?' <span class="muted">(≈ '+fmtGp(P.coins)+' gp)</span>':''}</div>
+  ${rows.length?`<table class="invt"><thead><tr><th style="width:60px">Qty</th><th>Item</th><th>Notes</th><th>Type</th><th style="width:90px">Value</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${r.qty}</b></td><td><b>${esc(r.name)}</b>${r.magic?' <span class="pill gold">magic</span>':''}${r.rarity&&r.rarity!=='Common'?` <span class="pill">${esc(r.rarity)}</span>`:''}</td><td class="who">${esc([r.in&&'in '+r.in,r.note].filter(Boolean).join(' · '))}</td><td class="who">${esc(r.type||'')}</td><td class="who">${esc(r.value||'')}</td></tr>`).join('')}</tbody></table>`
+    :`<p class="muted">${ql?'No match in the party inventory.':'The party inventory on D&D Beyond is empty.'}</p>`}
+  <p class="muted small" style="margin:.6rem 0 0">Read-only copy: change it on D&D Beyond, then sync. It also syncs by itself when it's older than 15 minutes.</p></div>`}
+async function ddbPartySync(auto){if(ddbSyncing)return;ddbSyncing=true;rerenderIfInv();
+  try{const {ddbParty}=await api('ddb_party_sync');S.ddbParty=ddbParty;S.ddbPartyError=null;if(!auto)toast('Party inventory synced')}
+  catch(e){S.ddbPartyError=e.message;S.ddbPartyFailed=true;if(!auto)toast(e.message)}
+  ddbSyncing=false;rerenderIfInv()}
+function rerenderIfInv(){if(!/\/list\/inventory/.test(location.hash))return;const lf=$('#lf'),focused=document.activeElement===lf;viewInventories(lf?.value||'');
+  if(focused){const n=$('#lf');n.focus();n.setSelectionRange(n.value.length,n.value.length)}}
+
+function viewEdit(id,type,preset={}){
+  const it=id?S.items[id]:{type,title:preset.title||'',body:type==='session'?'## Summary\n\n## Important moments\n\n## Loot & XP\n\n## Open threads\n':'',fields:{},tags:[],date:TYPES[type].hasDate?{...cal().current}:null};
+  if(!id&&type==='session'){const n=sorted('session')[0];it.fields.number=(+n?.fields?.number||0)+1;it.fields.realDate=new Date().toISOString().slice(0,10);if(n?.endDate)it.date={...n.endDate}}
+  if(preset.date)it.date=preset.date;
+  if(preset.party)it.fields.party='yes';
+  const T=TYPES[it.type],f=it.fields||{};
+  const fieldHtml=T.fields.map(([k,l,kind])=>`<div><label>${esc(l)}</label>${Array.isArray(kind)?`<select data-f="${k}">${kind.map(o=>`<option ${f[k]===o?'selected':''}>${o}</option>`).join('')}</select>`:`<input data-f="${k}" type="${kind||'text'}" value="${esc(f[k]||'')}" ${k==='location'||k==='faction'||k==='holder'||k==='giver'?'list="titles"':''}>`}</div>`).join('');
+  shell(`<h1>${id?'Edit':'New'} ${T.one}</h1>
+  <datalist id="titles">${Object.values(S.items).map(i=>`<option value="${esc(i.title)}">`).join('')}</datalist>
+  <label>${it.type==='pc'||it.type==='npc'?'Name':'Title'}</label><input id="e_title" value="${esc(it.title)}">
+  <div class="grid2">${fieldHtml}</div>
+  ${T.hasDate?`<label>${esc(T.dateLabel||'In-game date'+(T.hasEnd?' (start)':''))}</label><div class="row"><label style="margin:0;text-transform:none"><input type="checkbox" id="e_hasdate" style="width:auto" ${it.date?'checked':''}> set</label></div>${dateInputs('e_date',it.date)}`:''}
+  ${T.hasEnd?`<label>In-game end date (optional)</label><div class="row"><label style="margin:0;text-transform:none"><input type="checkbox" id="e_hasend" style="width:auto" ${it.endDate?'checked':''}> multi-day</label></div>${dateInputs('e_end',it.endDate||it.date)}`:''}
+  ${isDm()?`<label>Visibility</label><label style="margin:0;text-transform:none;color:var(--text)"><input type="checkbox" id="e_dmonly" style="width:auto" ${it.dmOnly?'checked':''}> 🔒 DM only (players can't see this entry)</label>`:''}
+  <label>Tags (comma separated)</label><input id="e_tags" value="${esc((it.tags||[]).join(', '))}">
+  <label>Notes — Markdown. Link other entries with [[Name]]</label>
+  <div class="tabs"><button type="button" class="small on" id="tw">Write</button><button type="button" class="small" id="tp">Preview</button></div>
+  <textarea id="e_body">${esc(it.body)}</textarea><div id="e_prev" class="md" style="display:none"></div>
+  <div class="row" style="margin-top:1rem;justify-content:space-between"><div class="row"><button class="primary" id="save">Save</button><a class="btn" href="${id?'#/'+S.cid+'/item/'+id:'#/'+S.cid+'/list/'+type}">Cancel</a></div>${id?'<button class="danger" id="del">Delete</button>':''}</div>`);
+  $('#tw').onclick=()=>{$('#e_body').style.display='';$('#e_prev').style.display='none';$('#tw').classList.add('on');$('#tp').classList.remove('on')};
+  $('#tp').onclick=()=>{$('#e_prev').innerHTML=md($('#e_body').value);$('#e_body').style.display='none';$('#e_prev').style.display='';$('#tp').classList.add('on');$('#tw').classList.remove('on')};
+  $('#save').onclick=async()=>{
+    if(!S.author){const a=prompt('Who is writing? (your name, shown as editor)');if(a){S.author=a.trim();localStorage.setItem('author',S.author)}}
+    const fields={...f};document.querySelectorAll('[data-f]').forEach(e=>fields[e.dataset.f]=e.value);
+    const item={...it,title:$('#e_title').value,body:$('#e_body').value,fields,tags:$('#e_tags').value.split(',').map(s=>s.trim().replace(/^#/,'')).filter(Boolean),
+      date:T.hasDate&&$('#e_hasdate').checked?readDate('e_date'):null,endDate:T.hasEnd&&$('#e_hasend').checked?readDate('e_end'):null,dmOnly:isDm()&&!!$('#e_dmonly')?.checked};
+    try{const r=await api('save_item',{item});S.items[r.item.id]=r.item;dirty=false;location.hash='#/'+S.cid+'/item/'+r.item.id;toast('Saved')}catch(e){toast(e.message)}};
+  if(id)$('#del').onclick=async()=>{if(!confirm('Delete "'+it.title+'"?'))return;await api('delete_item',{id});delete S.items[id];dirty=false;location.hash='#/'+S.cid+'/list/'+it.type};
+  dirty=false;document.querySelectorAll('main input,main textarea,main select').forEach(e=>e.addEventListener('input',()=>dirty=true));
+}
+let dirty=false;
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+
+function itemsOnDay(o){return Object.values(S.items).filter(i=>i.date&&(i.type==='event'||i.type==='session'||i.type==='quest'||i.type==='npc')&&toOrd(i.date)<=o&&o<=toOrd(i.endDate||i.date))}
+let calView=null;
+function viewCalendar(){
+  const C=cal();calView=calView||{y:C.current.y,m:C.current.m};
+  const mo=C.months[calView.m];const curO=toOrd(C.current);
+  const first=toOrd({y:calView.y,m:calView.m,d:1});
+  let cells='';
+  if(mo.festival){const its=itemsOnDay(first);cells=`<div class="festival"><h2 style="margin-top:0">${esc(mo.name)} — festival day</h2>${its.map(i=>`<div>${TYPES[i.type].icon} <a href="#/${S.cid}/item/${i.id}">${esc(i.title)}</a></div>`).join('')||'<p class="muted">Nothing recorded.</p>'}<p><button onclick="dayClick(${first})">Open day</button></p></div>`}
+  else{const wl=C.weekLength;cells=`<div class="cal" style="grid-template-columns:repeat(${Math.min(wl,10)},1fr)">`;
+    const lead=(first%wl+wl)%wl; for(let i=0;i<lead&&wl<=10&&mo.days%wl!==0;i++)cells+='<div></div>';
+    for(let d=1;d<=mo.days;d++){const o=first+d-1;const its=itemsOnDay(o);
+      cells+=`<div class="d ${o===curO?'cur':''}" onclick="dayClick(${o})"><span class="n">${d}</span>${its.slice(0,3).map(i=>`<span class="ev ${i.type}" title="${esc(i.title)}">${TYPES[i.type].icon} ${esc(i.title)}</span>`).join('')}${its.length>3?`<span class="muted">+${its.length-3}</span>`:''}</div>`}
+    cells+='</div>'}
+  shell(`<div class="toolbar"><h1>🌙 ${esc(C.name)}</h1><div class="row">
+    <button onclick="calMove(-1)">‹</button><b style="min-width:200px;text-align:center">${esc(mo.name)} ${calView.y} ${esc(C.yearSuffix)}</b><button onclick="calMove(1)">›</button>
+    <button onclick="calView={y:cal().current.y,m:cal().current.m};viewCalendar()">Today</button></div></div>
+  <div class="row" style="margin-bottom:1rem"><span class="muted">Today is <b style="color:var(--accent)">${esc(fmtDate(C.current))}</b>.${isDm()?' Time passes:':''}</span>
+    ${isDm()?`<button class="small" onclick="advance(1)">+1 day</button><button class="small" onclick="advance(${C.weekLength})">+1 ${esc(C.weekName.toLowerCase())}</button><button class="small" onclick="advance(30)">+30 days</button><button class="small" onclick="advance(-1)">−1 day</button>`:''}
+    <span class="muted small">Click a day to see it${isDm()?', add an event or jump there':' or add an event'}.</span></div>
+  ${cells}<div id="dayPanel"></div>`)}
+function calMove(dir){let {y,m}=calView;m+=dir;if(m<0){m=cal().months.length-1;y--}if(m>=cal().months.length){m=0;y++}calView={y,m};viewCalendar()}
+async function advance(n){try{const {calendar}=await api('set_date',{date:fromOrd(toOrd(cal().current)+n)});S.calendar=calendar;calView={y:calendar.current.y,m:calendar.current.m};viewCalendar();toast('Now: '+fmtDate(calendar.current))}catch(e){toast(e.message)}}
+function dayClick(o){const d=fromOrd(o);const its=itemsOnDay(o);
+  $('#dayPanel').innerHTML=`<div class="md" style="margin-top:1rem"><h2 style="margin-top:0">${esc(fmtDate(d))}</h2>${its.map(i=>`<div>${TYPES[i.type].icon} <a href="#/${S.cid}/item/${i.id}">${esc(i.title)}</a> <span class="muted small">${esc(TYPES[i.type].one)}</span></div>`).join('')||'<p class="muted">Nothing recorded on this day.</p>'}
+  <div class="row" style="margin-top:.8rem"><a class="btn" href="#/${S.cid}/new/event?d=${o}">+ Event on this day</a>${isDm()?`<button onclick="setToday(${o})">Make this "today"</button>`:''}</div></div>`;
+  $('#dayPanel').scrollIntoView({behavior:'smooth'})}
+async function setToday(o){const {calendar}=await api('set_date',{date:fromOrd(o)});S.calendar=calendar;viewCalendar();toast('Today is now '+fmtDate(calendar.current))}
+
+function viewTimeline(){
+  const its=Object.values(S.items).filter(i=>i.date&&['session','event','quest'].includes(i.type)).sort((a,b)=>toOrd(a.date)-toOrd(b.date));
+  shell(`<h1>⏳ Timeline</h1><p class="muted">Everything with an in-game date (sessions, events, quests), in story order.</p><div class="timeline">${its.map(i=>`<div class="t"><div class="muted small">${esc(fmtRange(i.date,i.endDate))}</div>${TYPES[i.type].icon} <a href="#/${S.cid}/item/${i.id}">${esc(i.title)}</a></div>`).join('')||'<p class="muted">Nothing dated yet.</p>'}</div>`)}
+
+function viewSearch(q=''){
+  const ql=q.toLowerCase().trim();
+  const res=!ql?[]:Object.values(S.items).filter(i=>ql.startsWith('#')?(i.tags||[]).some(t=>t.toLowerCase()===ql.slice(1)):hay(i).includes(ql));
+  shell(`<h1>🔎 Search</h1><input id="sq" placeholder="Search everything… (use #tag for tags)" value="${esc(q)}" autofocus><div class="cards" style="margin-top:1rem">${res.map(card).join('')||(ql?'<p class="muted">No results.</p>':'')}</div>`);
+  const sq=$('#sq');sq.focus();sq.setSelectionRange(q.length,q.length);sq.oninput=()=>viewSearch(sq.value)}
+
+function viewSettings(){
+  const C=cal();
+  shell(`<h1>⚙️ Settings & export</h1>
+  ${isDm()?`<h2>Campaign</h2><div class="row"><input id="s_name" value="${esc(S.campaign)}" style="max-width:360px"><button onclick="saveName()">Save name</button></div>`:''}
+  <label>Your name on this device (shown as editor)</label><div class="row"><input id="s_author" value="${esc(S.author)}" style="max-width:360px"><button onclick="S.author=$('#s_author').value.trim();localStorage.setItem('author',S.author);toast('Saved')">Save</button></div>
+  <h2>Export (Nextcloud-ready)</h2>
+  <p class="muted">The Markdown zip has one folder per category, YAML front-matter and relative links — unzip it into a Nextcloud folder or a <b>Collective</b> and it reads as a wiki. The .ics holds your real-world session dates for Nextcloud Calendar.${isDm()?' The JSON is a full backup, DM-only entries included.':''}</p>
+  <div class="row"><button onclick="exportMarkdown()">⬇ Markdown zip</button><button onclick="exportIcs()">⬇ Sessions .ics</button>${isDm()?`<a class="btn" href="api.php?c=${S.cid}&action=export">⬇ JSON backup</a>`:''}</div>
+  ${isDm()?dmSettings(C):`<h2>Account</h2><p><button onclick="logout()">Log out</button> <button onclick="logout(true)">🎲 DM login</button></p>`}`)}
+function dmSettings(C){return `<h2>In-game calendar</h2>
+  <div class="grid2"><div><label>Calendar name</label><input id="c_name" value="${esc(C.name)}"></div><div><label>Year suffix</label><input id="c_suf" value="${esc(C.yearSuffix)}"></div>
+  <div><label>Days per week</label><input id="c_wl" type="number" value="${C.weekLength}"></div><div><label>Week called</label><input id="c_wn" value="${esc(C.weekName)}"></div></div>
+  <label>Months — one per line: <code>Name, days</code> (add <code>, festival</code> for single festival days)</label>
+  <textarea id="c_months" style="min-height:200px">${esc(C.months.map(m=>m.name+', '+m.days+(m.festival?', festival':'')).join('\n'))}</textarea>
+  <label>Current in-game date</label>${dateInputs('c_cur',C.current)}
+  <p><button class="primary" onclick="saveCal()">Save calendar</button> <span class="muted small">Each campaign starts with its own default (Harptos for Forgotten Realms, a 12-month year for Barovia).</span></p>
+  <h2>D&D Beyond campaign</h2><p class="muted small">Used for the party inventory copy on the Inventories tab. Leave empty to use the campaign of a character linked to D&D Beyond.</p>
+  <div class="row"><input id="ddbc" placeholder="https://www.dndbeyond.com/campaigns/…" value="${esc(S.ddbCampaign?'https://www.dndbeyond.com/campaigns/'+S.ddbCampaign.id:'')}" style="max-width:420px"><button onclick="setDdbCampaign()">Save</button></div>
+  <h2>Player password</h2><p class="muted small">The password players use to open this journal. ${S.playersOpen===false?'<b style="color:var(--bad)">Not set yet — players can\'t get in until you set it.</b>':'Setting a new one logs out every player.'}</p>
+  <div class="row"><input type="password" id="pp_new" placeholder="New player password" style="max-width:280px"><button onclick="setPlayerPw()">Set player password</button></div>
+  <h2>DM password</h2><div class="grid2"><div><label>Current</label><input type="password" id="pw_old"></div><div><label>New</label><input type="password" id="pw_new"></div></div>
+  <p><button onclick="changePw()">Change DM password</button> <button onclick="logout()">Log out</button></p>`}
+async function logout(toDm){await api('logout');S.loginAs=toDm?'dm':null;boot()}
+async function setDdbCampaign(){try{const r=await api('set_ddb_campaign',{ref:$('#ddbc').value});S.ddbCampaign=r.ddbCampaign;S.ddbParty=null;S.ddbPartyFailed=false;toast(r.ddbCampaign?'D&D Beyond campaign saved':'Using the characters\' campaign')}catch(e){toast(e.message)}}
+async function setPlayerPw(){try{await api('set_player_password',{password:$('#pp_new').value});S.playersOpen=true;$('#pp_new').value='';toast('Player password set')}catch(e){toast(e.message)}}
+async function saveName(){await api('set_campaign',{name:$('#s_name').value});S.campaign=$('#s_name').value;route();toast('Saved')}
+async function saveCal(){const months=$('#c_months').value.split('\n').map(l=>l.split(',').map(s=>s.trim())).filter(p=>p[0]).map(p=>({name:p[0],days:+p[1]||30,festival:/fest/i.test(p[2]||'')}));
+  const curRaw=readDate('c_cur');
+  try{const {calendar}=await api('save_calendar',{calendar:{name:$('#c_name').value,yearSuffix:$('#c_suf').value,weekLength:+$('#c_wl').value,weekName:$('#c_wn').value,months,current:{...curRaw,m:Math.min(curRaw.m,months.length-1)}}});S.calendar=calendar;calView=null;viewSettings();toast('Calendar saved')}catch(e){toast(e.message)}}
+async function changePw(){try{await api('change_dm_password',{old:$('#pw_old').value,new:$('#pw_new').value});toast('Password changed')}catch(e){toast(e.message)}}
+
+// ---------- Nextcloud-friendly exports ----------
+const slug=s=>String(s).normalize('NFKD').replace(/[^\w\s-]/g,'').trim().replace(/\s+/g,'-').slice(0,80)||'untitled';
+function fileOf(it){const T=TYPES[it.type];const pre=it.type==='session'&&it.fields?.number?String(it.fields.number).padStart(3,'0')+'-':'';return T.label+'/'+pre+slug(it.title)+'.md'}
+function yamlVal(v){return JSON.stringify(v)}
+async function exportMarkdown(){
+  const zip=new JSZip(),root=slug(S.campaign);const idx=byTitle();
+  const files={};for(const it of Object.values(S.items))files[it.id]=fileOf(it);
+  for(const it of Object.values(S.items)){
+    const fm={type:TYPES[it.type].one,title:it.title,...Object.fromEntries(Object.entries(it.fields||{}).filter(([,v])=>v!==''&&v!=null))};
+    if(it.date)fm.ingame_date=fmtDate(it.date);if(it.endDate)fm.ingame_end=fmtDate(it.endDate);if(it.tags?.length)fm.tags=it.tags;
+    fm.created=it.createdAt;fm.updated=it.updatedAt;if(it.updatedBy)fm.updated_by=it.updatedBy;
+    const body=String(it.body||'').replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(_,t,l)=>{const o=idx[t.trim().toLowerCase()];return o?`[${l||t}](../${encodeURI(files[o.id])})`:(l||t)});
+    let extra='';if(it.ddb){const d=it.ddb;extra=`\n\n---\n**D&D Beyond** ([sheet](${d.url})): ${d.classes}, ${d.race}, HP ${d.maxHp}, `+Object.entries(d.scores).map(([k,v])=>k.toUpperCase()+' '+v).join(' ')+'\n'}
+    if((it.inv||[]).length||coinStr(it.coins)){const cell=v=>String(v??'').replace(/\|/g,'\\|');
+      extra+='\n\n## Inventory\n\n'+(coinStr(it.coins)?'Coins: '+coinStr(it.coins)+'\n\n':'')+((it.inv||[]).length?'| Qty | Item | Notes | Value |\n|---|---|---|---|\n'+it.inv.map(r=>`| ${r.qty} | ${cell(r.name)} | ${cell(r.note)} | ${cell(r.value)} |`).join('\n')+'\n':'')}
+    zip.file(root+'/'+files[it.id],'---\n'+Object.entries(fm).map(([k,v])=>k+': '+yamlVal(v)).join('\n')+'\n---\n\n# '+it.title+'\n\n'+body+extra);
+  }
+  const readme=`# ${S.campaign}\n\nIn-game today: ${fmtDate(cal().current)}\n\n`+NAV.map(t=>{const l=sorted(t);return l.length?`## ${TYPES[t].label}\n\n`+l.map(i=>`- [${i.title}](${encodeURI(files[i.id])})`).join('\n')+'\n':''}).join('\n');
+  zip.file(root+'/Readme.md',readme);
+  if(S.ddbParty){const P=S.ddbParty,cell=v=>String(v??'').replace(/\|/g,'\\|');
+    zip.file(root+'/Party inventory (D&D Beyond).md','# Party inventory\n\nCopied from D&D Beyond on '+String(P.fetchedAt).slice(0,10)+'.\n\n'+(coinStr(P.coins)?'Coins: '+coinStr(P.coins)+'\n\n':'')
+      +'| Qty | Item | Notes | Value |\n|---|---|---|---|\n'+(P.items||[]).map(r=>`| ${r.qty} | ${cell(r.name)} | ${cell([r.in&&'in '+r.in,r.note].filter(Boolean).join(' · '))} | ${cell(r.value)} |`).join('\n')+'\n')}
+  zip.file(root+'/_calendar.json',JSON.stringify(cal(),null,2));
+  download(await zip.generateAsync({type:'blob'}),root+'-markdown.zip')}
+function exportIcs(){
+  const pad=n=>String(n).padStart(2,'0');const now=new Date();const stamp=now.getUTCFullYear()+pad(now.getUTCMonth()+1)+pad(now.getUTCDate())+'T'+pad(now.getUTCHours())+pad(now.getUTCMinutes())+'00Z';
+  const escI=s=>String(s).replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/([,;])/g,'\\$1');
+  const ev=sorted('session').filter(s=>/^\d{4}-\d{2}-\d{2}$/.test(s.fields?.realDate||'')).map(s=>{const d=s.fields.realDate.replace(/-/g,'');const nx=new Date(s.fields.realDate+'T00:00:00Z');nx.setUTCDate(nx.getUTCDate()+1);
+    return ['BEGIN:VEVENT','UID:'+s.id+'@'+location.host,'DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+nx.toISOString().slice(0,10).replace(/-/g,''),'SUMMARY:'+escI(S.campaign+' – Session '+(s.fields.number||'')+': '+s.title),'DESCRIPTION:'+escI((s.date?'In-game: '+fmtRange(s.date,s.endDate)+'\n':'')+location.origin+location.pathname+'#/'+S.cid+'/item/'+s.id),'END:VEVENT'].join('\r\n')});
+  download(new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//campaign-journal//EN','X-WR-CALNAME:'+escI(S.campaign),...ev,'END:VCALENDAR'].join('\r\n')],{type:'text/calendar'}),slug(S.campaign)+'-sessions.ics')}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+
+// ---------- router & boot ----------
+function route(){
+  const h=location.hash.slice(1)||'/';const [path,qs]=h.split('?');const p=path.split('/').filter(Boolean);const params=new URLSearchParams(qs||'');
+  if(p.shift()!==S.cid||!S.calendar)return boot();
+  $('nav')?.classList.remove('open');window.scrollTo(0,0);
+  if(!p.length)return viewHome();
+  if(p[0]==='list'&&p[1]==='pc')return viewParty();
+  if(p[0]==='list'&&p[1]==='inventory')return viewInventories();
+  if(p[0]==='list'&&TYPES[p[1]])return viewList(p[1]);
+  if(p[0]==='item')return viewItem(p[1]);
+  if(p[0]==='edit')return viewEdit(p[1]);
+  if(p[0]==='new'&&TYPES[p[1]])return viewEdit(null,p[1],{title:params.get('title')||'',date:params.get('d')?fromOrd(+params.get('d')):null,party:params.get('party')==='1'});
+  if(p[0]==='calendar')return viewCalendar();
+  if(p[0]==='timeline')return viewTimeline();
+  if(p[0]==='search')return viewSearch(params.get('q')||'');
+  if(p[0]==='settings')return viewSettings();
+  viewHome();
+}
+window.addEventListener('hashchange',()=>{if(dirty&&!confirm('Discard unsaved changes?')){return}dirty=false;route()});
+
+function setTheme(c){document.documentElement.style.setProperty('--accent',c||'#d4a24c')}
+
+// Start page: pick a campaign.
+async function viewPicker(){
+  S.cid=null;S.calendar=null;S.items={};setTheme();document.title='Campaign Journals';
+  $('#app').innerHTML='<div class="center"><p class="muted">Loading…</p></div>';
+  const {campaigns}=await fetch('api.php?action=campaigns',{credentials:'same-origin'}).then(r=>r.json());
+  $('#app').innerHTML=`<div class="center"><div style="width:min(760px,92vw)"><h1 class="brand" style="text-align:center;font-size:2rem;padding:0">Campaign Journals</h1>
+  <p class="muted" style="text-align:center">Choose your campaign.</p>
+  <div class="cards" style="margin-top:1.5rem">${campaigns.map(c=>`<a class="card campaign" href="#/${esc(c.id)}/" style="--c:${esc(c.theme)}"><h3 style="color:var(--c);font-size:1.25rem">${esc(c.name)}</h3><div class="meta">${esc(c.tagline)}</div><div class="meta" style="margin-top:.6rem">${c.entries} entries</div></a>`).join('')}</div></div></div>`}
+
+// Login for one campaign: players use the player password, the DM their own password (chosen at the first DM login).
+function viewLogin(st){
+  const dm=S.loginAs==='dm'||!st.playersOpen;
+  const setup=dm&&st.dmSetup;
+  $('#app').innerHTML=`<div class="center"><form class="login" id="lg"><a href="#/" class="muted small">← All campaigns</a>
+    <h1 class="brand" style="padding:.6rem 0 0">${esc(st.campaign)}</h1>
+    <div class="tabs" style="margin:.8rem 0"><button type="button" class="small ${dm?'':'on'}" id="asP">🧝 Player</button><button type="button" class="small ${dm?'on':''}" id="asD">🎲 DM login</button></div>
+    ${!dm?'<p class="muted">Enter the player password.</p>'
+      :setup?'<p class="muted">First DM login: choose the DM password for this campaign. You\'ll need it every time after this.</p>'
+      :`<p class="muted">Enter the DM password.${st.playersOpen?'':' <br><span class="small">Players can\'t get in yet: the DM sets the player password under Settings.</span>'}</p>`}
+    <input type="password" id="pw" placeholder="${dm?'DM password':'Player password'}" autofocus required minlength="${setup?6:1}">
+    ${setup?'<input type="password" id="pw2" placeholder="Repeat password" style="margin-top:.5rem" required>':''}
+    <p><button class="primary" style="width:100%">${setup?'Set DM password':'Enter'}</button></p><p id="err" style="color:var(--bad)"></p></form></div>`;
+  $('#asP').onclick=()=>{S.loginAs=null;viewLogin(st)};
+  $('#asD').onclick=()=>{S.loginAs='dm';viewLogin(st)};
+  $('#lg').onsubmit=async e=>{e.preventDefault();try{
+    if(setup&&$('#pw').value!==$('#pw2').value)throw new Error('Passwords differ');
+    if(setup)await api('dm_setup',{password:$('#pw').value});else await api('login',{password:$('#pw').value,role:dm?'dm':'player'});
+    S.loginAs=null;boot()}catch(er){$('#err').textContent=er.message}};
+}
+
+async function boot(){
+  const cid=(location.hash.slice(2).split(/[/?]/)[0])||'';
+  if(!cid)return viewPicker();
+  S.cid=cid;S.calendar=null;
+  const st=await fetch('api.php?c='+encodeURIComponent(cid)+'&action=status',{credentials:'same-origin'}).then(r=>r.json());
+  if(st.error){location.hash='#/';return}
+  setTheme(st.theme);S.campaign=st.campaign;document.title=st.campaign;S.playersOpen=st.playersOpen;
+  if(!st.role)return viewLogin(st);
+  const d=await api('load');S.items=d.items&&!Array.isArray(d.items)?d.items:{};S.calendar=d.calendar;S.campaign=d.campaign;S.role=d.role;S.ddbParty=d.ddbParty;S.ddbCampaign=d.ddbCampaign;S.ddbPartyFailed=false;route();
+}
+boot();
+</script>
+</body>
+</html>
