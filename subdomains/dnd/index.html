@@ -127,7 +127,7 @@ table.cbt{width:100%;border-collapse:collapse;margin-top:.6rem}
 .cbt td{padding:.4rem;border-bottom:1px solid #2c261e;vertical-align:middle}
 .cbt tr.enemy td:first-child{border-left:3px solid #8f3b2f}.cbt tr.party td:first-child{border-left:3px solid #3f6b45}
 .cbt tr.now td{background:#2a2216}.cbt tr.now td:first-child{border-left-color:var(--accent);border-left-width:6px}
-.cbt tr.down td{opacity:.5}
+.cbt tr.down td:not(:nth-child(4)){opacity:.5}
 .cbt .cell{border:1px solid transparent;background:transparent;padding:.25rem .35rem}.cbt .cell:hover{border-color:var(--line)}.cbt .cell:focus{border-color:var(--accent);background:#120f0c;outline:none}
 .hp{display:flex;align-items:center;gap:.4rem;white-space:nowrap}.hpbar{width:70px;height:8px;background:#2c261e;border-radius:4px;overflow:hidden}.hpbar i{display:block;height:100%;background:#4f8a55}.hpbar.low i{background:#b0503f}
 .hpform{display:flex;gap:.25rem;margin-top:.25rem}.hpform input{width:130px;padding:.2rem .4rem;font-size:.8rem}
@@ -137,6 +137,10 @@ table.cbt{width:100%;border-collapse:collapse;margin-top:.6rem}
 .cbt-round{font-size:1.6rem;font-weight:700;font-family:Georgia,serif}.cbt-now{display:flex;flex-direction:column;align-items:center}.cbt-now b{font-size:1.25rem;color:var(--accent)}
 button.big{font-size:1.1rem;padding:.6rem 1.4rem}
 .acts{display:flex;gap:.25rem}
+.conc-b{color:#b9a3ff;font-size:.8rem;margin-top:.15rem}
+.conc-chk{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center;margin-top:.3rem;padding:.25rem .45rem;border:1px solid var(--accent);border-radius:6px;background:#3a2a10;font-size:.8rem}
+.death{margin-top:.25rem;font-size:.8rem;display:flex;flex-wrap:wrap;gap:.25rem;align-items:center}.death .ok{color:#7fc287}.death .no{color:#e07a6a}
+button.react{min-width:54px}button.react.used{opacity:.5;text-decoration:line-through}
 .encbar{position:relative;height:16px;background:#2c261e;border-radius:8px;margin:2.2rem 0 1rem}.encbar>i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#4f8a55,#c9a23f,#b0503f)}
 .encbar span{position:absolute;top:-2rem;transform:translateX(-50%);font-size:.72rem;color:var(--muted);text-align:center;white-space:nowrap;border-left:1px dashed var(--muted);padding-left:.2rem}.encbar span b{display:block;color:var(--text);font-weight:600}
 </style>
@@ -803,8 +807,18 @@ async function cbtPoll(){try{const r=await api('combat_get');const old=S.combat;
   if(!/\/combat/.test(location.hash))return;
   const a=document.activeElement;if(a&&a.closest&&a.closest('#cbt')&&['INPUT','SELECT','TEXTAREA'].includes(a.tagName)){cbtStale=true;return}
   renderCombat()}catch(e){}}
-function cbtNotice(old,c){for(const e of (c?.events||[]))if(!(old?.events||[]).includes(e))toast(e)}
-function viewCombat(){if(!combatTimer)combatTimer=setInterval(cbtPoll,3000);renderCombat();cbtPoll()}
+function cbtNotice(old,c){if(!old)return;const seen=new Set((old.events||[]).map(e=>e.id));for(const e of (c?.events||[]))if(!seen.has(e.id))toast(e.t)}
+let bgTimer=null;
+function startBgPoll(){if(bgTimer)return;bgTimer=setInterval(async()=>{
+  if(!S.cid||!S.calendar||document.hidden||/\/combat/.test(location.hash))return;
+  try{const r=await api('combat_get');const was=S.combat;S.combat=r.combat;
+    const a=document.querySelector('nav a[href$="/combat"]');if(a)a.innerHTML='<span>⚔️ Combat</span>'+(S.combat?'<span class="pill bad">live</span>':'');
+    if(!was&&S.combat)toast('⚔️ A combat has started – open Combat');
+    const c=S.combat,cur=c?.started&&c.list.find(x=>x.id===c.turnId);
+    document.title=(cur&&myChar(cur)?'⚔️ Your turn · ':'')+S.campaign;
+    if(cur&&myChar(cur)&&cbtTurnSeen!==c.turnId+'/'+c.round){cbtTurnSeen=c.turnId+'/'+c.round;toast('⚔️ Your turn: '+cur.name)}
+  }catch(e){}},10000)}
+function viewCombat(){if(!combatTimer)combatTimer=setInterval(cbtPoll,2000);renderCombat();cbtPoll()}
 function renderCombat(){const c=S.combat;
   if(!c){shell(cbtNone());bindEnemyPicker();document.title=S.campaign;return}
   shell(`<div id="cbt">${c.started?cbtRunning(c):cbtRolling(c)}</div><datalist id="effNames">${EFFECT_NAMES.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`);
@@ -842,29 +856,42 @@ function cbtRunning(c){const cur=c.list.find(x=>x.id===c.turnId),secs=(c.round-1
     <div class="row">${isDm()?`<button onclick="cbtOp('prev',{expect:'${c.turnId}'})" title="Back one turn">◀</button>`:''}
       <button class="primary big" ${mayEnd?'':'disabled title="The DM ends enemy turns"'} onclick="cbtOp('next',{expect:'${c.turnId}'})">End turn ▶</button>
       ${isDm()?`<button onclick="cbtAdding=!cbtAdding;renderCombat()">+ Add</button><button class="danger" onclick="cbtEnd()">End combat</button>`:''}</div></div>
-  ${(c.events||[]).length?`<p class="muted small">${c.events.slice(-3).map(esc).join(' · ')}</p>`:''}
-  <div style="overflow-x:auto"><table class="cbt"><thead><tr><th style="width:58px">Init</th><th>Name</th><th style="width:58px">AC</th><th style="width:200px">HP</th><th>Saving throws</th><th style="width:44px" title="Passive Perception">PP</th><th>Effects</th>${isDm()?'<th style="width:1%"></th>':''}</tr></thead>
+  ${(c.events||[]).length?`<p class="muted small">${c.events.slice(-3).map(e=>esc(e.t)).join(' · ')}</p>`:''}
+  <div style="overflow-x:auto"><table class="cbt"><thead><tr><th style="width:58px">Init</th><th>Name</th><th style="width:58px">AC</th><th style="width:200px">HP</th><th>Saving throws</th><th style="width:56px" title="Passive Perception">Passive Perc.</th><th>Effects & concentration</th><th style="width:60px" title="Reaction: comes back at the start of the creature's turn">Reaction</th>${isDm()?'<th style="width:1%"></th>':''}</tr></thead>
   <tbody>${c.list.map(x=>cbtRow(c,x)).join('')}</tbody></table></div>
   ${isDm()&&cbtAdding?cbtAddPanel(c):''}<div id="cbtSb"></div>`}
 function cbtRow(c,x){const now=x.id===c.turnId,ed=canEditC(x);
-  if(x.side==='enemy'&&!isDm())return `<tr class="enemy ${now?'now':''}" data-c="${x.id}"><td>${x.init??''}</td><td>${cbtName(x)}</td><td class="muted">—</td>
-    <td><span class="pill ${['down','bloodied'].includes(x.health)?'bad':x.health==='hurt'?'gold':'good'}">${esc(x.health)}</span></td><td class="muted">—</td><td></td><td>${effectsCell(x,false)}</td></tr>`;
-  const pct=x.maxHp?Math.max(0,Math.min(100,x.hp/x.maxHp*100)):0;
-  return `<tr class="${x.side} ${now?'now':''} ${x.hp<=0?'down':''}" data-c="${x.id}">
+  if(x.side==='enemy'&&!isDm())return `<tr class="enemy ${now?'now':''}" data-c="${x.id}"><td>${x.init??''}</td><td>${cbtName(x)}${concBadge(x)}</td><td class="muted">—</td>
+    <td><span class="pill ${['down','bloodied'].includes(x.health)?'bad':x.health==='hurt'?'gold':'good'}">${esc(x.health)}</span></td><td class="muted">—</td><td class="muted">—</td><td>${effectsCell(x,false)}</td><td></td></tr>`;
+  const pct=x.maxHp?Math.max(0,Math.min(100,x.hp/x.maxHp*100)):0,down=x.maxHp>0&&x.hp<=0;
+  return `<tr class="${x.side} ${now?'now':''} ${down?'down':''}" data-c="${x.id}">
     <td>${ed?`<input class="cell" type="number" value="${x.init??''}" style="width:52px" onchange="cbtOp('update',{cid:'${x.id}',data:{init:this.value}})">`:esc(x.init??'')}</td>
-    <td>${cbtName(x)}${isDm()&&x.side==='enemy'&&!x.revealed?' <span class="pill" title="Players don\'t see it yet">hidden</span>':''}</td>
+    <td>${cbtName(x)}${isDm()&&x.side==='enemy'&&!x.revealed?' <span class="pill" title="Players don\'t see it yet">hidden</span>':''}${concBadge(x)}${x.concCheck&&ed?concCheckHtml(x):''}</td>
     <td>${ed?`<input class="cell" type="number" value="${x.ac}" style="width:52px" onchange="cbtOp('update',{cid:'${x.id}',data:{ac:this.value}})">`:x.ac}</td>
-    <td><div class="hp"><div class="hpbar ${pct<=50?'low':''}"><i style="width:${pct}%"></i></div><b>${x.hp}</b>/${x.maxHp}${x.temp?` <span class="pill gold" title="temporary hit points">+${x.temp}</span>`:''}</div>
-      ${ed?`<form class="hpform" onsubmit="cbtHp(event,'${x.id}')"><input name="d" placeholder="7 dmg · +5 heal · t5" title="7 = 7 damage, +5 = heal 5, t5 = 5 temporary HP"><button class="small">OK</button></form>`:''}</td>
-    <td class="small">${esc(x.saves||'')}</td><td>${x.passive??''}</td><td>${effectsCell(x,ed)}</td>
+    <td>${x.maxHp?`<div class="hp"><div class="hpbar ${pct<=50?'low':''}"><i style="width:${pct}%"></i></div><b>${x.hp}</b>/${x.maxHp}${x.temp?` <span class="pill gold" title="temporary hit points">+${x.temp}</span>`:''}</div>`
+        :ed?`<input class="cell" type="number" min="1" placeholder="max HP?" style="width:90px" onchange="cbtOp('update',{cid:'${x.id}',data:{maxHp:this.value,hp:this.value}})">`:'—'}
+      ${down&&x.side==='party'?deathHtml(x,ed):''}
+      ${ed&&x.maxHp?`<form class="hpform" onsubmit="cbtHp(event,'${x.id}')"><input name="d" placeholder="7 dmg · +5 heal · t5" title="7 = 7 damage, +5 = heal 5, t5 = 5 temporary HP"><button class="small">OK</button></form>`:''}</td>
+    <td class="small">${esc(x.saves||'')}</td>
+    <td>${ed?`<input class="cell" type="number" value="${x.passive??''}" style="width:50px" onchange="cbtOp('update',{cid:'${x.id}',data:{passive:this.value}})">`:esc(x.passive??'')}</td>
+    <td>${effectsCell(x,ed)}</td>
+    <td>${ed?`<button class="small react ${x.reaction?'used':''}" title="${x.reaction?'Reaction used – click to undo':'Click when the reaction is used'}" onclick="cbtOp('update',{cid:'${x.id}',data:{reaction:${!x.reaction}}})">${x.reaction?'used':'ready'}</button>`:''}</td>
     ${isDm()?`<td><div class="acts">${x.side==='enemy'?`<button class="small" title="${x.revealed?'Players see it – click to hide':'Hidden from players – click to show'}" onclick="cbtOp('update',{cid:'${x.id}',data:{revealed:${!x.revealed}}})">${x.revealed?'👁':'🙈'}</button>`:''}
       ${x.sb?`<button class="small" title="Statblock" onclick="cbtShowSb('${x.id}')">📜</button>`:''}<button class="small danger" title="Remove from the fight" onclick="if(confirm('Remove from the fight?'))cbtOp('remove',{cid:'${x.id}'})">✕</button></div></td>`:''}</tr>`}
+const concOf=x=>(x.effects||[]).find(e=>e.conc);
+const concBadge=x=>{const e=concOf(x);return e?`<div class="conc-b" title="Concentrating">🧠 Concentrating: ${esc(e.label)}</div>`:''};
+const concCheckHtml=x=>`<div class="conc-chk">🎲 Con save DC <b>${x.concCheck}</b>
+  <button class="small" onclick="cbtOp('conc',{cid:'${x.id}',kept:true})">kept it</button><button class="small danger" onclick="cbtOp('conc',{cid:'${x.id}',kept:false})">lost it</button></div>`;
+function deathHtml(x,ed){const s=x.deathS||0,f=x.deathF||0,dots=(n,c)=>`<span class="${c}">${'●'.repeat(n)}${'○'.repeat(3-n)}</span>`;
+  return `<div class="death">Death saves ${dots(s,'ok')} ${dots(f,'no')} ${f>=3?'<b class="no">dead</b>':s>=3?'<b class="ok">stable</b>':''}
+  ${ed&&s<3&&f<3?`<button class="small" title="Success" onclick="cbtOp('update',{cid:'${x.id}',data:{deathS:${s+1}}})">+✓</button><button class="small danger" title="Failure" onclick="cbtOp('update',{cid:'${x.id}',data:{deathF:${f+1}}})">+✗</button>`:''}
+  ${ed&&(s||f)?`<button class="small" title="Reset" onclick="cbtOp('update',{cid:'${x.id}',data:{deathS:0,deathF:0}})">↺</button>`:''}</div>`}
 function effectsCell(x,ed){return `<div class="effs">${(x.effects||[]).map(e=>`<span class="pill eff ${e.conc?'conc':''}" title="${e.conc?'concentration · ':''}added by ${esc(e.by||'')}">${esc(e.label)}${e.rounds!=null?` · ${e.rounds}`:''}${ed?` <a title="Remove" onclick="cbtOp('effect_remove',{cid:'${x.id}',eid:'${e.id}'})">✕</a>`:''}</span>`).join('')}
   ${ed?`<button class="small" title="Track something: Haste, Bladesong, a condition…" onclick="cbtEff('${x.id}')">+</button>`:''}</div>`}
 function cbtEff(id){const box=document.querySelector(`tr[data-c="${id}"] .effs`);if(!box||box.querySelector('.efform'))return;
   box.insertAdjacentHTML('beforeend',`<form class="efform" onsubmit="cbtEffAdd(event,'${id}')"><input name="label" placeholder="Haste, Bladesong, prone…" required list="effNames">
     <input name="rounds" type="number" min="1" placeholder="rounds" title="Counts down at the start of this creature's turn. Empty: lasts until removed.">
-    <label title="Concentration"><input type="checkbox" name="conc" style="width:auto"> conc.</label><button class="small primary">Add</button></form>`);
+    <label title="Concentration: replaces anything this creature is already concentrating on"><input type="checkbox" name="conc" style="width:auto"> 🧠 concentration</label><button class="small primary">Add</button></form>`);
   box.querySelector('.efform input').focus()}
 function cbtEffAdd(e,id){e.preventDefault();const f=e.target.elements;cbtOp('effect_add',{cid:id,data:{label:f.label.value,rounds:f.rounds.value,conc:f.conc.checked}})}
 function cbtHp(e,id){e.preventDefault();const v=e.target.elements.d.value.trim();if(!v)return;
@@ -1107,7 +1134,7 @@ async function boot(){
   if(st.error){location.hash='#/';return}
   setTheme(st.theme);S.campaign=st.campaign;document.title=st.campaign;S.playersOpen=st.playersOpen;
   if(!st.role)return viewLogin(st);
-  const d=await api('load');S.items=d.items&&!Array.isArray(d.items)?d.items:{};S.calendar=d.calendar;S.campaign=d.campaign;S.role=d.role;S.me=d.me;S.players=d.players;S.ddbParty=d.ddbParty;S.combat=d.combat||null;S.ddbCampaign=d.ddbCampaign;S.ddbPartyFailed=false;route();
+  const d=await api('load');S.items=d.items&&!Array.isArray(d.items)?d.items:{};S.calendar=d.calendar;S.campaign=d.campaign;S.role=d.role;S.me=d.me;S.players=d.players;S.ddbParty=d.ddbParty;S.combat=d.combat||null;startBgPoll();S.ddbCampaign=d.ddbCampaign;S.ddbPartyFailed=false;route();
 }
 boot();
 </script>

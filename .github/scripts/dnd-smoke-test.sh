@@ -124,6 +124,19 @@ call alice combat_get; check "the enemy whose turn it is is now visible, without
 call dm combat "{\"op\":\"hp\",\"cid\":\"$G1\",\"delta\":-4}"; check "DM: 4 damage leaves the goblin bloodied" 200 "(.combat.list[] | select(.id==\"$G1\") | .hp) == 3"
 call dm combat "{\"op\":\"next\",\"expect\":\"$T\"}"; T=$(echo "$BODY" | jq -r .combat.turnId)
 call dm combat "{\"op\":\"next\",\"expect\":\"$T\"}"; check "round 2: Haste counts down to 1" 200 ".combat.round == 2 and .combat.turnId == \"$HC\" and (.combat.list[] | select(.id==\"$HC\") | .effects[0].rounds) == 1"
+call dm combat "{\"op\":\"update\",\"cid\":\"$HC\",\"data\":{\"maxHp\":40,\"hp\":40,\"passive\":14}}"; check "passive Perception can be set" 200 "(.combat.list[] | select(.id==\"$HC\") | .passive) == 14"
+call alice combat "{\"op\":\"effect_add\",\"cid\":\"$HC\",\"data\":{\"label\":\"Bless\",\"conc\":true}}"
+                  check "a new concentration ends the old one" 200 "[.combat.list[] | select(.id==\"$HC\") | .effects[] | select(.conc) | .label] == [\"Bless\"]"
+call dm combat "{\"op\":\"hp\",\"cid\":\"$HC\",\"delta\":-30}"; check "30 damage while concentrating: Con save DC 15" 200 "(.combat.list[] | select(.id==\"$HC\") | .concCheck == 15 and .hp == 10)"
+call alice combat_get; check "players see the event" 200 '[.combat.events[].t | select(test("DC 15"))] | length == 1'
+call alice combat "{\"op\":\"conc\",\"cid\":\"$HC\",\"kept\":false}"; check "failed save ends concentration" 200 "(.combat.list[] | select(.id==\"$HC\") | (.concCheck == null) and ([.effects[] | select(.conc)] | length) == 0)"
+call alice combat "{\"op\":\"update\",\"cid\":\"$HC\",\"data\":{\"reaction\":true}}"; check "a player marks the reaction used" 200
+call dm combat "{\"op\":\"hp\",\"cid\":\"$HC\",\"delta\":-10}"
+call dm combat "{\"op\":\"hp\",\"cid\":\"$HC\",\"delta\":-1}"; check "hit while down: one failed death save" 200 "(.combat.list[] | select(.id==\"$HC\") | .hp == 0 and .deathF == 1)"
+call alice combat "{\"op\":\"hp\",\"cid\":\"$HC\",\"delta\":5}"; check "healing resets death saves" 200 "(.combat.list[] | select(.id==\"$HC\") | .hp == 5 and .deathF == 0)"
+call dm combat "{\"op\":\"next\",\"expect\":\"$HC\"}"; T=$(echo "$BODY" | jq -r .combat.turnId)
+call dm combat "{\"op\":\"next\",\"expect\":\"$T\"}"; T=$(echo "$BODY" | jq -r .combat.turnId)
+call dm combat "{\"op\":\"next\",\"expect\":\"$T\"}"; check "the reaction comes back on the hero's next turn" 200 "(.combat.list[] | select(.id==\"$HC\") | .reaction) == false"
 call dm combat '{"op":"end"}';  check "DM ends the combat" 200 '.combat == null'
 
 call dm remove_player '{"id":"bob"}';             check "DM removes Bob" 200 '(.players | length) == 1'

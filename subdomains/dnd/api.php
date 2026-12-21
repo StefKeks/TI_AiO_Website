@@ -337,8 +337,18 @@ function health_word(array $x): string {
     $hp = (int)($x['hp'] ?? 0); $max = max(1, (int)($x['maxHp'] ?? 1));
     return $hp <= 0 ? 'down' : ($hp * 2 <= $max ? 'bloodied' : ($hp < $max ? 'hurt' : 'unhurt'));
 }
+function combat_event(array &$c, array $x, string $t): void {
+    $c['events'][] = ['id' => bin2hex(random_bytes(3)), 't' => $t, 'dm' => ($x['side'] ?? '') === 'enemy' && empty($x['revealed'])];
+}
 function combat_present(?array $c, array $u): ?array {
-    if (!$c || $u['role'] === 'dm') return $c;
+    if (!$c) return null;
+    $ev = [];
+    foreach ($c['events'] ?? [] as $e) {
+        if (is_string($e)) $e = ['id' => substr(md5($e), 0, 6), 't' => $e, 'dm' => true];
+        if ($u['role'] === 'dm' || empty($e['dm'])) $ev[] = ['id' => $e['id'], 't' => $e['t']];
+    }
+    $c['events'] = $ev;
+    if ($u['role'] === 'dm') return $c;
     $list = [];
     foreach ($c['list'] as $x) {
         if ($x['side'] === 'enemy') {
@@ -368,7 +378,7 @@ function combatant_from_item(array $it): array {
         'ac' => first_int($f['ac'] ?? '', 0) ?: (int)($d['ac'] ?? 0) ?: first_int($sb['ac'] ?? '', 10),
         'hp' => $hp, 'maxHp' => $max, 'temp' => 0, 'saves' => $saves,
         'passive' => (int)($d['passive'] ?? 0) ?: (preg_match('~passive Perception (\d+)~i', (string)($sb['senses'] ?? ''), $m) ? (int)$m[1] : null),
-        'effects' => [], 'revealed' => true,
+        'effects' => [], 'revealed' => true, 'reaction' => false, 'deathS' => 0, 'deathF' => 0, 'concCheck' => null,
     ];
 }
 // Enemies: {name, count, ac, hp, initBonus, sb (statblock copy), ref (journal entry with that statblock)}.
@@ -383,7 +393,8 @@ function enemies_from(array $rows): array {
             'name' => $n > 1 ? "$name $i" : $name, 'init' => null,
             'initBonus' => isset($r['initBonus']) && $r['initBonus'] !== '' ? (int)$r['initBonus'] : ($sb ? sb_mod($sb['dex'] ?? 10) : 0),
             'ac' => first_int($r['ac'] ?? ($sb['ac'] ?? ''), 10), 'hp' => $hp = max(1, first_int($r['hp'] ?? ($sb['hp'] ?? ''), 10)), 'maxHp' => $hp, 'temp' => 0,
-            'saves' => $sb ? (trim((string)($sb['saves'] ?? '')) ?: '') : '', 'passive' => null, 'sb' => $sb, 'effects' => [], 'revealed' => false,
+            'saves' => $sb ? (trim((string)($sb['saves'] ?? '')) ?: '') : '', 'passive' => $sb ? (preg_match('~passive Perception (\d+)~i', (string)($sb['senses'] ?? ''), $pm) ? (int)$pm[1] : 10 + sb_mod($sb['wis'] ?? 10)) : null,
+            'sb' => $sb, 'effects' => [], 'revealed' => false, 'reaction' => false, 'deathS' => 0, 'deathF' => 0, 'concCheck' => null,
         ];
     }
     return $out;
@@ -398,10 +409,12 @@ function combat_turn_to(array &$c, int $i): void {
     $x['revealed'] = true;
     $keep = [];
     foreach ($x['effects'] ?? [] as $e) {
-        if ($e['rounds'] !== null) { $e['rounds']--; if ($e['rounds'] <= 0) { $c['events'][] = "{$e['label']} ended on {$x['name']}"; continue; } }
+        if ($e['rounds'] !== null) { $e['rounds']--; if ($e['rounds'] <= 0) { combat_event($c, $x, "{$e['label']} ended on {$x['name']}"); continue; } }
         $keep[] = $e;
     }
     $x['effects'] = $keep;
+    $x['reaction'] = false;   // a creature gets its reaction back at the start of its turn
+    if (!array_filter($keep, fn($e) => !empty($e['conc']))) $x['concCheck'] = null;
     $c['turnId'] = $x['id'];
     $c['events'] = array_slice($c['events'] ?? [], -8);
 }
@@ -805,6 +818,9 @@ switch ($action) {
                     foreach (['ac', 'maxHp', 'temp'] as $k) if (array_key_exists($k, $data)) $x[$k] = max(0, min(9999, (int)$data[$k]));
                     if (array_key_exists('hp', $data)) $x['hp'] = max(0, min(9999, (int)$data['hp']));
                     if (array_key_exists('saves', $data)) $x['saves'] = clean_str($data['saves'], 200);
+                    if (array_key_exists('passive', $data)) $x['passive'] = $data['passive'] === null || $data['passive'] === '' ? null : max(0, min(60, (int)$data['passive']));
+                    if (array_key_exists('reaction', $data)) $x['reaction'] = !empty($data['reaction']);
+                    foreach (['deathS', 'deathF'] as $k) if (array_key_exists($k, $data)) $x[$k] = max(0, min(3, (int)$data[$k]));
                     if (array_key_exists('name', $data)) $x['name'] = trim(clean_str($data['name'], 80)) ?: $x['name'];
                     if ($isDm && array_key_exists('revealed', $data)) $x['revealed'] = !empty($data['revealed']);
                     $c['list'][$i] = $x;
@@ -813,8 +829,23 @@ switch ($action) {
                     $i = combat_index($c, $pid);
                     if (!combat_can_edit($c['list'][$i], $user)) fail('Only the DM can change that', 403);
                     $x = &$c['list'][$i]; $d = max(-9999, min(9999, (int)($in['delta'] ?? 0)));
-                    if ($d < 0) { $soak = min((int)$x['temp'], -$d); $x['temp'] -= $soak; $x['hp'] = max(0, $x['hp'] + $d + $soak); }
-                    else $x['hp'] = min(max($x['maxHp'], $x['hp']), $x['hp'] + $d);
+                    $wasDown = $x['hp'] <= 0 && $x['maxHp'] > 0;
+                    if ($d < 0) {
+                        $soak = min((int)$x['temp'], -$d); $x['temp'] -= $soak; $x['hp'] = max(0, $x['hp'] + $d + $soak);
+                        $conc = array_values(array_filter($x['effects'] ?? [], fn($e) => !empty($e['conc'])));
+                        if ($x['hp'] <= 0) {
+                            if ($conc) { $x['effects'] = array_values(array_filter($x['effects'], fn($e) => empty($e['conc']))); combat_event($c, $x, "{$x['name']} is down and loses concentration on {$conc[0]['label']}"); }
+                            $x['concCheck'] = null;
+                            if ($wasDown && $x['side'] === 'party') { $x['deathF'] = min(3, ($x['deathF'] ?? 0) + 1); combat_event($c, $x, "{$x['name']} is hit while down: one failed death save"); }
+                        } elseif ($conc) {   // 2024 rules: DC 10 or half the damage, whichever is higher, at most 30
+                            $dc = min(30, max(10, intdiv(-$d, 2)));
+                            $x['concCheck'] = max($dc, (int)($x['concCheck'] ?? 0));
+                            combat_event($c, $x, "{$x['name']}: Con save DC $dc to keep concentrating on {$conc[0]['label']}");
+                        }
+                    } else {
+                        $x['hp'] = min(max($x['maxHp'], $x['hp']), $x['hp'] + $d);
+                        if ($wasDown && $x['hp'] > 0) { $x['deathS'] = 0; $x['deathF'] = 0; }
+                    }
                     unset($x);
                     break;
                 case 'effect_add':
@@ -823,6 +854,12 @@ switch ($action) {
                     $label = trim(clean_str($data['label'] ?? '', 60));
                     if ($label === '') fail('Name the effect, e.g. Haste');
                     $r = $data['rounds'] ?? null;
+                    if (!empty($data['conc'])) {   // only one concentration at a time: the new one ends the old one
+                        $x = $c['list'][$i];
+                        foreach ($x['effects'] ?? [] as $e) if (!empty($e['conc'])) combat_event($c, $x, "{$x['name']} stops concentrating on {$e['label']}");
+                        $c['list'][$i]['effects'] = array_values(array_filter($x['effects'] ?? [], fn($e) => empty($e['conc'])));
+                        $c['list'][$i]['concCheck'] = null;
+                    }
                     $c['list'][$i]['effects'][] = ['id' => bin2hex(random_bytes(3)), 'label' => $label, 'rounds' => $r === null || $r === '' ? null : max(1, min(1000, (int)$r)),
                                                    'conc' => !empty($data['conc']), 'by' => $user['name']];
                     break;
@@ -830,6 +867,17 @@ switch ($action) {
                     $i = combat_index($c, $pid);
                     if (!combat_can_edit($c['list'][$i], $user)) fail('Only the DM can change that', 403);
                     $c['list'][$i]['effects'] = array_values(array_filter($c['list'][$i]['effects'] ?? [], fn($e) => $e['id'] !== (string)($in['eid'] ?? '')));
+                    break;
+                case 'conc':   // result of the concentration save: kept or lost
+                    $i = combat_index($c, $pid);
+                    if (!combat_can_edit($c['list'][$i], $user)) fail('Only the DM can change that', 403);
+                    $x = $c['list'][$i];
+                    if (empty($in['kept'])) {
+                        foreach ($x['effects'] ?? [] as $e) if (!empty($e['conc'])) combat_event($c, $x, "{$x['name']} loses concentration on {$e['label']}");
+                        $x['effects'] = array_values(array_filter($x['effects'] ?? [], fn($e) => empty($e['conc'])));
+                    }
+                    $x['concCheck'] = null;
+                    $c['list'][$i] = $x;
                     break;
                 case 'begin':
                     need_dm($isDm);
@@ -857,6 +905,7 @@ switch ($action) {
             if ($c['started'] && in_array($op, ['update', 'add'], true) && (array_key_exists('init', $data) || $op === 'add')) {
                 $cur = $c['turnId']; combat_sort($c); $c['turnId'] = $cur;   // keep whose turn it is when initiative changes
             } elseif (!$c['started']) combat_sort($c);
+            $c['events'] = array_slice($c['events'] ?? [], -8);
             $c['version'] = ($c['version'] ?? 0) + 1;
             $st['combat'] = $c;
             return $c;
