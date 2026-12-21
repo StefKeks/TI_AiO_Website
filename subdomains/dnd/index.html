@@ -121,8 +121,16 @@ const TYPES = {
   note:{label:'Notes',one:'Note',icon:'📝',fields:[]},
 };
 const NAV = ['session','pc','inventory','npc','location','quest','faction','item','event','note'];
-const S = {cid:null,role:null,items:{},calendar:null,campaign:'',author:localStorage.getItem('author')||''};
+const S = {cid:null,role:null,me:null,players:null,items:{},calendar:null,campaign:''};
 const isDm = ()=>S.role==='dm';
+// Who sees an entry (same rules as access_of() in api.php). Entries from before accounts have only dmOnly.
+const ACCESS = {all:'👥 Everyone',owner:'👤 Only me',owner_dm:'👤 Me and the DM',dm:'🔒 DM only'};
+const accessOf = it=>ACCESS[it.access]?it.access:(it.dmOnly?'dm':'all');
+const isMine = it=>!!S.me&&it.owner===S.me.id;
+function accessPill(it){const a=accessOf(it);if(a==='all')return'';
+  const label=a==='dm'?'🔒 DM only':a==='owner'?(isMine(it)?'👤 Only me':'👤 Private'):(isMine(it)?'👤 Me + DM':'👤 '+(ownerName(it)||'Player')+' + DM');
+  return `<span class="pill ${a==='dm'?'bad':'gold'}">${esc(label)}</span>`}
+const ownerName = it=>it.owner&&(S.players||[]).find(p=>p.id===it.owner)?.name||it.createdBy||'';
 const COINS = ['pp','gp','ep','sp','cp'], GP = {pp:10,gp:1,ep:.5,sp:.1,cp:.01};
 const inParty = i=>i.type==='pc'||(i.type==='npc'&&i.fields?.party==='yes');
 const holds = i=>inParty(i)||i.type==='inventory'||!!(i.inv||[]).length;
@@ -135,9 +143,9 @@ const $ = s=>document.querySelector(s);
 const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 async function api(action, body={}){
-  const r = await fetch('api.php?c='+encodeURIComponent(S.cid)+'&action='+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,author:S.author}),credentials:'same-origin'});
+  const r = await fetch('api.php?c='+encodeURIComponent(S.cid)+'&action='+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'same-origin'});
   const j = await r.json().catch(()=>({error:'Server error ('+r.status+')'}));
-  if(r.status===401 && !['login','dm_setup','change_dm_password'].includes(action)){ boot(); throw new Error('Not logged in'); }
+  if(r.status===401 && !['login','register','dm_setup','change_password'].includes(action)){ boot(); throw new Error('Not logged in'); }
   if(j.error) throw new Error(j.error);
   return j;
 }
@@ -174,7 +182,7 @@ function shell(html){
   const route='#'+location.hash.slice(2+S.cid.length);
   $('#app').innerHTML=`<button id="menuBtn" onclick="$('nav').classList.toggle('open')">☰</button><div class="layout"><nav>
   <a class="brand" href="#/${S.cid}/">${esc(S.campaign)}</a>
-  <div class="row small" style="padding:0 .6rem .8rem;justify-content:space-between"><span class="pill ${isDm()?'gold':''}">${isDm()?'🎲 DM':'🧝 Player'}</span><a href="#/" class="muted">⇄ Switch campaign</a></div>
+  <div class="row small" style="padding:0 .6rem .8rem;justify-content:space-between"><span class="pill ${isDm()?'gold':''}" title="Logged in">${isDm()?'🎲 DM':'🧝 '+esc(S.me?.name||'Player')}</span><a href="#/" class="muted">⇄ Switch campaign</a></div>
   <div class="today"><span class="muted">In-game today</span><b>${esc(fmtDate(cal().current))}</b></div>
   <a class="nl ${route==='#'||route==='#/'?'active':''}" href="#/${S.cid}/">🏠 Overview</a>
   <a class="nl ${route.startsWith('#/calendar')?'active':''}" href="#/${S.cid}/calendar">🌙 Calendar</a>
@@ -200,7 +208,7 @@ function card(it){const f=it.fields||{};const T=TYPES[it.type];let meta=[];
   if(it.type==='item')meta.push([f.rarity,f.holder&&('carried by '+f.holder)].filter(Boolean).join(' · '));
   const img=f.portrait||it.ddb?.avatar;
   return `<a class="card" href="#/${S.cid}/item/${it.id}">${img?`<img class="av" src="${esc(img)}" alt="">`:''}<h3>${T.icon} ${esc(it.type==='session'&&f.number?'#'+f.number+' – '+it.title:it.title)}</h3>
-   <div class="meta">${esc(meta.filter(Boolean).join(' — '))}</div><div>${it.dmOnly?'<span class="pill bad">🔒 DM only</span>':''}${it.type==='npc'&&inParty(it)?'<span class="pill gold">companion</span>':''}${(it.inv||[]).length?`<span class="pill">🎒 ${invCount(it)}</span>`:''}${statusPills(it)}${(it.tags||[]).map(t=>`<span class="pill">#${esc(t)}</span>`).join('')}</div></a>`}
+   <div class="meta">${esc(meta.filter(Boolean).join(' — '))}</div><div>${accessPill(it)}${it.type==='npc'&&inParty(it)?'<span class="pill gold">companion</span>':''}${(it.inv||[]).length?`<span class="pill">🎒 ${invCount(it)}</span>`:''}${statusPills(it)}${(it.tags||[]).map(t=>`<span class="pill">#${esc(t)}</span>`).join('')}</div></a>`}
 function statusPills(it){const f=it.fields||{};const v=f.status||f.attitude;if(!v)return'';
   const good=['alive','friendly','allied','done','active'],bad=['dead','hostile','failed'];
   return `<span class="pill ${good.includes(v)?'good':bad.includes(v)?'bad':v==='open'?'gold':''}">${esc(v)}</span>`}
@@ -245,7 +253,7 @@ function viewItem(id){
   const d=it.ddb;
   shell(`<div class="toolbar"><h1>${T.icon} ${esc(it.title)}</h1><div class="row">${it.type==='npc'?`<button onclick="setParty('${id}',${!inParty(it)})">${inParty(it)?'Leave the party':'➕ Join the party'}</button>`:''}<a class="btn" href="#/${S.cid}/edit/${id}">Edit</a></div></div>
   ${img?`<img src="${esc(img)}" alt="" style="max-width:240px;max-height:300px;border-radius:10px;float:right;margin:0 0 1rem 1rem;border:1px solid var(--line)">`:''}
-  ${it.dmOnly?'<p><span class="pill bad">🔒 DM only — hidden from players</span></p>':''}
+  ${accessOf(it)!=='all'?`<p>${accessPill(it)} <span class="muted small">${esc({dm:'hidden from players',owner:'only its creator can see this',owner_dm:'only its creator and the DM can see this'}[accessOf(it)])}</span></p>`:''}
   <div class="facts">${facts}</div>
   ${(it.tags||[]).map(t=>`<a class="pill" href="#/${S.cid}/search?q=%23${encodeURIComponent(t)}">#${esc(t)}</a>`).join('')}
   ${it.type==='pc'?ddbBlock(it):''}
@@ -389,7 +397,7 @@ function viewEdit(id,type,preset={}){
   <div class="grid2">${fieldHtml}</div>
   ${T.hasDate?`<label>${esc(T.dateLabel||'In-game date'+(T.hasEnd?' (start)':''))}</label><div class="row"><label style="margin:0;text-transform:none"><input type="checkbox" id="e_hasdate" style="width:auto" ${it.date?'checked':''}> set</label></div>${dateInputs('e_date',it.date)}`:''}
   ${T.hasEnd?`<label>In-game end date (optional)</label><div class="row"><label style="margin:0;text-transform:none"><input type="checkbox" id="e_hasend" style="width:auto" ${it.endDate?'checked':''}> multi-day</label></div>${dateInputs('e_end',it.endDate||it.date)}`:''}
-  ${isDm()?`<label>Visibility</label><label style="margin:0;text-transform:none;color:var(--text)"><input type="checkbox" id="e_dmonly" style="width:auto" ${it.dmOnly?'checked':''}> 🔒 DM only (players can't see this entry)</label>`:''}
+  ${visibilityField(it,id)}
   <label>Tags (comma separated)</label><input id="e_tags" value="${esc((it.tags||[]).join(', '))}">
   <label>Notes — Markdown. Link other entries with [[Name]]</label>
   <div class="tabs"><button type="button" class="small on" id="tw">Write</button><button type="button" class="small" id="tp">Preview</button></div>
@@ -398,14 +406,21 @@ function viewEdit(id,type,preset={}){
   $('#tw').onclick=()=>{$('#e_body').style.display='';$('#e_prev').style.display='none';$('#tw').classList.add('on');$('#tp').classList.remove('on')};
   $('#tp').onclick=()=>{$('#e_prev').innerHTML=md($('#e_body').value);$('#e_body').style.display='none';$('#e_prev').style.display='';$('#tp').classList.add('on');$('#tw').classList.remove('on')};
   $('#save').onclick=async()=>{
-    if(!S.author){const a=prompt('Who is writing? (your name, shown as editor)');if(a){S.author=a.trim();localStorage.setItem('author',S.author)}}
     const fields={...f};document.querySelectorAll('[data-f]').forEach(e=>fields[e.dataset.f]=e.value);
     const item={...it,title:$('#e_title').value,body:$('#e_body').value,fields,tags:$('#e_tags').value.split(',').map(s=>s.trim().replace(/^#/,'')).filter(Boolean),
-      date:T.hasDate&&$('#e_hasdate').checked?readDate('e_date'):null,endDate:T.hasEnd&&$('#e_hasend').checked?readDate('e_end'):null,dmOnly:isDm()&&!!$('#e_dmonly')?.checked};
+      date:T.hasDate&&$('#e_hasdate').checked?readDate('e_date'):null,endDate:T.hasEnd&&$('#e_hasend').checked?readDate('e_end'):null,access:$('#e_access')?.value||accessOf(it)};
     try{const r=await api('save_item',{item});S.items[r.item.id]=r.item;dirty=false;location.hash='#/'+S.cid+'/item/'+r.item.id;toast('Saved')}catch(e){toast(e.message)}};
   if(id)$('#del').onclick=async()=>{if(!confirm('Delete "'+it.title+'"?'))return;await api('delete_item',{id});delete S.items[id];dirty=false;location.hash='#/'+S.cid+'/list/'+it.type};
   dirty=false;document.querySelectorAll('main input,main textarea,main select').forEach(e=>e.addEventListener('input',()=>dirty=true));
 }
+// Who may change visibility: the entry's owner; the DM also for anything that isn't someone's private entry (as in api.php).
+function visibilityField(it,id){
+  const a=id?accessOf(it):'all';
+  const may=!id||isMine(it)||(isDm()&&!['owner','owner_dm'].includes(a));
+  if(!may)return `<label>Visibility</label><p class="muted small" style="margin:.2rem 0">${accessPill(it)||'👥 Everyone'} — only ${it.owner?'its creator':'the DM'} can change this.</p>`;
+  const opts=isDm()?['all','dm','owner']:['all','owner','owner_dm'];
+  const sel=isDm()&&a==='owner_dm'?'owner':!isDm()&&a==='dm'?'owner_dm':a;
+  return `<label>Visibility</label><select id="e_access" style="max-width:360px">${opts.map(o=>`<option value="${o}" ${o===sel?'selected':''}>${o==='dm'?'🔒 DM only (hidden from players)':ACCESS[o]}</option>`).join('')}</select>`}
 let dirty=false;
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 
@@ -451,11 +466,13 @@ function viewSettings(){
   const C=cal();
   shell(`<h1>⚙️ Settings & export</h1>
   ${isDm()?`<h2>Campaign</h2><div class="row"><input id="s_name" value="${esc(S.campaign)}" style="max-width:360px"><button onclick="saveName()">Save name</button></div>`:''}
-  <label>Your name on this device (shown as editor)</label><div class="row"><input id="s_author" value="${esc(S.author)}" style="max-width:360px"><button onclick="S.author=$('#s_author').value.trim();localStorage.setItem('author',S.author);toast('Saved')">Save</button></div>
   <h2>Export (Nextcloud-ready)</h2>
-  <p class="muted">The Markdown zip has one folder per category, YAML front-matter and relative links — unzip it into a Nextcloud folder or a <b>Collective</b> and it reads as a wiki. The .ics holds your real-world session dates for Nextcloud Calendar.${isDm()?' The JSON is a full backup, DM-only entries included.':''}</p>
+  <p class="muted">The Markdown zip has one folder per category, YAML front-matter and relative links — unzip it into a Nextcloud folder or a <b>Collective</b> and it reads as a wiki. The .ics holds your real-world session dates for Nextcloud Calendar.${isDm()?' The JSON is a backup of everything you can see: DM-only entries included, players\' "only me" entries not (the server\'s daily backups keep those).':''} The Markdown zip holds what you can see, your private entries included.</p>
   <div class="row"><button onclick="exportMarkdown()">⬇ Markdown zip</button><button onclick="exportIcs()">⬇ Sessions .ics</button>${isDm()?`<a class="btn" href="api.php?c=${S.cid}&action=export">⬇ JSON backup</a>`:''}</div>
-  ${isDm()?dmSettings(C):`<h2>Account</h2><p><button onclick="logout()">Log out</button> <button onclick="logout(true)">🎲 DM login</button></p>`}`)}
+  ${isDm()?dmSettings(C):''}
+  <h2>Account</h2><p class="muted small">Logged in as <b>${esc(S.me?.name||'')}</b>${isDm()?' (DM)':''}.</p>
+  <div class="grid2"><div><label>Current password</label><input type="password" id="pw_old"></div><div><label>New password</label><input type="password" id="pw_new"></div></div>
+  <p><button onclick="changePw()">Change ${isDm()?'DM ':''}password</button> <button onclick="logout()">Log out</button>${isDm()?'':' <button onclick="logout(true)">🎲 DM login</button>'}</p>`)}
 function dmSettings(C){return `<h2>In-game calendar</h2>
   <div class="grid2"><div><label>Calendar name</label><input id="c_name" value="${esc(C.name)}"></div><div><label>Year suffix</label><input id="c_suf" value="${esc(C.yearSuffix)}"></div>
   <div><label>Days per week</label><input id="c_wl" type="number" value="${C.weekLength}"></div><div><label>Week called</label><input id="c_wn" value="${esc(C.weekName)}"></div></div>
@@ -465,10 +482,18 @@ function dmSettings(C){return `<h2>In-game calendar</h2>
   <p><button class="primary" onclick="saveCal()">Save calendar</button> <span class="muted small">Each campaign starts with its own default (Harptos for Forgotten Realms, a 12-month year for Barovia).</span></p>
   <h2>D&D Beyond campaign</h2><p class="muted small">Used for the party inventory copy on the Inventories tab. Leave empty to use the campaign of a character linked to D&D Beyond.</p>
   <div class="row"><input id="ddbc" placeholder="https://www.dndbeyond.com/campaigns/…" value="${esc(S.ddbCampaign?'https://www.dndbeyond.com/campaigns/'+S.ddbCampaign.id:'')}" style="max-width:420px"><button onclick="setDdbCampaign()">Save</button></div>
-  <h2>Player password</h2><p class="muted small">The password players use to open this journal. ${S.playersOpen===false?'<b style="color:var(--bad)">Not set yet — players can\'t get in until you set it.</b>':'Setting a new one logs out every player.'}</p>
-  <div class="row"><input type="password" id="pp_new" placeholder="New player password" style="max-width:280px"><button onclick="setPlayerPw()">Set player password</button></div>
-  <h2>DM password</h2><div class="grid2"><div><label>Current</label><input type="password" id="pw_old"></div><div><label>New</label><input type="password" id="pw_new"></div></div>
-  <p><button onclick="changePw()">Change DM password</button> <button onclick="logout()">Log out</button></p>`}
+  <h2>Campaign password</h2><p class="muted small">Players need it once, to create their own account (name + their own password). ${S.playersOpen===false?'<b style="color:var(--bad)">Not set yet — players can\'t create accounts until you set it.</b>':'Changing it doesn\'t affect existing accounts.'}</p>
+  <div class="row"><input type="password" id="pp_new" placeholder="New campaign password" style="max-width:280px"><button onclick="setPlayerPw()">Set campaign password</button></div>
+  <h2>Players</h2>${playersList()}`}
+function playersList(){const P=S.players||[];
+  if(!P.length)return '<p class="muted small">No player accounts yet.</p>';
+  return `<p class="muted small">If someone forgets their password, set a new one for them here. Removing an account keeps its entries; its "only me" entries then can't be seen by anyone.</p>
+  <div class="timeline">${P.map(p=>`<div class="row" style="justify-content:space-between;padding:.3rem 0;border-bottom:1px solid var(--line)"><span>🧝 <b>${esc(p.name)}</b> <span class="muted small">since ${esc((p.createdAt||'').slice(0,10))}</span></span>
+    <span class="row"><button class="small" onclick="resetPlayerPw('${esc(p.id)}')">New password</button><button class="small danger" onclick="removePlayer('${esc(p.id)}')">Remove</button></span></div>`).join('')}</div>`}
+async function resetPlayerPw(id){const p=S.players.find(x=>x.id===id);const pw=prompt('New password for '+p.name+' (at least 6 characters). Tell them, they can change it under Settings.');if(!pw)return;
+  try{await api('reset_player_password',{id,password:pw});toast('Password set for '+p.name)}catch(e){toast(e.message)}}
+async function removePlayer(id){const p=S.players.find(x=>x.id===id);if(!confirm('Remove the account of '+p.name+'? Their entries stay.'))return;
+  try{const r=await api('remove_player',{id});S.players=r.players;viewSettings();toast('Removed')}catch(e){toast(e.message)}}
 async function logout(toDm){await api('logout');S.loginAs=toDm?'dm':null;boot()}
 async function setDdbCampaign(){try{const r=await api('set_ddb_campaign',{ref:$('#ddbc').value});S.ddbCampaign=r.ddbCampaign;S.ddbParty=null;S.ddbPartyFailed=false;toast(r.ddbCampaign?'D&D Beyond campaign saved':'Using the characters\' campaign')}catch(e){toast(e.message)}}
 async function setPlayerPw(){try{await api('set_player_password',{password:$('#pp_new').value});S.playersOpen=true;$('#pp_new').value='';toast('Player password set')}catch(e){toast(e.message)}}
@@ -476,7 +501,7 @@ async function saveName(){await api('set_campaign',{name:$('#s_name').value});S.
 async function saveCal(){const months=$('#c_months').value.split('\n').map(l=>l.split(',').map(s=>s.trim())).filter(p=>p[0]).map(p=>({name:p[0],days:+p[1]||30,festival:/fest/i.test(p[2]||'')}));
   const curRaw=readDate('c_cur');
   try{const {calendar}=await api('save_calendar',{calendar:{name:$('#c_name').value,yearSuffix:$('#c_suf').value,weekLength:+$('#c_wl').value,weekName:$('#c_wn').value,months,current:{...curRaw,m:Math.min(curRaw.m,months.length-1)}}});S.calendar=calendar;calView=null;viewSettings();toast('Calendar saved')}catch(e){toast(e.message)}}
-async function changePw(){try{await api('change_dm_password',{old:$('#pw_old').value,new:$('#pw_new').value});toast('Password changed')}catch(e){toast(e.message)}}
+async function changePw(){try{await api('change_password',{old:$('#pw_old').value,new:$('#pw_new').value});$('#pw_old').value=$('#pw_new').value='';toast('Password changed')}catch(e){toast(e.message)}}
 
 // ---------- Nextcloud-friendly exports ----------
 const slug=s=>String(s).normalize('NFKD').replace(/[^\w\s-]/g,'').trim().replace(/\s+/g,'-').slice(0,80)||'untitled';
@@ -488,7 +513,7 @@ async function exportMarkdown(){
   for(const it of Object.values(S.items)){
     const fm={type:TYPES[it.type].one,title:it.title,...Object.fromEntries(Object.entries(it.fields||{}).filter(([,v])=>v!==''&&v!=null))};
     if(it.date)fm.ingame_date=fmtDate(it.date);if(it.endDate)fm.ingame_end=fmtDate(it.endDate);if(it.tags?.length)fm.tags=it.tags;
-    fm.created=it.createdAt;fm.updated=it.updatedAt;if(it.updatedBy)fm.updated_by=it.updatedBy;
+    fm.created=it.createdAt;fm.updated=it.updatedAt;if(it.updatedBy)fm.updated_by=it.updatedBy;if(accessOf(it)!=='all')fm.visibility=accessOf(it);
     const body=String(it.body||'').replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(_,t,l)=>{const o=idx[t.trim().toLowerCase()];return o?`[${l||t}](../${encodeURI(files[o.id])})`:(l||t)});
     let extra='';if(it.ddb){const d=it.ddb;extra=`\n\n---\n**D&D Beyond** ([sheet](${d.url})): ${d.classes}, ${d.race}, HP ${d.maxHp}, `+Object.entries(d.scores).map(([k,v])=>k.toUpperCase()+' '+v).join(' ')+'\n'}
     if((it.inv||[]).length||coinStr(it.coins)){const cell=v=>String(v??'').replace(/\|/g,'\\|');
@@ -541,24 +566,32 @@ async function viewPicker(){
   <p class="muted" style="text-align:center">Choose your campaign.</p>
   <div class="cards" style="margin-top:1.5rem">${campaigns.map(c=>`<a class="card campaign" href="#/${esc(c.id)}/" style="--c:${esc(c.theme)}"><h3 style="color:var(--c);font-size:1.25rem">${esc(c.name)}</h3><div class="meta">${esc(c.tagline)}</div><div class="meta" style="margin-top:.6rem">${c.entries} entries</div></a>`).join('')}</div></div></div>`}
 
-// Login for one campaign: players use the player password, the DM their own password (chosen at the first DM login).
+// Login for one campaign. Players: their own account (name + password), made once with the campaign password.
+// DM: the DM password (chosen at the first DM login). All of this goes once the Nextcloud login takes over (NOTES.md).
 function viewLogin(st){
-  const dm=S.loginAs==='dm'||!st.playersOpen;
+  const dm=S.loginAs==='dm'||(!S.loginAs&&!st.playersOpen);
+  const reg=!dm&&S.loginAs==='new';
   const setup=dm&&st.dmSetup;
   $('#app').innerHTML=`<div class="center"><form class="login" id="lg"><a href="#/" class="muted small">← All campaigns</a>
     <h1 class="brand" style="padding:.6rem 0 0">${esc(st.campaign)}</h1>
-    <div class="tabs" style="margin:.8rem 0"><button type="button" class="small ${dm?'':'on'}" id="asP">🧝 Player</button><button type="button" class="small ${dm?'on':''}" id="asD">🎲 DM login</button></div>
-    ${!dm?'<p class="muted">Enter the player password.</p>'
+    <div class="tabs" style="margin:.8rem 0"><button type="button" class="small ${!dm&&!reg?'on':''}" id="asP">🧝 Player</button><button type="button" class="small ${reg?'on':''}" id="asN">✨ New player</button><button type="button" class="small ${dm?'on':''}" id="asD">🎲 DM</button></div>
+    ${reg?'<p class="muted">Create your account: pick your name and your own password. You need the campaign password from your DM once.</p>'
+      :!dm?'<p class="muted">Log in with your name and password. First time here? Click <b>New player</b>.</p>'
       :setup?'<p class="muted">First DM login: choose the DM password for this campaign. You\'ll need it every time after this.</p>'
-      :`<p class="muted">Enter the DM password.${st.playersOpen?'':' <br><span class="small">Players can\'t get in yet: the DM sets the player password under Settings.</span>'}</p>`}
-    <input type="password" id="pw" placeholder="${dm?'DM password':'Player password'}" autofocus required minlength="${setup?6:1}">
-    ${setup?'<input type="password" id="pw2" placeholder="Repeat password" style="margin-top:.5rem" required>':''}
-    <p><button class="primary" style="width:100%">${setup?'Set DM password':'Enter'}</button></p><p id="err" style="color:var(--bad)"></p></form></div>`;
-  $('#asP').onclick=()=>{S.loginAs=null;viewLogin(st)};
+      :`<p class="muted">Enter the DM password.${st.playersOpen?'':' <br><span class="small">Players can\'t make accounts yet: the DM sets the campaign password under Settings.</span>'}</p>`}
+    ${dm?'':`<input id="nm" placeholder="Your name" autocomplete="username" required minlength="${reg?2:1}" maxlength="40" autofocus style="margin-bottom:.5rem">`}
+    <input type="password" id="pw" placeholder="${dm?'DM password':'Your password'}" autocomplete="${reg||setup?'new-password':'current-password'}" ${dm?'autofocus':''} required minlength="${setup||reg?6:1}">
+    ${setup||reg?'<input type="password" id="pw2" placeholder="Repeat password" style="margin-top:.5rem" required>':''}
+    ${reg?'<input type="password" id="cpw" placeholder="Campaign password (from your DM)" style="margin-top:.5rem" required>':''}
+    <p><button class="primary" style="width:100%">${setup?'Set DM password':reg?'Create account':'Enter'}</button></p><p id="err" style="color:var(--bad)"></p></form></div>`;
+  $('#asP').onclick=()=>{S.loginAs='p';viewLogin(st)};
+  $('#asN').onclick=()=>{S.loginAs='new';viewLogin(st)};
   $('#asD').onclick=()=>{S.loginAs='dm';viewLogin(st)};
   $('#lg').onsubmit=async e=>{e.preventDefault();try{
-    if(setup&&$('#pw').value!==$('#pw2').value)throw new Error('Passwords differ');
-    if(setup)await api('dm_setup',{password:$('#pw').value});else await api('login',{password:$('#pw').value,role:dm?'dm':'player'});
+    if((setup||reg)&&$('#pw').value!==$('#pw2').value)throw new Error('Passwords differ');
+    if(setup)await api('dm_setup',{password:$('#pw').value});
+    else if(reg)await api('register',{name:$('#nm').value,password:$('#pw').value,campaignPassword:$('#cpw').value});
+    else await api('login',dm?{role:'dm',password:$('#pw').value}:{name:$('#nm').value,password:$('#pw').value});
     S.loginAs=null;boot()}catch(er){$('#err').textContent=er.message}};
 }
 
@@ -570,7 +603,7 @@ async function boot(){
   if(st.error){location.hash='#/';return}
   setTheme(st.theme);S.campaign=st.campaign;document.title=st.campaign;S.playersOpen=st.playersOpen;
   if(!st.role)return viewLogin(st);
-  const d=await api('load');S.items=d.items&&!Array.isArray(d.items)?d.items:{};S.calendar=d.calendar;S.campaign=d.campaign;S.role=d.role;S.ddbParty=d.ddbParty;S.ddbCampaign=d.ddbCampaign;S.ddbPartyFailed=false;route();
+  const d=await api('load');S.items=d.items&&!Array.isArray(d.items)?d.items:{};S.calendar=d.calendar;S.campaign=d.campaign;S.role=d.role;S.me=d.me;S.players=d.players;S.ddbParty=d.ddbParty;S.ddbCampaign=d.ddbCampaign;S.ddbPartyFailed=false;route();
 }
 boot();
 </script>

@@ -114,31 +114,68 @@ function migrate_legacy(): void {
     } finally { flock($lock, LOCK_UN); fclose($lock); }
 }
 
-// ---- auth ----
+// ---- identity ----
 // Everything that decides who someone is lives in this block. When the Nextcloud login takes over
-// (see NOTES.md), current_role() is the function to replace; the rest of the API only asks it for a role.
-const ROLES = ['player', 'dm'];
+// (see NOTES.md), current_user() is the function to replace. It returns ['id'=>…, 'name'=>…, 'role'=>'dm'|'player']
+// or null; the rest of the API only uses that array: role for permissions, id for owning private entries,
+// name for "edited by". Local accounts live in config.users (id => name, hash); the DM is the fixed id 'dm'.
+const DM_ID = 'dm';
 function cookie_name(string $cid): string { return 'cj_' . $cid; }
-function role_hash(array $s, string $role): ?string { return $s['config'][$role === 'dm' ? 'dmHash' : 'playerHash'] ?? null; }
-// The token is keyed on the role's password hash, so changing a password logs out everyone holding the old one.
-function token_for(array $s, string $role, int $exp): string {
-    return "$role.$exp." . hash_hmac('sha256', "$role.$exp", $s['config']['secret'] . role_hash($s, $role));
+function user_hash(array $s, string $uid): ?string {
+    return $uid === DM_ID ? ($s['config']['dmHash'] ?? null) : ($s['config']['users'][$uid]['hash'] ?? null);
 }
-function set_auth(string $cid, array $s, string $role): void {
+// The token is keyed on that user's password hash, so changing a password logs out that user everywhere.
+function token_for(array $s, string $uid, int $exp): string {
+    return "$uid.$exp." . hash_hmac('sha256', "$uid.$exp", $s['config']['secret'] . user_hash($s, $uid));
+}
+function set_auth(string $cid, array $s, string $uid): void {
     $exp = time() + 60 * 60 * 24 * 60;
-    setcookie(cookie_name($cid), token_for($s, $role, $exp), ['expires'=>$exp, 'path'=>'/', 'secure'=>!empty($_SERVER['HTTPS']), 'httponly'=>true, 'samesite'=>'Lax']);
+    setcookie(cookie_name($cid), token_for($s, $uid, $exp), ['expires'=>$exp, 'path'=>'/', 'secure'=>!empty($_SERVER['HTTPS']), 'httponly'=>true, 'samesite'=>'Lax']);
 }
 function clear_auth(string $cid): void { setcookie(cookie_name($cid), '', ['expires'=>1, 'path'=>'/']); }
-function current_role(string $cid, array $s): ?string {
+function current_user(string $cid, array $s): ?array {
     $c = (string)($_COOKIE[cookie_name($cid)] ?? '');
     $p = explode('.', $c);
-    if (count($p) !== 3 || !in_array($p[0], ROLES, true) || (int)$p[1] < time() || !role_hash($s, $p[0])) return null;
-    return hash_equals(token_for($s, $p[0], (int)$p[1]), $c) ? $p[0] : null;
+    if (count($p) !== 3 || !preg_match('~^[a-z0-9-]{1,40}$~', $p[0]) || (int)$p[1] < time() || !user_hash($s, $p[0])) return null;
+    if (!hash_equals(token_for($s, $p[0], (int)$p[1]), $c)) return null;
+    return $p[0] === DM_ID ? ['id'=>DM_ID, 'name'=>'DM', 'role'=>'dm']
+                           : ['id'=>$p[0], 'name'=>(string)$s['config']['users'][$p[0]]['name'], 'role'=>'player'];
+}
+function find_user_id(array $s, $name): ?string {
+    $n = mb_strtolower(trim((string)$name));
+    foreach ($s['config']['users'] ?? [] as $id => $u) if (mb_strtolower((string)$u['name']) === $n) return (string)$id;
+    return null;
+}
+function new_user_id(array $s, string $name): string {
+    $base = trim(preg_replace('~[^a-z0-9]+~', '-', mb_strtolower($name)), '-') ?: 'player';
+    if (preg_match('~^\d~', $base) || $base === DM_ID) $base = 'p-' . $base;
+    $base = substr($base, 0, 34); $id = $base;
+    for ($i = 2; isset($s['config']['users'][$id]); $i++) $id = "$base-$i";
+    return $id;
 }
 function check_new_password($pw): string {
     $pw = clean_str($pw ?? '', 200);
     if (strlen($pw) < 6) fail('Password needs at least 6 characters');
     return $pw;
+}
+
+// ---- who sees which entry ----
+// all: everyone · dm: only the DM · owner: only whoever created it · owner_dm: its creator and the DM.
+// Entries from before accounts existed have no 'access'; their old dmOnly flag decides.
+const ACCESS = ['all', 'dm', 'owner', 'owner_dm'];
+function access_of(array $it): string {
+    $a = $it['access'] ?? '';
+    return in_array($a, ACCESS, true) ? $a : (!empty($it['dmOnly']) ? 'dm' : 'all');
+}
+function is_private(array $it): bool { return in_array(access_of($it), ['owner', 'owner_dm'], true); }
+function can_see(array $it, array $u): bool {
+    $mine = ($it['owner'] ?? null) === $u['id'];
+    switch (access_of($it)) {
+        case 'dm': return $u['role'] === 'dm';
+        case 'owner': return $mine;
+        case 'owner_dm': return $mine || $u['role'] === 'dm';
+        default: return true;
+    }
 }
 
 function clean_row(array $r): array {
@@ -253,10 +290,11 @@ if ($action === 'campaigns') {
 $cid = (string)($_GET['c'] ?? ($in['c'] ?? ''));
 if (!isset(CAMPAIGNS[$cid])) fail('Unknown campaign', 404);
 $s = read_store($cid);
-$role = current_role($cid, $s);
+$user = current_user($cid, $s);
+$role = $user['role'] ?? null;
 $meta = ['id'=>$cid, 'campaign'=>$s['config']['campaign'], 'theme'=>CAMPAIGNS[$cid]['theme']];
 
-if ($action === 'status') out($meta + ['role'=>$role, 'dmSetup'=>empty($s['config']['dmHash']), 'playersOpen'=>!empty($s['config']['playerHash'])]);
+if ($action === 'status') out($meta + ['role'=>$role, 'me'=>$user, 'dmSetup'=>empty($s['config']['dmHash']), 'playersOpen'=>!empty($s['config']['playerHash'])]);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' && $action !== 'export') fail('POST required', 405);
 
@@ -268,29 +306,81 @@ if ($action === 'dm_setup') {
         $st['config']['dmHash'] = password_hash($pw, PASSWORD_DEFAULT);
         return $st;
     });
-    set_auth($cid, $s, 'dm'); out(['ok' => true, 'role' => 'dm']);
+    set_auth($cid, $s, DM_ID); out(['ok' => true, 'role' => 'dm']);
 }
+// Players log in with their own account: name + password. The DM logs in with the DM password.
 if ($action === 'login') {
-    $as = ($in['role'] ?? '') === 'dm' ? 'dm' : 'player';
-    $hash = role_hash($s, $as);
-    if (!$hash || !password_verify((string)($in['password'] ?? ''), $hash)) { sleep(1); fail('Wrong password', 401); }
-    set_auth($cid, $s, $as); out(['ok' => true, 'role' => $as]);
+    $uid = ($in['role'] ?? '') === 'dm' ? DM_ID : find_user_id($s, $in['name'] ?? '');
+    $hash = $uid !== null ? user_hash($s, $uid) : null;
+    if (!$hash || !password_verify((string)($in['password'] ?? ''), $hash)) { sleep(1); fail($uid === DM_ID ? 'Wrong password' : 'Wrong name or password', 401); }
+    set_auth($cid, $s, $uid); out(['ok' => true, 'role' => $uid === DM_ID ? 'dm' : 'player']);
+}
+// A player makes their own account once, with the campaign password the DM gave them.
+if ($action === 'register') {
+    $name = trim(preg_replace('~\s+~', ' ', clean_str($in['name'] ?? '', 40)));
+    if (mb_strlen($name) < 2) fail('Choose a name with at least 2 characters');
+    $pw = check_new_password($in['password'] ?? '');
+    $ph = $s['config']['playerHash'] ?? null;
+    if (!$ph) fail('Player accounts are not open yet: the DM sets the campaign password under Settings first', 403);
+    if (!password_verify((string)($in['campaignPassword'] ?? ''), $ph)) { sleep(1); fail('Wrong campaign password', 401); }
+    [$s, $uid] = mutate($cid, function (&$st) use ($name, $pw) {
+        if (find_user_id($st, $name) !== null || mb_strtolower($name) === DM_ID) fail('That name is taken: log in instead, or pick another name', 409);
+        $uid = new_user_id($st, $name);
+        $users = (array)($st['config']['users'] ?? []);
+        $users[$uid] = ['name' => $name, 'hash' => password_hash($pw, PASSWORD_DEFAULT), 'createdAt' => date('c')];
+        $st['config']['users'] = $users;
+        return [$st, $uid];
+    });
+    set_auth($cid, $s, $uid); out(['ok' => true, 'role' => 'player']);
 }
 if ($action === 'logout') { clear_auth($cid); out(['ok' => true]); }
 
-if (!$role) fail('Not logged in', 401);
+if (!$user) fail('Not logged in', 401);
 $isDm = $role === 'dm';
 function need_dm(bool $isDm): void { if (!$isDm) fail('Only the DM can do that', 403); }
-$visible = fn(array $items) => $isDm ? (object)$items : (object)array_filter($items, fn($i) => empty($i['dmOnly']));
+$visible = fn(array $items) => (object)array_filter($items, fn($i) => can_see($i, $user));
+$players = fn(array $st) => array_values(array_map(fn($id, $u) => ['id' => (string)$id, 'name' => $u['name'], 'createdAt' => $u['createdAt'] ?? null],
+    array_keys((array)($st['config']['users'] ?? [])), (array)($st['config']['users'] ?? [])));
 
 switch ($action) {
     case 'load':
-        out($meta + ['role' => $role, 'calendar' => $s['calendar'], 'items' => $visible((array)$s['items']),
+        out($meta + ['role' => $role, 'me' => $user, 'calendar' => $s['calendar'], 'items' => $visible((array)$s['items']),
+                     'players' => $isDm ? $players($s) : null,
                      'ddbCampaign' => $s['config']['ddbCampaign'] ?? null, 'ddbParty' => $s['config']['ddbParty'] ?? null]);
     case 'export':
+        // Everything the DM can see. Players' "only me" entries stay out; the server's daily backups still hold them.
         need_dm($isDm);
         header('Content-Disposition: attachment; filename="' . $cid . '-backup-' . date('Y-m-d') . '.json"');
-        out(['campaign' => $s['config']['campaign'], 'calendar' => $s['calendar'], 'items' => $s['items']]);
+        out(['campaign' => $s['config']['campaign'], 'calendar' => $s['calendar'], 'items' => $visible((array)$s['items'])]);
+    case 'change_password':
+    case 'change_dm_password':
+        if (!password_verify((string)($in['old'] ?? ''), (string)user_hash($s, $user['id']))) fail('Current password is wrong', 401);
+        $pw = check_new_password($in['new'] ?? '');
+        $uid = $user['id'];
+        $s = mutate($cid, function (&$st) use ($pw, $uid) {
+            if ($uid === DM_ID) $st['config']['dmHash'] = password_hash($pw, PASSWORD_DEFAULT);
+            else $st['config']['users'][$uid]['hash'] = password_hash($pw, PASSWORD_DEFAULT);
+            return $st;
+        });
+        set_auth($cid, $s, $uid); out(['ok' => true]);
+    case 'reset_player_password':
+        need_dm($isDm);
+        $pid = (string)($in['id'] ?? '');
+        $pw = check_new_password($in['password'] ?? '');
+        mutate($cid, function (&$st) use ($pid, $pw) {
+            if (!isset($st['config']['users'][$pid])) fail('No such player', 404);
+            $st['config']['users'][$pid]['hash'] = password_hash($pw, PASSWORD_DEFAULT);
+        });
+        out(['ok' => true]);
+    case 'remove_player':
+        // Their entries stay. "Only me" entries of a removed player are then seen by nobody (still in the server backups).
+        need_dm($isDm);
+        $pid = (string)($in['id'] ?? '');
+        $list = mutate($cid, function (&$st) use ($pid, $players) {
+            $users = (array)($st['config']['users'] ?? []); unset($users[$pid]); $st['config']['users'] = $users;
+            return $players($st);
+        });
+        out(['players' => $list]);
     case 'save_item':
         $it = $in['item'] ?? null;
         if (!is_array($it) || !in_array($it['type'] ?? '', ITEM_TYPES, true)) fail('Bad item');
@@ -301,13 +391,23 @@ switch ($action) {
             'fields' => array_map(fn($v) => is_array($v) ? $v : clean_str($v, 5000), array_slice((array)($it['fields'] ?? []), 0, 40, true)),
             'date' => clean_date($it['date'] ?? null), 'endDate' => clean_date($it['endDate'] ?? null),
             'ddb' => is_array($it['ddb'] ?? null) ? $it['ddb'] : null,
-            'dmOnly' => $isDm && !empty($it['dmOnly']),
-            'updatedBy' => clean_str($in['author'] ?? '', 60), 'updatedAt' => date('c'),
+            'updatedBy' => $user['name'], 'updatedAt' => date('c'),
         ];
-        $saved = mutate($cid, function (&$st) use ($clean, $isDm) {
+        // Who may see it. Players choose all / owner / owner_dm, the DM all / dm / owner.
+        $want = in_array($it['access'] ?? '', ACCESS, true) ? $it['access'] : (!empty($it['dmOnly']) ? 'dm' : 'all');
+        if ($isDm && $want === 'owner_dm') $want = 'owner';
+        if (!$isDm && $want === 'dm') $want = 'owner_dm';
+        $saved = mutate($cid, function (&$st) use ($clean, $isDm, $user, $want) {
             $items = (array)$st['items'];
             $old = $items[$clean['id']] ?? null;
-            if (!$isDm && !empty($old['dmOnly'])) fail('Only the DM can edit that entry', 403);
+            if ($old && !can_see($old, $user)) fail('You can\'t edit that entry', 403);
+            $owner = $old ? ($old['owner'] ?? null) : $user['id'];
+            // Only the owner changes who sees an entry; the DM may also for anything that isn't someone's private entry.
+            $mayChange = !$old || ($owner !== null && $owner === $user['id']) || ($isDm && !is_private($old));
+            $access = $mayChange ? $want : access_of($old);
+            // Whoever makes an entry private owns it from then on (e.g. the DM hiding a shared entry for themselves).
+            if ($mayChange && in_array($access, ['owner', 'owner_dm'], true)) $owner = $user['id'];
+            $clean['owner'] = $owner; $clean['access'] = $access; $clean['dmOnly'] = $access === 'dm';
             $clean['createdAt'] = $old['createdAt'] ?? date('c');
             $clean['createdBy'] = $old['createdBy'] ?? $clean['updatedBy'];
             $clean['inv'] = $old['inv'] ?? [];
@@ -322,13 +422,12 @@ switch ($action) {
         $op = (string)($in['op'] ?? '');
         $id = (string)($in['id'] ?? '');
         $rid = (string)($in['row'] ?? '');
-        $author = clean_str($in['author'] ?? '', 60);
-        $changed = mutate($cid, function (&$st) use ($in, $op, $id, $rid, $isDm, $author) {
+        $author = $user['name'];
+        $changed = mutate($cid, function (&$st) use ($in, $op, $id, $rid, $user, $author) {
             $items = (array)$st['items'];
-            $get = function (string $hid) use ($items, $isDm): array {
+            $get = function (string $hid) use ($items, $user): array {
                 $h = $items[$hid] ?? null;
-                if (!$h || !in_array($h['type'], HOLDER_TYPES, true)) fail('No such inventory', 404);
-                if (!$isDm && !empty($h['dmOnly'])) fail('Only the DM can change that inventory', 403);
+                if (!$h || !in_array($h['type'], HOLDER_TYPES, true) || !can_see($h, $user)) fail('No such inventory', 404);
                 $h['inv'] = array_values($h['inv'] ?? []);
                 return $h;
             };
@@ -392,9 +491,11 @@ switch ($action) {
         out(['items' => $changed]);
     case 'delete_item':
         $id = (string)($in['id'] ?? '');
-        mutate($cid, function (&$st) use ($id, $isDm) {
+        mutate($cid, function (&$st) use ($id, $user) {
             $items = (array)$st['items'];
-            if (!$isDm && !empty($items[$id]['dmOnly'])) fail('Only the DM can delete that entry', 403);
+            $it = $items[$id] ?? null;
+            if ($it && !can_see($it, $user)) fail('You can\'t delete that entry', 403);
+            if ($it && is_private($it) && ($it['owner'] ?? null) !== $user['id']) fail('Only its owner can delete a private entry', 403);
             unset($items[$id]); $st['items'] = $items;
         });
         out(['ok' => true]);
@@ -425,12 +526,6 @@ switch ($action) {
         $pw = check_new_password($in['password'] ?? '');
         mutate($cid, function (&$st) use ($pw) { $st['config']['playerHash'] = password_hash($pw, PASSWORD_DEFAULT); });
         out(['ok' => true]);
-    case 'change_dm_password':
-        need_dm($isDm);
-        if (!password_verify((string)($in['old'] ?? ''), $s['config']['dmHash'])) fail('Current password is wrong', 401);
-        $pw = check_new_password($in['new'] ?? '');
-        $s = mutate($cid, function (&$st) use ($pw) { $st['config']['dmHash'] = password_hash($pw, PASSWORD_DEFAULT); return $st; });
-        set_auth($cid, $s, 'dm'); out(['ok' => true]);
     case 'ddb_party_sync':
         // Which D&D Beyond campaign? The one the DM set, else the one a synced character belongs to,
         // else ask D&D Beyond for the first character that has a D&D Beyond link.

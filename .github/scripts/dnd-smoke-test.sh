@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Smoke test for subdomains/dnd: runs the API on PHP's built-in server with an empty data folder
+# and walks through logins, player accounts and who-sees-what. Used by deploy-dnd.yml before uploading.
+set -euo pipefail
+cd "$(dirname "$0")/../../subdomains/dnd"
+
+for f in *.php; do php -l "$f"; done
+sed -n '/^<script>$/,/^<\/script>$/p' index.html | sed '1d;$d' > /tmp/dnd-app.js
+node --check /tmp/dnd-app.js && echo "index.html script: syntax OK"
+
+rm -rf data
+php -S 127.0.0.1:8099 >/tmp/dnd-php.log 2>&1 &
+SERVER=$!
+trap 'kill $SERVER; rm -rf data; cat /tmp/dnd-php.log | tail -20' EXIT
+sleep 1
+J=/tmp/dnd-jars; rm -rf $J; mkdir -p $J; touch $J/dm $J/alice $J/bob $J/bob2
+fails=0
+
+# call <who> <action> <json> -> sets CODE and BODY
+call() {
+  local out
+  out=$(curl -s -w '\n%{http_code}' -b "$J/$1" -c "$J/$1" -H 'Content-Type: application/json' \
+        -X POST "http://127.0.0.1:8099/api.php?c=doip&action=$2" -d "${3:-{\}}")
+  CODE=${out##*$'\n'}; BODY=${out%$'\n'*}
+}
+check() {  # check <description> <expected code> [jq expression that must be true]
+  local ok=1
+  [ "$CODE" = "$2" ] || ok=0
+  if [ $ok = 1 ] && [ -n "${3:-}" ]; then [ "$(echo "$BODY" | jq -r "$3")" = "true" ] || ok=0; fi
+  if [ $ok = 1 ]; then echo "ok   $1"; else echo "FAIL $1 (HTTP $CODE): $BODY"; fails=$((fails+1)); fi
+}
+item() { echo "{\"item\":{\"type\":\"${1}\",\"title\":\"${2}\",\"body\":\"x\",\"access\":\"${3}\"${4:+,\"id\":\"$4\"}}}"; }
+
+call dm status;                                   check "fresh campaign needs DM setup" 200 '.dmSetup == true'
+call dm dm_setup '{"password":"dmsecret1"}';       check "DM sets password" 200
+call alice register '{"name":"Alice","password":"alicepw1","campaignPassword":"x"}'
+                                                  check "no accounts before campaign password" 403
+call dm set_player_password '{"password":"campaign1"}'; check "DM sets campaign password" 200
+call alice register '{"name":"Alice","password":"alicepw1","campaignPassword":"wrong"}'
+                                                  check "wrong campaign password refused" 401
+call alice register '{"name":"Alice","password":"alicepw1","campaignPassword":"campaign1"}'
+                                                  check "Alice registers" 200
+call bob register '{"name":"alice","password":"bobpw123","campaignPassword":"campaign1"}'
+                                                  check "name taken (case-insensitive)" 409
+call bob register '{"name":"Bob","password":"bobpw123","campaignPassword":"campaign1"}'
+                                                  check "Bob registers" 200
+call alice status;                                check "Alice is logged in as herself" 200 '.me.name == "Alice" and .role == "player"'
+call alice logout
+call alice login '{"name":"ALICE","password":"nope"}'; check "wrong password refused" 401
+call alice login '{"name":"ALICE","password":"alicepw1"}'; check "Alice logs in (name case-insensitive)" 200
+
+call alice save_item "$(item note Shared all)";   check "Alice: shared note" 200 '.item.updatedBy == "Alice" and .item.owner == "alice"'; A=$(echo "$BODY" | jq -r .item.id)
+call alice save_item "$(item note Diary owner)";  check "Alice: only-me note" 200 '.item.access == "owner"'; B=$(echo "$BODY" | jq -r .item.id)
+call alice save_item "$(item note ForDM owner_dm)"; check "Alice: me+DM note" 200; C=$(echo "$BODY" | jq -r .item.id)
+call alice save_item "$(item note Sneaky dm)";    check "player can't make DM-only (becomes me+DM)" 200 '.item.access == "owner_dm"'
+call alice save_item "$(item pc AlicePC owner)";  P=$(echo "$BODY" | jq -r .item.id)
+call dm save_item "$(item note Secret dm)";       check "DM: DM-only note" 200 '.item.dmOnly == true'; D=$(echo "$BODY" | jq -r .item.id)
+
+call bob load;   check "Bob sees only shared entries" 200 "(.items | has(\"$A\")) and ((.items | has(\"$B\")) or (.items | has(\"$C\")) or (.items | has(\"$D\")) | not) and .players == null"
+call dm load;    check "DM sees shared + me+DM + DM-only, not only-me" 200 "(.items | has(\"$A\")) and (.items | has(\"$C\")) and (.items | has(\"$D\")) and (.items | has(\"$B\") | not) and (.players | length) == 2"
+call alice load; check "Alice sees her own, not DM-only" 200 "(.items | has(\"$B\")) and (.items | has(\"$C\")) and (.items | has(\"$D\") | not)"
+
+call bob save_item "$(item note Hijack all "$B")"; check "Bob can't overwrite Alice's private note" 403
+call bob delete_item "{\"id\":\"$C\"}";            check "Bob can't delete Alice's me+DM note" 403
+call dm delete_item "{\"id\":\"$C\"}";             check "DM can't delete a player's private note" 403
+call dm save_item "$(item note ForDM all "$C")";   check "DM edits me+DM note, visibility stays" 200 '.item.access == "owner_dm" and .item.owner == "alice"'
+call bob inv "{\"op\":\"add\",\"id\":\"$P\",\"data\":{\"name\":\"Gem\"}}"; check "Bob can't touch Alice's private inventory" 404
+call alice inv "{\"op\":\"add\",\"id\":\"$P\",\"data\":{\"name\":\"Gem\"}}"; check "Alice uses her own inventory" 200
+
+call dm save_item "$(item note Shared owner "$A")"; check "DM hides a shared entry for themselves" 200 '.item.owner == "dm" and .item.access == "owner"'
+call alice load; check "...then Alice no longer sees it" 200 "(.items | has(\"$A\") | not)"
+call bob save_item "$(item note Mine all)"; E=$(echo "$BODY" | jq -r .item.id)
+call alice save_item "$(item note Mine owner "$E")"; check "non-owner can't make an entry private" 200 '.item.access == "all"'
+
+call bob change_password '{"old":"bobpw123","new":"bobpw456"}'; check "Bob changes his password" 200
+call bob load;                                    check "...and stays logged in" 200
+call bob2 login '{"name":"Bob","password":"bobpw123"}'; check "old password no longer works" 401
+call dm reset_player_password '{"id":"bob","password":"reset123"}'; check "DM resets Bob's password" 200
+call bob load;                                    check "...which logs Bob out" 401
+call bob login '{"name":"Bob","password":"reset123"}'; check "Bob logs in with the new one" 200
+call alice reset_player_password '{"id":"bob","password":"hacked1"}'; check "players can't reset passwords" 403
+
+curl -s -b $J/dm "http://127.0.0.1:8099/api.php?c=doip&action=export" > /tmp/dnd-export.json
+jq -e "(.items | has(\"$B\") | not) and (.items | has(\"$D\"))" /tmp/dnd-export.json >/dev/null \
+  && echo "ok   DM backup leaves out players' only-me entries" || { echo "FAIL export"; fails=$((fails+1)); }
+
+call dm remove_player '{"id":"bob"}';             check "DM removes Bob" 200 '(.players | length) == 1'
+call bob load;                                    check "...and Bob is logged out" 401
+call dm logout; call dm login '{"role":"dm","password":"dmsecret1"}'; check "DM logs in again" 200
+
+echo; if [ $fails -gt 0 ]; then echo "$fails check(s) failed"; exit 1; fi; echo "All checks passed"

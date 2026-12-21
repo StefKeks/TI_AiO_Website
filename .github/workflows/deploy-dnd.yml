@@ -1,12 +1,24 @@
 name: Deploy D&D site
 on:
   push:
-    branches: [main]
-    paths: ['subdomains/dnd/**']
+    paths: ['subdomains/dnd/**', '.github/workflows/deploy-dnd.yml', '.github/scripts/dnd-smoke-test.sh']
   workflow_dispatch:
 
 jobs:
+  # Runs on every branch: syntax checks plus the logins/accounts/visibility walk-through on a throwaway data folder.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+      - run: bash .github/scripts/dnd-smoke-test.sh
+
+  # Uploads only from main, and only when the test passed.
   deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -5,12 +5,18 @@ The start page lets you choose a campaign; for now these are **Dragon of Icespir
 
 ## Access
 
-Each campaign has two logins:
+Each campaign has its own logins:
 
-- **Player**: the player password, set by the DM under Settings. Players read and write the journal.
+- **Players** have their own account (name + password). They make it once under *New player* on the login page,
+  using the **campaign password** that the DM sets under Settings. The DM can give a player a new password or
+  remove an account under Settings → Players.
 - **DM**: the first time someone opens *DM login* on a campaign, they choose the DM password; after that it is needed
-  every time. The DM additionally can mark entries as *DM only* (hidden from players), move the in-game date,
-  edit the calendar and campaign name, set the player password and download the full JSON backup.
+  every time. The DM additionally can move the in-game date, edit the calendar and campaign name, set the campaign
+  password, manage player accounts and download the JSON backup.
+
+Every entry has a **visibility**: *Everyone*, *Only me* (personal notes), *Me and the DM* (players), or *DM only* (DM).
+Only whoever made an entry private can change that again or delete it. The DM's JSON backup holds everything the DM
+can see; players' *only me* entries stay out of it (the server's daily backups in data/ still hold them).
 
 These logins are temporary: they will be replaced by the Nextcloud account system, see [NOTES.md](NOTES.md).
 
@@ -41,5 +47,7 @@ click *DM login* and set the DM password, before anyone else does.
 
 ## Updating the site
 
-This repo is for version history only, it does not deploy. After a change, upload the changed files to
-subdomains/dnd in the hPanel file manager. Never overwrite or delete the data/ folder there.
+Pushing changes under subdomains/dnd/ to **main** deploys them by FTP (.github/workflows/deploy-dnd.yml), after
+.github/scripts/dnd-smoke-test.sh has passed: PHP/JS syntax plus a walk-through of logins, accounts and visibility
+against a throwaway data folder. On other branches only the test runs. The deploy never touches the data/ folder on
+the server, and nothing outside subdomains/dnd/ is uploaded.
