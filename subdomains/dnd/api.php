@@ -8,8 +8,9 @@ header('X-Content-Type-Options: nosniff');
 
 const DATA_DIR = __DIR__ . '/data';
 const GUARD = "<?php http_response_code(403); exit; ?>\n";
-const ITEM_TYPES = ['pc','npc','session','location','quest','faction','item','event','note','inventory'];
-const HOLDER_TYPES = ['pc','npc','inventory'];   // entries that can carry an inventory
+const ITEM_TYPES = ['pc','npc','session','location','quest','faction','item','event','note','inventory','pet'];
+const HOLDER_TYPES = ['pc','npc','inventory','pet'];
+const STATBLOCK_TYPES = ['npc','pet'];   // entries that can have a statblock   // entries that can carry an inventory
 const COINS = ['pp','gp','ep','sp','cp'];
 
 // Campaigns on this site. Add an entry here to make it appear on the start page.
@@ -187,6 +188,31 @@ function clean_row(array $r): array {
         'value' => clean_str($r['value'] ?? '', 60),
     ];
 }
+// What of a visible entry a user gets to see. Uses only the role and can_see(), so it survives the Nextcloud switch:
+// statblocks stay DM-only until the DM publishes them; journal notes have their own access, like entries.
+function present_item(array $it, array $u): array {
+    if ($u['role'] !== 'dm' && empty($it['statblockPublic'])) unset($it['statblock']);
+    if (!empty($it['log'])) $it['log'] = array_values(array_filter($it['log'], fn($n) => can_see($n, $u)));
+    return $it;
+}
+// Visibility a user asks for, limited to what their role may choose (same rule as for entries in save_item).
+function wanted_access($a, bool $isDm): string {
+    $a = in_array($a, ACCESS, true) ? $a : 'all';
+    if ($isDm && $a === 'owner_dm') return 'owner';
+    if (!$isDm && $a === 'dm') return 'owner_dm';
+    return $a;
+}
+// Free-form JSON (statblocks): plain values only, bounded size.
+function clean_tree($v, int $depth = 0) {
+    if (is_array($v)) {
+        if ($depth > 4) return null;
+        $o = [];
+        foreach (array_slice($v, 0, 100, true) as $k => $x) $o[is_int($k) ? $k : clean_str($k, 60)] = clean_tree($x, $depth + 1);
+        return $o;
+    }
+    if (is_bool($v) || is_int($v) || is_float($v) || $v === null) return $v;
+    return clean_str($v, 20000);
+}
 function clean_str($v, int $max = 200000): string { return mb_substr(is_scalar($v) ? (string)$v : '', 0, $max); }
 function clean_date($d): ?array {
     if (!is_array($d) || !isset($d['y'], $d['m'], $d['d'])) return null;
@@ -338,7 +364,7 @@ if ($action === 'logout') { clear_auth($cid); out(['ok' => true]); }
 if (!$user) fail('Not logged in', 401);
 $isDm = $role === 'dm';
 function need_dm(bool $isDm): void { if (!$isDm) fail('Only the DM can do that', 403); }
-$visible = fn(array $items) => (object)array_filter($items, fn($i) => can_see($i, $user));
+$visible = fn(array $items) => (object)array_map(fn($i) => present_item($i, $user), array_filter($items, fn($i) => can_see($i, $user)));
 $players = fn(array $st) => array_values(array_map(fn($id, $u) => ['id' => (string)$id, 'name' => $u['name'], 'createdAt' => $u['createdAt'] ?? null],
     array_keys((array)($st['config']['users'] ?? [])), (array)($st['config']['users'] ?? [])));
 
@@ -412,10 +438,12 @@ switch ($action) {
             $clean['createdBy'] = $old['createdBy'] ?? $clean['updatedBy'];
             $clean['inv'] = $old['inv'] ?? [];
             $clean['coins'] = $old['coins'] ?? null;
+            // statblock and journal notes only change through their own actions
+            foreach (['statblock', 'statblockPublic', 'log'] as $k) if (isset($old[$k])) $clean[$k] = $old[$k];
             $items[$clean['id']] = $clean; $st['items'] = $items;
             return $clean;
         });
-        out(['item' => $saved]);
+        out(['item' => present_item($saved, $user)]);
     case 'inv':
         // One small change to one inventory (or a move between two), done under the lock,
         // so people editing the same chest at the same time don't overwrite each other.
@@ -486,9 +514,77 @@ switch ($action) {
             $h['updatedAt'] = date('c'); $h['updatedBy'] = $author;
             $items[$id] = $h; $touched[] = $id;
             $st['items'] = $items;
-            return array_map(fn($k) => $items[$k], $touched);
+            return array_map(fn($k) => present_item($items[$k], $user), $touched);
         });
         out(['items' => $changed]);
+    case 'statblock':
+        // DM only: set or remove an NPC's / pet's statblock, and/or whether players may see it.
+        need_dm($isDm);
+        $id = (string)($in['id'] ?? '');
+        $sb = null;
+        if (array_key_exists('statblock', $in) && $in['statblock'] !== null) {
+            if (!is_array($in['statblock'])) fail('Bad statblock');
+            $sb = clean_tree($in['statblock']);
+            if (strlen(json_encode($sb)) > 200000) fail('That statblock is too big');
+        }
+        $saved = mutate($cid, function (&$st) use ($id, $sb, $in, $user) {
+            $items = (array)$st['items'];
+            $it = $items[$id] ?? null;
+            if (!$it || !can_see($it, $user) || !in_array($it['type'], STATBLOCK_TYPES, true)) fail('No such NPC or pet', 404);
+            if (array_key_exists('statblock', $in)) $it['statblock'] = $sb;
+            if (array_key_exists('public', $in)) $it['statblockPublic'] = !empty($in['public']);
+            $items[$id] = $it; $st['items'] = $items;
+            return $it;
+        });
+        out(['item' => present_item($saved, $user)]);
+    case 'log':
+        // Journal notes on an entry (NPCs, companions, pets…). Each note has its own visibility, like an entry:
+        // everyone who sees a note may edit its text; only its owner (or the DM, unless it's a player's private
+        // note) changes who sees it; a private note is deleted only by its owner.
+        $id = (string)($in['id'] ?? '');
+        $op = (string)($in['op'] ?? '');
+        $nid = (string)($in['note'] ?? '');
+        $data = (array)($in['data'] ?? []);
+        $saved = mutate($cid, function (&$st) use ($id, $op, $nid, $data, $user, $isDm) {
+            $items = (array)$st['items'];
+            $it = $items[$id] ?? null;
+            if (!$it || !can_see($it, $user)) fail('No such entry', 404);
+            $log = array_values($it['log'] ?? []);
+            $find = function () use ($log, $nid, $user): int {
+                foreach ($log as $i => $n) if ($n['id'] === $nid && can_see($n, $user)) return $i;
+                fail('That note is gone – reload to see the latest', 409);
+            };
+            $text = fn() => trim(clean_str($data['text'] ?? '', 20000)) ?: fail('The note is empty');
+            switch ($op) {
+                case 'add':
+                    $acc = wanted_access($data['access'] ?? 'all', $isDm);
+                    $log[] = ['id' => bin2hex(random_bytes(5)), 'text' => $text(), 'date' => clean_date($data['date'] ?? null),
+                              'access' => $acc, 'owner' => $user['id'], 'by' => $user['name'], 'at' => date('c')];
+                    break;
+                case 'update':
+                    $i = $find(); $n = $log[$i];
+                    if (array_key_exists('text', $data)) $n['text'] = $text();
+                    if (array_key_exists('date', $data)) $n['date'] = clean_date($data['date']);
+                    $mine = ($n['owner'] ?? null) === $user['id'];
+                    if (array_key_exists('access', $data) && ($mine || ($isDm && !is_private($n)))) {
+                        $n['access'] = wanted_access($data['access'], $isDm);
+                        if (is_private($n)) $n['owner'] = $user['id'];
+                    }
+                    $n['editedBy'] = $user['name']; $n['editedAt'] = date('c');
+                    $log[$i] = $n;
+                    break;
+                case 'delete':
+                    $i = $find();
+                    if (is_private($log[$i]) && ($log[$i]['owner'] ?? null) !== $user['id']) fail('Only its author can delete a private note', 403);
+                    array_splice($log, $i, 1);
+                    break;
+                default:
+                    fail('Unknown note change');
+            }
+            $it['log'] = $log; $items[$id] = $it; $st['items'] = $items;
+            return $it;
+        });
+        out(['item' => present_item($saved, $user)]);
     case 'delete_item':
         $id = (string)($in['id'] ?? '');
         mutate($cid, function (&$st) use ($id, $user) {

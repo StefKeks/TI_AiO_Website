@@ -102,6 +102,25 @@ a.wl{text-decoration:none;border-bottom:1px dashed var(--accent)}a.wl.missing{co
 .who{color:var(--muted);font-size:.82rem}
 .ddbinv{margin-top:1rem}.ddbinv summary{cursor:pointer;color:var(--muted)}.ddbinv td{padding:.3rem}
 @media (max-width:800px){.invt thead{display:none}.invt tr{display:grid;grid-template-columns:auto 1fr;gap:.15rem .4rem;padding:.45rem 0;border-bottom:1px solid var(--line)}.invt td{border:0;padding:0}.invt td:nth-child(3),.invt td:nth-child(4){grid-column:2}.invt td:nth-child(5){grid-column:1/-1}.inv-head .inv-filter{margin-left:0;max-width:none}}
+.sb{background:#fbf0d9;color:#2a1d12;font-family:Georgia,'Times New Roman',serif;font-size:14.5px;line-height:1.42;padding:.7rem 1rem .9rem;border-top:5px solid #e0a43a;border-bottom:5px solid #e0a43a;box-shadow:0 0 0 1px #d8c39a,0 4px 14px rgba(0,0,0,.45);border-radius:3px;max-width:680px}
+.sb-name{font-family:Cinzel,Georgia,serif;font-size:1.55rem;font-weight:700;color:#7a1f12;line-height:1.15}
+.sb-sub{font-style:italic;margin-bottom:.2rem}
+.sb-rule{height:5px;background:#922610;clip-path:polygon(0 0,100% 50%,0 100%);margin:.45rem 0}
+.sb-line{color:#7a1f12}.sb-line b{font-weight:700}
+.sb-abil{display:grid;grid-template-columns:repeat(6,1fr);text-align:center;color:#7a1f12}.sb-abil b{display:block}
+.sb-h{font-family:Georgia,serif;font-variant:small-caps;font-size:1.25rem;font-weight:400;color:#7a1f12;border-bottom:1px solid #7a1f12;margin:.7rem 0 .35rem;letter-spacing:.02em}
+.sb-tr p{margin:.28rem 0}.sb-tr ul{margin:.2rem 0 .2rem 1.1rem;padding:0}.sb a{color:#7a1f12}
+.sb-edit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.4rem;align-items:start}
+.sb-prev{position:sticky;top:1rem;max-height:calc(100vh - 2rem);overflow:auto}
+.sb-abil-in{display:grid;grid-template-columns:repeat(6,1fr);gap:.4rem}.sb-abil-in span{display:block;font-size:.72rem;color:var(--muted);text-align:center}.sb-abil-in input{text-align:center;padding:.4rem .2rem}
+.sb-row{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.5rem;margin-bottom:.5rem}
+.sb-row textarea,.log-add textarea,.note textarea{font-family:inherit;font-size:.92rem;min-height:70px}
+.filters{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-bottom:.4rem}
+.note{border-top:1px solid var(--line);padding:.7rem 0 .4rem;margin-top:.6rem}
+.note-meta{display:flex;gap:.35rem;align-items:center;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}.note-meta b{color:var(--accent);font-weight:600}
+.note-acts{margin-left:auto;display:flex;gap:.3rem}.note-body p{margin:.35rem 0}
+.gen{display:grid;grid-template-columns:190px 1fr;gap:.35rem .8rem;align-items:center}.gen>label{margin:0}
+@media (max-width:800px){.sb-edit{grid-template-columns:1fr}.sb-prev{position:static;max-height:none}.gen{grid-template-columns:1fr}.sb-abil-in{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
@@ -111,12 +130,13 @@ a.wl{text-decoration:none;border-bottom:1px dashed var(--accent)}a.wl.missing{co
 const TYPES = {
   session:{label:'Journal',one:'Session',icon:'📜',fields:[['number','Session #','number'],['realDate','Played on (real date)','date'],['attendees','Players present']],hasDate:true,hasEnd:true},
   pc:{label:'Party',one:'Player Character',icon:'🛡️',fields:[['player','Player'],['race','Species / Race'],['class','Class'],['level','Level','number'],['status','Status',['active','retired','dead','absent']],['portrait','Portrait image URL'],['ddbUrl','D&D Beyond link']]},
-  npc:{label:'NPCs',one:'NPC',icon:'🧙',fields:[['role','Role / Occupation'],['location','Location (name)'],['faction','Faction'],['attitude','Attitude',['friendly','neutral','hostile','unknown']],['status','Status',['alive','dead','missing','unknown']],['party','Travels with the party',['no','yes']],['portrait','Portrait image URL']],hasDate:true,dateLabel:'First met (in-game)'},
+  npc:{label:'NPCs',one:'NPC',icon:'🧙',fields:[['role','Role / Occupation'],['race','Species / Race'],['location','Location (name)'],['faction','Affiliation / faction'],['attitude','Attitude',['friendly','neutral','hostile','unknown']],['status','Status',['alive','dead','missing','unknown']],['party','Travels with the party',['no','yes']],['portrait','Portrait image URL']],hasDate:true,dateLabel:'First met (in-game)'},
   location:{label:'Locations',one:'Location',icon:'🏰',fields:[['region','Region'],['kind','Kind (town, dungeon, …)'],['image','Map / image URL']]},
   quest:{label:'Quests',one:'Quest',icon:'🗺️',fields:[['status','Status',['open','active','done','failed']],['giver','Quest giver'],['reward','Reward'],['location','Location']],hasDate:true,dateLabel:'Received (in-game)'},
   faction:{label:'Factions',one:'Faction',icon:'⚜️',fields:[['attitude','Attitude to party',['allied','friendly','neutral','hostile','unknown']]]},
   item:{label:'Loot',one:'Item',icon:'💎',fields:[['holder','Carried by'],['value','Value'],['rarity','Rarity',['','common','uncommon','rare','very rare','legendary','artifact']]]},
   inventory:{label:'Inventories',one:'Inventory',icon:'🎒',fields:[['kind','Kind (chest, bag, vault…)'],['location','Where is it?']]},
+  pet:{label:'Pets & vehicles',one:'Pet / vehicle',icon:'🐴',fields:[['kind','Kind',['mount','pet','beast of burden','vehicle','other']],['species','Species / model (horse, donkey, chariot…)'],['owner','Belongs to'],['status','Status',['with the party','left behind','lost','sold','dead','destroyed']],['portrait','Picture URL']]},
   event:{label:'Events',one:'Calendar event',icon:'📅',fields:[],hasDate:true,hasEnd:true},
   note:{label:'Notes',one:'Note',icon:'📝',fields:[]},
 };
@@ -133,12 +153,13 @@ function accessPill(it){const a=accessOf(it);if(a==='all')return'';
 const ownerName = it=>it.owner&&(S.players||[]).find(p=>p.id===it.owner)?.name||it.createdBy||'';
 const COINS = ['pp','gp','ep','sp','cp'], GP = {pp:10,gp:1,ep:.5,sp:.1,cp:.01};
 const inParty = i=>i.type==='pc'||(i.type==='npc'&&i.fields?.party==='yes');
-const holds = i=>inParty(i)||i.type==='inventory'||!!(i.inv||[]).length;
+const holds = i=>inParty(i)||i.type==='inventory'||i.type==='pet'||!!(i.inv||[]).length;
+const STATBLOCK_TYPES = ['npc','pet'];
 const invCount = i=>(i.inv||[]).reduce((a,r)=>a+(+r.qty||0),0);
 const coinStr = c=>COINS.filter(k=>+c?.[k]).map(k=>(+c[k]).toLocaleString()+' '+k).join(' · ');
 const gpValue = c=>COINS.reduce((a,k)=>a+(+c?.[k]||0)*GP[k],0);
 const fmtGp = c=>(+gpValue(c).toFixed(2)).toLocaleString();
-const hay = i=>(i.title+' '+JSON.stringify(i.fields)+' '+(i.tags||[]).join(' ')+' '+i.body+' '+(i.inv||[]).map(r=>r.name+' '+r.note).join(' ')).toLowerCase();
+const hay = i=>(i.title+' '+JSON.stringify(i.fields)+' '+(i.tags||[]).join(' ')+' '+i.body+' '+(i.inv||[]).map(r=>r.name+' '+r.note).join(' ')+' '+(i.log||[]).map(n=>n.text).join(' ')).toLowerCase();
 const $ = s=>document.querySelector(s);
 const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -205,12 +226,13 @@ function card(it){const f=it.fields||{};const T=TYPES[it.type];let meta=[];
   if(it.type==='event')meta.push(fmtRange(it.date,it.endDate));
   if(it.type==='location')meta.push([f.kind,f.region].filter(Boolean).join(' · '));
   if(it.type==='inventory')meta.push([f.kind,f.location].filter(Boolean).join(' · '));
+  if(it.type==='pet')meta.push([f.kind,f.species,f.owner&&'belongs to '+f.owner].filter(Boolean).join(' · '));
   if(it.type==='item')meta.push([f.rarity,f.holder&&('carried by '+f.holder)].filter(Boolean).join(' · '));
   const img=f.portrait||it.ddb?.avatar;
   return `<a class="card" href="#/${S.cid}/item/${it.id}">${img?`<img class="av" src="${esc(img)}" alt="">`:''}<h3>${T.icon} ${esc(it.type==='session'&&f.number?'#'+f.number+' – '+it.title:it.title)}</h3>
    <div class="meta">${esc(meta.filter(Boolean).join(' — '))}</div><div>${accessPill(it)}${it.type==='npc'&&inParty(it)?'<span class="pill gold">companion</span>':''}${(it.inv||[]).length?`<span class="pill">🎒 ${invCount(it)}</span>`:''}${statusPills(it)}${(it.tags||[]).map(t=>`<span class="pill">#${esc(t)}</span>`).join('')}</div></a>`}
 function statusPills(it){const f=it.fields||{};const v=f.status||f.attitude;if(!v)return'';
-  const good=['alive','friendly','allied','done','active'],bad=['dead','hostile','failed'];
+  const good=['alive','friendly','allied','done','active','with the party'],bad=['dead','hostile','failed','destroyed','lost'];
   return `<span class="pill ${good.includes(v)?'good':bad.includes(v)?'bad':v==='open'?'gold':''}">${esc(v)}</span>`}
 const sorted=(type)=>Object.values(S.items).filter(i=>i.type===type).sort((a,b)=>{
   if(type==='session')return (+b.fields?.number||0)-(+a.fields?.number||0)||(b.date?toOrd(b.date):0)-(a.date?toOrd(a.date):0);
@@ -251,7 +273,7 @@ function viewItem(id){
   const img=f.portrait||f.image;
   const back=backlinks(it);
   const d=it.ddb;
-  shell(`<div class="toolbar"><h1>${T.icon} ${esc(it.title)}</h1><div class="row">${it.type==='npc'?`<button onclick="setParty('${id}',${!inParty(it)})">${inParty(it)?'Leave the party':'➕ Join the party'}</button>`:''}<a class="btn" href="#/${S.cid}/edit/${id}">Edit</a></div></div>
+  shell(`<div class="toolbar"><h1>${T.icon} ${esc(it.title)}</h1><div class="row">${it.type==='npc'?`<button onclick="setParty('${id}',${!inParty(it)})">${inParty(it)?'Leave the party':'➕ Join the party'}</button>`:''}${pubButton(it)}<a class="btn" href="#/${S.cid}/edit/${id}">Edit</a></div></div>
   ${img?`<img src="${esc(img)}" alt="" style="max-width:240px;max-height:300px;border-radius:10px;float:right;margin:0 0 1rem 1rem;border:1px solid var(--line)">`:''}
   ${accessOf(it)!=='all'?`<p>${accessPill(it)} <span class="muted small">${esc({dm:'hidden from players',owner:'only its creator can see this',owner_dm:'only its creator and the DM can see this'}[accessOf(it)])}</span></p>`:''}
   <div class="facts">${facts}</div>
@@ -259,6 +281,8 @@ function viewItem(id){
   ${it.type==='pc'?ddbBlock(it):''}
   ${holds(it)?invPanel(it):''}
   <div class="md" style="clear:both;margin-top:1rem">${md(it.body)||'<p class="muted">No notes yet.</p>'}</div>
+  ${STATBLOCK_TYPES.includes(it.type)?sbSection(it):''}
+  ${['npc','pet','pc'].includes(it.type)?logSection(it):''}
   ${back.length?`<h2>Mentioned in</h2>${back.map(b=>`<div>${TYPES[b.type].icon} <a href="#/${S.cid}/item/${b.id}">${esc(b.title)}</a></div>`).join('')}`:''}
   <p class="muted small" style="margin-top:2rem">Created ${esc((it.createdAt||'').slice(0,10))} ${it.createdBy?'by '+esc(it.createdBy):''} · last edit ${esc((it.updatedAt||'').slice(0,16).replace('T',' '))} ${it.updatedBy?'by '+esc(it.updatedBy):''}</p>`)}
 
@@ -279,17 +303,20 @@ function partyMembers(){return [...sorted('pc'),...sorted('npc').filter(inParty)
 function viewParty(){
   const pcs=sorted('pc'),comp=sorted('npc').filter(inParty);
   const others=sorted('npc').filter(n=>!inParty(n)&&n.fields?.status!=='dead');
-  shell(`<div class="toolbar"><h1>🛡️ Party</h1><div class="row"><a class="btn" href="#/${S.cid}/new/pc">+ Player character</a><a class="btn" href="#/${S.cid}/new/npc?party=1">+ New companion</a></div></div>
+  shell(`<div class="toolbar"><h1>🛡️ Party</h1><div class="row"><a class="btn" href="#/${S.cid}/new/pc">+ Player character</a><a class="btn" href="#/${S.cid}/new/npc?party=1">+ New companion</a><a class="btn" href="#/${S.cid}/new/pet">+ Pet / vehicle</a></div></div>
   <h2>Player characters</h2><div class="cards">${pcs.map(card).join('')||'<p class="muted">None yet.</p>'}</div>
   <h2>Companions</h2><p class="muted small">NPCs travelling with the party: hirelings, sidekicks, animal companions, the cleric who won't leave.</p>
   <div class="cards">${comp.map(card).join('')||'<p class="muted">No companions yet.</p>'}</div>
-  ${others.length?`<div class="row" style="margin-top:1rem"><select id="addComp" style="max-width:320px"><option value="">Add an existing NPC to the party…</option>${others.map(n=>`<option value="${n.id}">${esc(n.title)}</option>`).join('')}</select><button onclick="setParty($('#addComp').value,true)">Add to party</button></div>`:''}`)}
+  ${others.length?`<div class="row" style="margin-top:1rem"><select id="addComp" style="max-width:320px"><option value="">Add an existing NPC to the party…</option>${others.map(n=>`<option value="${n.id}">${esc(n.title)}</option>`).join('')}</select><button onclick="setParty($('#addComp').value,true)">Add to party</button></div>`:''}
+  <h2>🐴 Pets & vehicles</h2><p class="muted small">Horses, donkeys, the dog that followed you home, carts and chariots. Each can carry cargo, have a statblock and a journal.</p>
+  <div class="cards">${sorted('pet').map(card).join('')||'<p class="muted">None yet.</p>'}</div>`)}
 async function setParty(id,on){if(!id)return;const it=S.items[id];
   try{const {item}=await api('save_item',{item:{...it,fields:{...it.fields,party:on?'yes':'no'}}});S.items[id]=item;route();toast(on?item.title+' joined the party':item.title+' left the party')}catch(e){toast(e.message)}}
 
 // ---------- inventories ----------
 // Every party member, every companion and every 'Inventory' entry (chest at base, bag of holding…) can hold items.
-const holders=()=>Object.values(S.items).filter(i=>inParty(i)||i.type==='inventory').sort((a,b)=>(a.type==='inventory')-(b.type==='inventory')||(a.type==='npc')-(b.type==='npc')||a.title.localeCompare(b.title));
+const HOLDER_ORDER={pc:0,npc:1,pet:2,inventory:3};
+const holders=()=>Object.values(S.items).filter(i=>inParty(i)||i.type==='inventory'||i.type==='pet').sort((a,b)=>HOLDER_ORDER[a.type]-HOLDER_ORDER[b.type]||a.title.localeCompare(b.title));
 const invFilters={};
 function invPanel(it){
   const rows=it.inv||[],others=holders().filter(h=>h.id!==it.id),c=it.coins||{},flt=(invFilters[it.id]||'').toLowerCase();
@@ -360,7 +387,7 @@ function viewInventories(q=''){
   ${aggRows.length?`<table class="invt"><thead><tr><th style="width:70px">Qty</th><th>Item</th><th>Carried by</th></tr></thead><tbody>${aggRows.map(a=>`<tr><td><b>${a.qty}</b></td><td><b>${esc(a.name)}</b></td><td class="who">${a.who.map(([h,n])=>`<a href="#/${S.cid}/item/${h.id}">${esc(h.title)}</a>${a.who.length>1?' ×'+n:''}`).join(', ')}</td></tr>`).join('')}</tbody></table>`
     :`<p class="muted">${ql?'Nobody in the party carries that.':'Nobody carries anything yet. Open a character from the Party page and add items to their inventory.'}</p>`}</div>
   <h2>Storage</h2><div class="cards">${store.map(box).join('')||(ql?'<p class="muted">No match in storage.</p>':'<p class="muted">No storage yet. Add one for the chest at base, the bag of holding, the bank vault…</p>')}</div>
-  <h2>Per character</h2><div class="cards">${party.map(box).join('')||'<p class="muted">'+(ql?'No match.':'No party members yet.')+'</p>'}</div>`);
+  <h2>Per character, companion & pet</h2><div class="cards">${party.map(box).join('')||'<p class="muted">'+(ql?'No match.':'No party members yet.')+'</p>'}</div>`);
   const lf=$('#lf');lf.oninput=()=>{viewInventories(lf.value);const n=$('#lf');n.focus();n.setSelectionRange(n.value.length,n.value.length)};
   if(!ddbSyncing&&!S.ddbPartyFailed&&(!S.ddbParty||Date.now()-Date.parse(S.ddbParty.fetchedAt)>15*60e3))ddbPartySync(true);
 }
@@ -383,6 +410,308 @@ async function ddbPartySync(auto){if(ddbSyncing)return;ddbSyncing=true;rerenderI
   ddbSyncing=false;rerenderIfInv()}
 function rerenderIfInv(){if(!/\/list\/inventory/.test(location.hash))return;const lf=$('#lf'),focused=document.activeElement===lf;viewInventories(lf?.value||'');
   if(focused){const n=$('#lf');n.focus();n.setSelectionRange(n.value.length,n.value.length)}}
+
+// ---------- publish / keep private (DM) ----------
+// Switches an entry between "Everyone" and "DM only". Players' private entries are theirs to change (see api.php).
+function pubButton(it){const a=accessOf(it);if(!isDm()||!['all','dm'].includes(a))return'';
+  return `<button onclick="setPublished('${it.id}',${a==='dm'})">${a==='dm'?'🌐 Publish to players':'🔒 Make DM only'}</button>`}
+async function setPublished(id,on){const it=S.items[id];
+  try{const {item}=await api('save_item',{item:{...it,access:on?'all':'dm'}});S.items[id]=item;route();toast(on?'Published: players can see it now':'Now DM only')}catch(e){toast(e.message)}}
+// Visibility picker for new things (notes, generated NPCs): the same choices as for entries.
+function accessSelect(cls,sel){const opts=isDm()?['all','dm','owner']:['all','owner','owner_dm'];
+  return `<select class="${cls}" style="width:auto">${opts.map(o=>`<option value="${o}" ${o===sel?'selected':''}>${o==='dm'?'🔒 DM only':ACCESS[o]}</option>`).join('')}</select>`}
+
+// ---------- NPC list with filters ----------
+const npcF={q:'',loc:'',fac:'',att:'',status:'',party:'',vis:''};
+function viewNpcs(){
+  const all=sorted('npc'),F=npcF;
+  const uniq=k=>[...new Set(all.map(n=>String(n.fields?.[k]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  const list=all.filter(n=>{const f=n.fields||{};return (!F.q||hay(n).includes(F.q.toLowerCase()))&&(!F.loc||String(f.location||'').trim()===F.loc)&&(!F.fac||String(f.faction||'').trim()===F.fac)
+    &&(!F.att||(f.attitude||'')===F.att)&&(!F.status||(f.status||'')===F.status)&&(!F.party||(F.party==='yes')===inParty(n))&&(!F.vis||accessOf(n)===F.vis)});
+  const sel=(k,label,opts)=>`<select data-nf="${k}" style="width:auto"><option value="">${label}: all</option>${opts.map(([v,l])=>`<option value="${esc(v)}" ${F[k]===v?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
+  const same=a=>a.map(v=>[v,v]);
+  shell(`<div class="toolbar"><h1>🧙 NPCs</h1><div class="row"><a class="btn" href="#/${S.cid}/generate">🎲 Generate NPC</a><a class="btn" href="#/${S.cid}/new/npc">+ New NPC</a></div></div>
+  <div class="filters"><input data-nf="q" placeholder="Search…" value="${esc(F.q)}" style="max-width:200px">
+    ${sel('loc','Location',same(uniq('location')))}${sel('fac','Affiliation',same(uniq('faction')))}${sel('att','Attitude',same(['friendly','neutral','hostile','unknown']))}
+    ${sel('status','Status',same(['alive','dead','missing','unknown']))}${sel('party','Party',[['yes','companions'],['no','not in the party']])}
+    ${sel('vis','Visibility',Object.entries(ACCESS).map(([v,l])=>[v,v==='dm'?'🔒 DM only':l]))}
+    ${Object.values(F).some(Boolean)?'<button class="small" id="nfClear">Clear filters</button>':''}</div>
+  <p class="muted small">${list.length===all.length?all.length+' NPCs':list.length+' of '+all.length+' NPCs'}</p>
+  <div class="cards">${list.map(card).join('')||'<p class="muted">No NPC matches these filters.</p>'}</div>`);
+  document.querySelectorAll('[data-nf]').forEach(e=>{const isText=e.tagName==='INPUT';e[isText?'oninput':'onchange']=()=>{F[e.dataset.nf]=e.value;viewNpcs();
+    if(isText){const n=$('[data-nf=q]');n.focus();n.setSelectionRange(n.value.length,n.value.length)}}});
+  const c=$('#nfClear');if(c)c.onclick=()=>{for(const k in F)F[k]='';viewNpcs()};
+}
+
+// ---------- journal notes on NPCs, companions, pets and characters ----------
+const sortedLog=it=>[...(it.log||[])].sort((a,b)=>(b.date?toOrd(b.date):-1e15)-(a.date?toOrd(a.date):-1e15)||String(b.at||'').localeCompare(String(a.at||'')));
+function logSection(it){
+  return `<div class="inv log" data-log="${it.id}"><div class="inv-head"><h2>📓 Journal</h2><span class="muted small">What happened with ${esc(it.title)}, what was said, what you found out.</span></div>
+  <form class="log-add" onsubmit="logAdd(event,'${it.id}')"><textarea name="text" placeholder="Write a note… Markdown and [[links]] work." required></textarea>
+    <div class="row" style="margin-top:.4rem"><span class="muted small">In-game date</span>${dateInputs('lg_'+it.id,null)}${accessSelect('lg-acc','all')}<button class="primary" style="margin-left:auto">Add note</button></div></form>
+  ${sortedLog(it).map(n=>noteHtml(it,n)).join('')||'<p class="muted" style="margin-top:.8rem">No notes yet.</p>'}</div>`}
+function noteHtml(it,n){const a=accessOf(n),priv=['owner','owner_dm'].includes(a);
+  return `<div class="note" data-note="${n.id}"><div class="note-meta">${n.date?`<b>${esc(fmtDate(n.date))}</b> ·`:''}<span>${esc(n.by||'')}</span>${a!=='all'?accessPill({...n,createdBy:n.by}):''}${n.editedAt?`<span title="edited by ${esc(n.editedBy||'')}">· edited</span>`:''}
+    <span class="note-acts"><button class="small" onclick="logEdit('${it.id}','${n.id}')">Edit</button>${!priv||isMine(n)?`<button class="small danger" title="Delete" onclick="logDel('${it.id}','${n.id}')">✕</button>`:''}</span></div>
+    <div class="note-body">${md(n.text)}</div></div>`}
+function logRerender(id){const el=document.querySelector(`[data-log="${id}"]`);if(el&&S.items[id])el.outerHTML=logSection(S.items[id])}
+async function logAdd(e,id){e.preventDefault();const f=e.target;
+  try{const {item}=await api('log',{id,op:'add',data:{text:f.elements.text.value,date:readDate('lg_'+id),access:f.querySelector('.lg-acc').value}});S.items[id]=item;logRerender(id);toast('Note added')}catch(er){toast(er.message)}}
+function logEdit(id,nid){const n=(S.items[id].log||[]).find(x=>x.id===nid);if(!n)return;
+  const a=accessOf(n),may=isMine(n)||(isDm()&&!['owner','owner_dm'].includes(a));
+  const el=document.querySelector(`[data-log="${id}"] [data-note="${nid}"] .note-body`);
+  el.innerHTML=`<textarea>${esc(n.text)}</textarea><div class="row" style="margin-top:.35rem">${dateInputs('le_'+nid,n.date||cal().current)}${may?accessSelect('le-acc',isDm()&&a==='owner_dm'?'owner':!isDm()&&a==='dm'?'owner_dm':a):''}<button class="small primary ls" type="button">Save</button><button class="small lc" type="button">Cancel</button></div>`;
+  el.querySelector('.lc').onclick=()=>logRerender(id);
+  el.querySelector('.ls').onclick=async()=>{const data={text:el.querySelector('textarea').value,date:readDate('le_'+nid)};const sa=el.querySelector('.le-acc');if(sa)data.access=sa.value;
+    try{const {item}=await api('log',{id,op:'update',note:nid,data});S.items[id]=item;logRerender(id);toast('Saved')}catch(e){toast(e.message)}}}
+async function logDel(id,nid){if(!confirm('Delete this note?'))return;
+  try{const {item}=await api('log',{id,op:'delete',note:nid});S.items[id]=item;logRerender(id)}catch(e){toast(e.message)}}
+
+// ---------- statblocks ----------
+// Our own format (plain JSON, also what the Markdown export writes out). Import reads Tetra-cube's save files too.
+const ABIL=['str','dex','con','int','wis','cha'];
+const modOf=v=>Math.floor(((+v||10)-10)/2), fmtMod=m=>(m>=0?'+':'')+m;
+const CR_XP={'0':'10','1/8':'25','1/4':'50','1/2':'100','1':'200','2':'450','3':'700','4':'1,100','5':'1,800','6':'2,300','7':'2,900','8':'3,900','9':'5,000','10':'5,900',
+  '11':'7,200','12':'8,400','13':'10,000','14':'11,500','15':'13,000','16':'15,000','17':'18,000','18':'20,000','19':'22,000','20':'25,000','21':'33,000','22':'41,000',
+  '23':'50,000','24':'62,000','25':'75,000','26':'90,000','27':'105,000','28':'120,000','29':'135,000','30':'155,000'};
+const profOf=cr=>2+Math.floor(Math.max(0,(String(cr).includes('/')?0:parseInt(cr)||0)-1)/4);
+const SB_LINES=[['saves','Saving Throws','Dex +4, Wis +2'],['skills','Skills','Perception +5, Stealth +6'],['vuln','Damage Vulnerabilities'],['resist','Damage Resistances'],
+  ['immune','Damage Immunities'],['condImmune','Condition Immunities'],['senses','Senses','darkvision 60 ft., passive Perception 12'],['languages','Languages','Common, Elvish']];
+const SB_LISTS=[['traits','Traits'],['actions','Actions'],['bonus','Bonus Actions'],['reactions','Reactions'],['legendary','Legendary Actions']];
+const blankSB=name=>({name:name||'',size:'Medium',type:'humanoid (any race)',alignment:'any alignment',ac:'10',hp:'4 (1d8)',speed:'30 ft.',str:10,dex:10,con:10,int:10,wis:10,cha:10,
+  saves:'',skills:'',vuln:'',resist:'',immune:'',condImmune:'',senses:'passive Perception 10',languages:'',cr:'0',traits:[],actions:[],bonus:[],reactions:[],legendary:[],legendaryIntro:'',lair:''});
+const sbSubtitle=sb=>`${sb.size||''} ${sb.type||''}${sb.alignment?', '+sb.alignment:''}`.trim();
+const sbCr=sb=>sb.cr!=null&&sb.cr!==''?`${sb.cr} (${CR_XP[sb.cr]||'?'} XP) · Proficiency Bonus ${fmtMod(profOf(sb.cr))}`:'';
+const sbText=t=>DOMPurify.sanitize(marked.parse(String(t||'')));
+function renderSB(sb){const line=(k,v)=>v?`<div class="sb-line"><b>${esc(k)}</b> ${esc(v)}</div>`:'';
+  const sec=(k,l)=>{const list=sb[k]||[],intro=k==='legendary'?sb.legendaryIntro:'';if(!list.length&&!intro)return'';
+    return `${k==='traits'?'':`<h3 class="sb-h">${l}</h3>`}${intro?`<div class="sb-tr">${sbText(intro)}</div>`:''}${list.map(a=>`<div class="sb-tr">${sbText((a.name?`***${String(a.name).replace(/[*_]/g,'')}.*** `:'')+(a.text||''))}</div>`).join('')}`};
+  const any=SB_LISTS.some(([k])=>(sb[k]||[]).length)||sb.legendaryIntro||sb.lair;
+  return `<div class="sb"><div class="sb-name">${esc(sb.name||'Unnamed')}</div><div class="sb-sub">${esc(sbSubtitle(sb))}</div><div class="sb-rule"></div>
+  ${line('Armor Class',sb.ac)}${line('Hit Points',sb.hp)}${line('Speed',sb.speed)}<div class="sb-rule"></div>
+  <div class="sb-abil">${ABIL.map(a=>`<div><b>${a.toUpperCase()}</b>${+sb[a]||10} (${fmtMod(modOf(sb[a]))})</div>`).join('')}</div><div class="sb-rule"></div>
+  ${SB_LINES.map(([k,l])=>line(l,sb[k])).join('')}${line('Challenge',sbCr(sb))}${any?'<div class="sb-rule"></div>':''}
+  ${SB_LISTS.map(([k,l])=>sec(k,l)).join('')}${sb.lair?`<h3 class="sb-h">Lair & Regional Effects</h3><div class="sb-tr">${sbText(sb.lair)}</div>`:''}</div>`}
+function sbMarkdown(sb){const L=(k,v)=>v?`**${k}** ${v}  \n`:'';
+  return `**${sb.name||''}**  \n*${sbSubtitle(sb)}*\n\n`+L('Armor Class',sb.ac)+L('Hit Points',sb.hp)+L('Speed',sb.speed)
+    +'\n| '+ABIL.map(a=>a.toUpperCase()).join(' | ')+' |\n|'+ABIL.map(()=>'---').join('|')+'|\n| '+ABIL.map(a=>`${+sb[a]||10} (${fmtMod(modOf(sb[a]))})`).join(' | ')+' |\n\n'
+    +SB_LINES.map(([k,l])=>L(l,sb[k])).join('')+L('Challenge',sbCr(sb))+'\n'
+    +SB_LISTS.map(([k,l])=>(sb[k]||[]).length||(k==='legendary'&&sb.legendaryIntro)?`#### ${l}\n\n`+(k==='legendary'&&sb.legendaryIntro?sb.legendaryIntro+'\n\n':'')+(sb[k]||[]).map(a=>`***${a.name}.*** ${a.text}`).join('\n\n')+'\n\n':'').join('')
+    +(sb.lair?`#### Lair & Regional Effects\n\n${sb.lair}\n`:'')}
+function sbSection(it){const sb=it.statblock;
+  if(!sb)return isDm()?`<p style="margin-top:1rem"><a class="btn" href="#/${S.cid}/statblock/${it.id}">📜 Add statblock</a> <span class="muted small">Only you see it until you publish it.</span></p>`:'';
+  return `<div class="toolbar" style="margin:1.2rem 0 .6rem"><h2 style="margin:0">📜 Statblock</h2>${isDm()?`<div class="row"><span class="pill ${it.statblockPublic?'good':'bad'}">${it.statblockPublic?'🌐 players can see it':'🔒 DM only'}</span>
+    <button class="small" onclick="sbPublish('${it.id}',${!it.statblockPublic})">${it.statblockPublic?'Make private':'Publish to players'}</button><a class="btn small" href="#/${S.cid}/statblock/${it.id}">Edit</a></div>`:''}</div>${renderSB(sb)}`}
+async function sbPublish(id,on){try{const {item}=await api('statblock',{id,public:on});S.items[id]=item;route();toast(on?'Statblock published':'Statblock is DM only now')}catch(e){toast(e.message)}}
+
+// Editor: form on the left, live preview on the right.
+let SBE=null;
+function viewSB(id){const it=S.items[id];
+  if(!it||!STATBLOCK_TYPES.includes(it.type))return shell('<p>Not found.</p>');
+  if(!isDm())return shell('<p class="muted">Only the DM edits statblocks.</p>');
+  SBE=JSON.parse(JSON.stringify(it.statblock||blankSB(it.title)));
+  shell(`<div class="toolbar"><h1>📜 Statblock · ${esc(it.title)}</h1><div class="row">
+    <select id="sbTpl" style="width:auto"><option value="">Start from a template…</option>${SB_TEMPLATES.map((t,i)=>`<option value="${i}">${esc(t.group)}: ${esc(t.sb.name)}</option>`).join('')}</select>
+    <button onclick="$('#sbFile').click()">⬆ Import .json</button><input type="file" id="sbFile" accept=".json,application/json" hidden><button onclick="sbExport()">⬇ Export .json</button></div></div>
+  <p class="muted small">Import reads files saved with “Save Statblock” in Tetra-cube's statblock generator, and this journal's own exports. Templates are from the 5e SRD 5.1 (CC-BY-4.0, Wizards of the Coast).</p>
+  <div class="sb-edit"><div id="sbForm"></div><div class="sb-prev" id="sbPrev"></div></div>
+  <div class="row" style="margin-top:1rem;justify-content:space-between"><div class="row"><button class="primary" onclick="sbSave('${id}')">Save statblock</button>
+    <label style="margin:0;text-transform:none;color:var(--text)"><input type="checkbox" id="sbPub" style="width:auto" ${it.statblockPublic?'checked':''}> 🌐 players can see it</label>
+    <a class="btn" href="#/${S.cid}/item/${id}">Cancel</a></div>${it.statblock?`<button class="danger" onclick="sbRemove('${id}')">Remove statblock</button>`:''}</div>`);
+  sbForm();dirty=false;
+  $('#sbTpl').onchange=e=>{const t=SB_TEMPLATES[e.target.value];if(!t)return;
+    if(!confirm('Replace what is in the form with the "'+t.sb.name+'" template?')){e.target.value='';return}
+    const keep=SBE.name&&SBE.name!==t.sb.name?SBE.name:'';SBE={...blankSB(),...JSON.parse(JSON.stringify(t.sb))};if(keep)SBE.name=keep;dirty=true;sbForm();e.target.value=''};
+  $('#sbFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+    try{const j=JSON.parse(await f.text());SBE={...blankSB(),...(j.journalStatblock?j.statblock:fromTetra(j))};dirty=true;sbForm();toast('Imported '+(SBE.name||'statblock'))}
+    catch(er){toast('Could not read that file: '+er.message)}e.target.value=''};
+}
+function sbForm(){const v=SBE,inp=(k,l,ph='')=>`<div><label>${l}</label><input data-k="${k}" value="${esc(v[k]??'')}" placeholder="${esc(ph)}"></div>`;
+  $('#sbForm').innerHTML=`${inp('name','Name')}
+  <div class="grid2"><div><label>Size</label><select data-k="size">${['Tiny','Small','Medium','Large','Huge','Gargantuan'].map(z=>`<option ${v.size===z?'selected':''}>${z}</option>`).join('')}</select></div>
+    ${inp('type','Type','humanoid (any race), beast…')}${inp('alignment','Alignment')}${inp('ac','Armor Class','15 (chain shirt, shield)')}${inp('hp','Hit Points','11 (2d8 + 2)')}${inp('speed','Speed','30 ft., climb 20 ft.')}</div>
+  <label>Ability scores</label><div class="sb-abil-in">${ABIL.map(a=>`<div><span>${a.toUpperCase()}</span><input type="number" data-k="${a}" value="${+v[a]||10}" min="1" max="30"></div>`).join('')}</div>
+  <div class="grid2">${SB_LINES.map(([k,l,ph])=>inp(k,l,ph)).join('')}
+    <div><label>Challenge</label><select data-k="cr">${Object.keys(CR_XP).map(c=>`<option ${String(v.cr)===c?'selected':''}>${c}</option>`).join('')}</select></div></div>
+  ${SB_LISTS.map(([k,l])=>`<h2>${l}</h2>${k==='legendary'?`<textarea data-k="legendaryIntro" class="sb-row" style="min-height:0;width:100%" rows="2" placeholder="The creature can take 3 legendary actions…">${esc(v.legendaryIntro||'')}</textarea>`:''}
+    ${(v[k]||[]).map((a,i)=>`<div class="sb-row"><div class="row" style="flex-wrap:nowrap"><input data-l="${k}" data-i="${i}" data-f="name" value="${esc(a.name)}" placeholder="Name"><button class="small danger" type="button" title="Remove" onclick="sbDel('${k}',${i})">✕</button></div>
+      <textarea data-l="${k}" data-i="${i}" data-f="text" rows="3" style="margin-top:.35rem" placeholder="_Melee Weapon Attack:_ +4 to hit, reach 5 ft., one target. _Hit:_ 5 (1d6 + 2) slashing damage.">${esc(a.text)}</textarea></div>`).join('')}
+    <button class="small" type="button" onclick="sbAdd('${k}')">+ Add ${l.replace(/s$/,'').toLowerCase()}</button>`).join('')}
+  <h2>Lair & Regional Effects</h2><textarea data-k="lair" class="sb-row" style="width:100%" rows="3">${esc(v.lair||'')}</textarea>
+  <p class="muted small">Texts use Markdown: <code>_italic_</code>, <code>**bold**</code>, lists with <code>-</code>.</p>`;
+  $('#sbForm').oninput=e=>{const t=e.target;if(t.dataset.k)SBE[t.dataset.k]=t.type==='number'?+t.value:t.value;else if(t.dataset.l)SBE[t.dataset.l][+t.dataset.i][t.dataset.f]=t.value;else return;dirty=true;sbPrev()};
+  sbPrev()}
+const sbPrev=()=>{$('#sbPrev').innerHTML=renderSB(SBE)};
+function sbAdd(k){SBE[k]=[...(SBE[k]||[]),{name:'',text:''}];sbForm()}
+function sbDel(k,i){SBE[k].splice(i,1);dirty=true;sbForm()}
+async function sbSave(id){try{const {item}=await api('statblock',{id,statblock:SBE,public:$('#sbPub').checked});S.items[id]=item;dirty=false;location.hash='#/'+S.cid+'/item/'+id;toast('Statblock saved')}catch(e){toast(e.message)}}
+async function sbRemove(id){if(!confirm('Remove this statblock?'))return;try{const {item}=await api('statblock',{id,statblock:null});S.items[id]=item;dirty=false;location.hash='#/'+S.cid+'/item/'+id}catch(e){toast(e.message)}}
+function sbExport(){download(new Blob([JSON.stringify({journalStatblock:1,statblock:SBE},null,2)],{type:'application/json'}),slug(SBE.name||'statblock')+'.statblock.json')}
+
+// Tetra-cube save files ("Save Statblock") → our format. Their texts use placeholders like [STR ATK], [DEX 1D6], [WIS SAVE].
+function expandTetra(t,sc,prof){return String(t||'').replace(/\[([A-Za-z]{3})?\s*(ATK|SAVE)?\s*(?:(\d+)\s*[dD]\s*(\d+))?\s*(?:([+-])\s*(\d+))?\s*\]/g,(all,st,kind,n,d,sg,add)=>{
+  const key=st&&st.toLowerCase(),known=key&&ABIL.includes(key);if(st&&!known)return all;
+  const m=known?modOf(sc[key]):0,extra=sg?(sg==='-'?-1:1)*(+add):0;
+  if(kind&&kind.toUpperCase()==='ATK')return fmtMod(m+prof+extra);
+  if(kind&&kind.toUpperCase()==='SAVE')return String(8+m+prof+extra);
+  if(n){const b=m+extra;return `${Math.max(1,Math.floor(+n*(+d+1)/2)+b)} (${n}d${d}${b?(b>0?' + ':' - ')+Math.abs(b):''})`}
+  if(known)return fmtMod(m+extra);
+  return all})}
+function fromTetra(m){
+  if(!m||typeof m!=='object'||!('strPoints' in m||'hitDice' in m))throw new Error('this is not a statblock save file');
+  const sc={str:m.strPoints,dex:m.dexPoints,con:m.conPoints,int:m.intPoints,wis:m.wisPoints,cha:m.chaPoints};for(const k in sc)sc[k]=+sc[k]||10;
+  const md_=k=>modOf(sc[k]),custom=m.cr==='*',cr=custom?(String(m.customCr||'').match(/^[\d/]+/)?.[0]||'0'):String(m.cr??'0'),prof=custom?(+m.customProf||2):profOf(cr);
+  const ARM={'padded armor':[11,'l'],'leather armor':[11,'l'],'studded leather':[12,'l'],'hide armor':[12,'m'],'chain shirt':[13,'m'],'scale mail':[14,'m'],'breastplate':[14,'m'],'half plate':[15,'m'],'ring mail':[14,'h'],'chain mail':[16,'h'],'splint':[17,'h'],'plate':[18,'h']};
+  const dx=md_('dex'),shield=+m.shieldBonus||0,arm=String(m.armorName||'none');let ac;
+  if(arm==='other')ac=m.otherArmorDesc||'10';
+  else{let n=10+dx;const desc=[];
+    if(arm==='natural armor'){n+=+m.natArmorBonus||0;desc.push('natural armor')}
+    else if(arm==='mage armor'){n=13+dx;desc.push('mage armor')}
+    else if(ARM[arm]){const [b,t]=ARM[arm];n=b+(t==='l'?dx:t==='m'?Math.min(dx,2):0);desc.push(arm)}
+    if(shield){n+=shield;desc.push('shield')}
+    ac=n+(desc.length?' ('+desc.join(', ')+')':'')}
+  const die={tiny:4,small:6,medium:8,large:10,huge:12,gargantuan:20}[String(m.size).toLowerCase()]||8,hd=+m.hitDice||1,con=md_('con');
+  const hp=m.customHP?String(m.hpText||''):`${Math.max(1,Math.floor(hd*(die+1)/2)+con*hd)} (${hd}d${die}${con?(con>0?' + ':' - ')+Math.abs(con*hd):''})`;
+  const speed=m.customSpeed?String(m.speedDesc||''):[`${+m.speed||0} ft.`,m.burrowSpeed>0&&`burrow ${m.burrowSpeed} ft.`,m.climbSpeed>0&&`climb ${m.climbSpeed} ft.`,
+    m.flySpeed>0&&`fly ${m.flySpeed} ft.${m.hover?' (hover)':''}`,m.swimSpeed>0&&`swim ${m.swimSpeed} ft.`].filter(Boolean).join(', ');
+  const cap=x=>String(x||'').replace(/^./,c=>c.toUpperCase()),exp=x=>/ex/i.test(x?.note||'')?2:1;
+  const perc=(m.skills||[]).find(x=>String(x.name).toLowerCase()==='perception');
+  const dmg=t=>[...(m.damagetypes||[]),...(m.specialdamage||[])].filter(x=>x.type===t).map(x=>x.name).join(', ');
+  const speaks=(m.languages||[]).filter(l=>l.speaks!==false).map(l=>l.name),und=(m.languages||[]).filter(l=>l.speaks===false).map(l=>l.name);
+  let languages=speaks.join(', ');
+  if(und.length)languages+=(languages?'; ':'')+'understands '+und.join(', ')+(m.understandsBut?' but '+m.understandsBut:" but can't speak");
+  if(m.telepathy>0)languages+=(languages?', ':'')+'telepathy '+m.telepathy+' ft.';
+  const ex=x=>expandTetra(x,sc,prof),list=a=>(a||[]).map(x=>({name:String(x.name||''),text:ex(Array.isArray(x.desc)?x.desc.join('\n'):x.desc)}));
+  const block=(on,intro,arr,end)=>on?[intro&&ex(intro),...(arr||[]).map(x=>'- '+(x.name?`**${x.name}.** `:'')+ex(x.desc)),end&&ex(end)].filter(Boolean).join('\n\n'):'';
+  return {name:String(m.name||''),size:cap(m.size||'medium'),type:String(m.type||'')+(m.tag?` (${m.tag})`:''),alignment:String(m.alignment||''),ac:String(ac),hp,speed,...sc,
+    saves:(m.sthrows||[]).map(x=>cap(x.name)+' '+fmtMod(md_(x.name)+prof)).join(', '),
+    skills:(m.skills||[]).map(x=>cap(x.name)+' '+fmtMod(md_(x.stat)+prof*exp(x))).join(', '),
+    vuln:dmg('v'),resist:dmg('r'),immune:dmg('i'),condImmune:(m.conditions||[]).map(x=>x.name).join(', '),
+    senses:[m.blindsight>0&&`blindsight ${m.blindsight} ft.${m.blind?' (blind beyond this radius)':''}`,m.darkvision>0&&`darkvision ${m.darkvision} ft.`,
+      m.tremorsense>0&&`tremorsense ${m.tremorsense} ft.`,m.truesight>0&&`truesight ${m.truesight} ft.`,`passive Perception ${10+md_('wis')+(perc?prof*exp(perc):0)}`].filter(Boolean).join(', '),
+    languages:languages||'—',cr:CR_XP[cr]?cr:'0',traits:list(m.abilities),actions:list(m.actions),bonus:list(m.bonusActions),reactions:list(m.reactions),
+    legendary:m.isLegendary?list(m.legendaries):[],legendaryIntro:m.isLegendary?ex(m.legendariesDescription):'',
+    lair:[block(m.isMythic,m.mythicDescription,m.mythics),block(m.isLair,m.lairDescription,m.lairs,m.lairDescriptionEnd),block(m.isRegional,m.regionalDescription,m.regionals,m.regionalDescriptionEnd)].filter(Boolean).join('\n\n')}}
+
+// Starting points from the 5e SRD 5.1 (CC-BY-4.0, Wizards of the Coast).
+const A_=(name,text)=>({name,text}),MW='_Melee Weapon Attack:_',RW='_Ranged Weapon Attack:_',HIT='_Hit:_';
+const SB_TEMPLATES=[
+  {group:'People',sb:{name:'Commoner',size:'Medium',type:'humanoid (any race)',alignment:'any alignment',ac:'10',hp:'4 (1d8)',speed:'30 ft.',str:10,dex:10,con:10,int:10,wis:10,cha:10,
+    senses:'passive Perception 10',languages:'any one language (usually Common)',cr:'0',actions:[A_('Club',`${MW} +2 to hit, reach 5 ft., one target. ${HIT} 2 (1d4) bludgeoning damage.`)]}},
+  {group:'People',sb:{name:'Acolyte',size:'Medium',type:'humanoid (any race)',alignment:'any alignment',ac:'10',hp:'9 (2d8)',speed:'30 ft.',str:10,dex:10,con:10,int:10,wis:14,cha:11,
+    skills:'Medicine +4, Religion +2',senses:'passive Perception 12',languages:'any one language (usually Common)',cr:'1/4',
+    traits:[A_('Spellcasting','The acolyte is a 1st-level spellcaster. Its spellcasting ability is Wisdom (spell save DC 12, +4 to hit with spell attacks). The acolyte has following cleric spells prepared:\n\n- Cantrips (at will): _light, sacred flame, thaumaturgy_\n- 1st level (3 slots): _bless, cure wounds, sanctuary_')],
+    actions:[A_('Club',`${MW} +2 to hit, reach 5 ft., one target. ${HIT} 2 (1d4) bludgeoning damage.`)]}},
+  {group:'People',sb:{name:'Noble',size:'Medium',type:'humanoid (any race)',alignment:'any alignment',ac:'15 (breastplate)',hp:'9 (2d8)',speed:'30 ft.',str:11,dex:12,con:11,int:12,wis:14,cha:16,
+    skills:'Deception +5, Insight +4, Persuasion +5',senses:'passive Perception 12',languages:'any two languages',cr:'1/8',
+    actions:[A_('Rapier',`${MW} +3 to hit, reach 5 ft., one target. ${HIT} 5 (1d8 + 1) piercing damage.`)],
+    reactions:[A_('Parry','The noble adds 2 to its AC against one melee attack that would hit it. To do so, the noble must see the attacker and be wielding a melee weapon.')]}},
+  {group:'People',sb:{name:'Guard',size:'Medium',type:'humanoid (any race)',alignment:'any alignment',ac:'16 (chain shirt, shield)',hp:'11 (2d8 + 2)',speed:'30 ft.',str:13,dex:12,con:12,int:10,wis:11,cha:10,
+    skills:'Perception +2',senses:'passive Perception 12',languages:'any one language (usually Common)',cr:'1/8',
+    actions:[A_('Spear',`_Melee or Ranged Weapon Attack:_ +3 to hit, reach 5 ft. or range 20/60 ft., one target. ${HIT} 4 (1d6 + 1) piercing damage, or 5 (1d8 + 1) piercing damage if used with two hands to make a melee attack.`)]}},
+  {group:'People',sb:{name:'Bandit',size:'Medium',type:'humanoid (any race)',alignment:'any non-lawful alignment',ac:'12 (leather armor)',hp:'11 (2d8 + 2)',speed:'30 ft.',str:11,dex:12,con:12,int:10,wis:10,cha:10,
+    senses:'passive Perception 10',languages:'any one language (usually Common)',cr:'1/8',
+    actions:[A_('Scimitar',`${MW} +3 to hit, reach 5 ft., one target. ${HIT} 4 (1d6 + 1) slashing damage.`),A_('Light Crossbow',`${RW} +3 to hit, range 80 ft./320 ft., one target. ${HIT} 5 (1d8 + 1) piercing damage.`)]}},
+  {group:'People',sb:{name:'Thug',size:'Medium',type:'humanoid (any race)',alignment:'any non-good alignment',ac:'11 (leather armor)',hp:'32 (5d8 + 10)',speed:'30 ft.',str:15,dex:11,con:14,int:10,wis:10,cha:11,
+    skills:'Intimidation +2',senses:'passive Perception 10',languages:'any one language (usually Common)',cr:'1/2',
+    traits:[A_('Pack Tactics',"The thug has advantage on an attack roll against a creature if at least one of the thug's allies is within 5 feet of the creature and the ally isn't incapacitated.")],
+    actions:[A_('Multiattack','The thug makes two melee attacks.'),A_('Mace',`${MW} +4 to hit, reach 5 ft., one creature. ${HIT} 5 (1d6 + 2) bludgeoning damage.`),A_('Heavy Crossbow',`${RW} +2 to hit, range 100/400 ft., one target. ${HIT} 5 (1d10) piercing damage.`)]}},
+  {group:'People',sb:{name:'Scout',size:'Medium',type:'humanoid (any race)',alignment:'any alignment',ac:'13 (leather armor)',hp:'16 (3d8 + 3)',speed:'30 ft.',str:11,dex:14,con:12,int:11,wis:13,cha:11,
+    skills:'Nature +4, Perception +5, Stealth +6, Survival +5',senses:'passive Perception 15',languages:'any one language (usually Common)',cr:'1/2',
+    traits:[A_('Keen Hearing and Sight','The scout has advantage on Wisdom (Perception) checks that rely on hearing or sight.')],
+    actions:[A_('Multiattack','The scout makes two melee attacks or two ranged attacks.'),A_('Shortsword',`${MW} +4 to hit, reach 5 ft., one target. ${HIT} 5 (1d6 + 2) piercing damage.`),A_('Longbow',`${RW} +4 to hit, ranged 150/600 ft., one target. ${HIT} 6 (1d8 + 2) piercing damage.`)]}},
+  {group:'People',sb:{name:'Veteran',size:'Medium',type:'humanoid (any race)',alignment:'any alignment',ac:'17 (splint)',hp:'58 (9d8 + 18)',speed:'30 ft.',str:16,dex:13,con:14,int:10,wis:11,cha:10,
+    skills:'Athletics +5, Perception +2',senses:'passive Perception 12',languages:'any one language (usually Common)',cr:'3',
+    actions:[A_('Multiattack','The veteran makes two longsword attacks. If it has a shortsword drawn, it can also make a shortsword attack.'),A_('Longsword',`${MW} +5 to hit, reach 5 ft., one target. ${HIT} 7 (1d8 + 3) slashing damage, or 8 (1d10 + 3) slashing damage if used with two hands.`),
+      A_('Shortsword',`${MW} +5 to hit, reach 5 ft., one target. ${HIT} 6 (1d6 + 3) piercing damage.`),A_('Heavy Crossbow',`${RW} +3 to hit, range 100/400 ft., one target. ${HIT} 6 (1d10 + 1) piercing damage.`)]}},
+  {group:'Animals',sb:{name:'Riding Horse',size:'Large',type:'beast',alignment:'unaligned',ac:'10',hp:'13 (2d10 + 2)',speed:'60 ft.',str:16,dex:10,con:12,int:2,wis:11,cha:7,
+    senses:'passive Perception 10',languages:'—',cr:'1/4',actions:[A_('Hooves',`${MW} +5 to hit, reach 5 ft., one target. ${HIT} 8 (2d4 + 3) bludgeoning damage.`)]}},
+  {group:'Animals',sb:{name:'Draft Horse',size:'Large',type:'beast',alignment:'unaligned',ac:'10',hp:'19 (3d10 + 3)',speed:'40 ft.',str:18,dex:10,con:12,int:2,wis:11,cha:7,
+    senses:'passive Perception 10',languages:'—',cr:'1/4',actions:[A_('Hooves',`${MW} +6 to hit, reach 5 ft., one target. ${HIT} 9 (2d4 + 4) bludgeoning damage.`)]}},
+  {group:'Animals',sb:{name:'Pony',size:'Medium',type:'beast',alignment:'unaligned',ac:'10',hp:'11 (2d8 + 2)',speed:'40 ft.',str:15,dex:10,con:13,int:2,wis:11,cha:7,
+    senses:'passive Perception 10',languages:'—',cr:'1/8',actions:[A_('Hooves',`${MW} +4 to hit, reach 5 ft., one target. ${HIT} 7 (2d4 + 2) bludgeoning damage.`)]}},
+  {group:'Animals',sb:{name:'Mule',size:'Medium',type:'beast',alignment:'unaligned',ac:'10',hp:'11 (2d8 + 2)',speed:'40 ft.',str:14,dex:10,con:13,int:2,wis:10,cha:5,
+    senses:'passive Perception 10',languages:'—',cr:'1/8',
+    traits:[A_('Beast of Burden','The mule is considered to be a Large animal for the purpose of determining its carrying capacity.'),A_('Sure-Footed','The mule has advantage on Strength and Dexterity saving throws made against effects that would knock it prone.')],
+    actions:[A_('Hooves',`${MW} +4 to hit, reach 5 ft., one target. ${HIT} 4 (1d4 + 2) bludgeoning damage.`)]}},
+  {group:'Animals',sb:{name:'Mastiff',size:'Medium',type:'beast',alignment:'unaligned',ac:'12',hp:'5 (1d8 + 1)',speed:'40 ft.',str:13,dex:14,con:12,int:3,wis:12,cha:7,
+    skills:'Perception +3',senses:'passive Perception 13',languages:'—',cr:'1/8',
+    traits:[A_('Keen Hearing and Smell','The mastiff has advantage on Wisdom (Perception) checks that rely on hearing or smell.')],
+    actions:[A_('Bite',`${MW} +3 to hit, reach 5 ft., one target. ${HIT} 4 (1d6 + 1) piercing damage. If the target is a creature, it must succeed on a DC 11 Strength saving throw or be knocked prone.`)]}},
+];
+
+// ---------- NPC generator ----------
+const GEN={
+  races:['Human','Human','Human','Human','Elf','Dwarf','Halfling','Gnome','Half-Elf','Half-Orc','Tiefling','Dragonborn'],
+  names:{
+    Human:[['Aldric','Bertha','Corwin','Dagny','Edrin','Fenna','Garrick','Hilde','Isolde','Joren','Kestra','Lucan','Maren','Nils','Oswin','Petra','Rowan','Selma','Tobin','Wendel','Ysolde','Brannick'],
+      ['Ashford','Blackwood','Coldwater','Dunmore','Fairweather','Greaves','Hollins','Marsh','Oakes','Redfern','Stonebridge','Thatcher','Wainwright','Brewer','Carver','Mallory']],
+    Elf:[['Caelith','Elowen','Faelar','Ilyra','Naelis','Saevel','Thalindra','Velinor','Yrsil','Ithriel','Sylvaen','Mirelle','Oriseth','Aerith','Lethariel'],
+      ['Moonbrook','Silverfrond','Dawnwhisper','Starbloom','Nightbreeze','Leafsong','Willowmere']],
+    Dwarf:[['Brannoc','Dagna','Hurna','Korvin','Bruni','Gilda','Durstan','Morra','Torvald','Rakka','Baldrin','Helga','Grimma','Orsik'],
+      ['Ironfist','Coppervein','Deepdelve','Granitebrow','Ashanvil','Stoutbeard','Hammerfall']],
+    Halfling:[['Pip','Rosie','Milo','Tansy','Wendle','Posy','Bramble','Ollo','Daisy','Fennick','Hob','Marigold'],
+      ['Goodbarrel','Hilltopple','Quickfoot','Applebough','Tealeaf','Brushgather','Kettlewhistle']],
+    Gnome:[['Bimble','Fizzwick','Nittle','Orryn','Quilla','Tinka','Zook','Wobbin','Pella','Dimble'],
+      ['Copperkettle','Sprocketsmith','Gearwhistle','Tumblewick','Fiddlespark']],
+    'Half-Orc':[['Grisha','Hrogan','Murza','Tharka','Brug','Sorka','Krull','Venna','Dorga','Ursk'],['']],
+    Tiefling:[['Ashra','Damaris','Kallista','Malak','Nyx','Vesper','Ember','Hollow','Quiet','Wander','Riven','Sable'],['']],
+    Dragonborn:[['Dravik','Kessarin','Torrash','Vyrrha','Zandrix','Myrrkath','Sorrakh','Ithra','Balkhor'],['of clan Thrastrix','of clan Vyrnaxis','of clan Orrakar','of clan Szarrin']],
+  },
+  ages:['young','young adult','adult','adult','middle-aged','older','old','very old'],
+  jobs:['innkeeper','blacksmith','farmer','merchant','guard','priest','sage','scribe','hunter','fisher','sailor','miner','tavern bard','herbalist','healer','carpenter','tailor',
+    'cook','stablehand','courier','beggar','thief','smuggler','noble','retired adventurer','mercenary','alchemist','wizard\'s apprentice','tax collector','gravedigger','cartographer','ferryman'],
+  looks:['a crooked nose','a missing tooth','braided hair','a shaved head','a scar across one cheek','ink-stained fingers','freckles everywhere','deep laugh lines','piercing eyes',
+    'mismatched eyes','an eyepatch','a limp','a well-trimmed beard','wild, untamed hair','calloused hands','a tattoo of a ship','an old burn on one hand','a nervous twitch',
+    'a warm smile','sunburnt skin','rings on every finger','an elegant cloak','patched, worn clothes','a heavy fur coat','spectacles','a jangling key ring'],
+  traits:['friendly and talkative','suspicious of strangers','always joking','quiet and observant','proud and touchy','nervous and fidgety','blunt and honest','overly polite','greedy but charming',
+    'gloomy and fatalistic','curious about everything','hot-tempered','kind-hearted','lazy but clever','pious','boastful','secretive','cheerfully rude','melancholic','fiercely loyal'],
+  ideals:['Tradition: the old ways must be kept.','Charity: always help those in need.','Freedom: nobody should be chained.','Power: strength decides everything.','Fairness: everyone deserves an equal chance.',
+    'Greed: gold is the only thing that lasts.','Knowledge: every question deserves an answer.','Family: blood comes first.','Honor: a promise is a promise.','Independence: rely on nobody.',
+    'Beauty: the world needs more of it.','Faith: the gods have a plan.','Community: the town comes first.','Change: nothing should stay as it is.'],
+  bonds:['owes a large debt to a dangerous person','is protecting a younger sibling','keeps a promise to a dead friend','is loyal to the local lord','wants to win back a lost love',
+    'guards an heirloom of the family','searches for a missing child','works for a secret society','would die for their hometown','is devoted to a small shrine',
+    'still writes letters to an old mentor','is in love with someone they shouldn\'t be'],
+  flaws:['drinks too much','can\'t keep a secret','is a terrible liar','gambles away everything','trusts the wrong people','holds grudges forever','is a coward when it counts',
+    'can\'t resist a pretty trinket','looks down on outsiders','is easily flattered','never admits a mistake','panics around magic'],
+  mannerisms:['taps their fingers constantly','whistles while thinking','never makes eye contact','speaks in the third person','quotes proverbs','laughs at their own jokes',
+    'cracks their knuckles','fiddles with a coin','uses big words wrongly','stands too close','constantly eats something','sighs dramatically','winks a lot','counts things under their breath'],
+  voices:['deep and slow','high and fast','gravelly whisper','sing-song','nasal','booming','soft and hesitant','thick regional accent','monotone','raspy from smoking','posh and clipped','warm and husky'],
+  secrets:['is secretly a spy for a rival faction','killed someone years ago and was never caught','is much older than they look','is an heir to a noble house','owes money to the thieves\' guild',
+    'worships a forbidden god','smuggles goods through the cellar','knows the location of a hidden treasure','is being blackmailed','has a twin nobody knows about',
+    'once betrayed an adventuring party','is slowly being cursed','is a shapeshifter in disguise','sold information about the party','is planning to leave town forever'],
+};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function genName(race){const [first,last]=GEN.names[race]||GEN.names.Human;const l=pick(last);return pick(first)+(l?' '+l:'')}
+const GEN_ROLL={name:g=>genName(g.race),race:()=>pick(GEN.races),pronouns:()=>pick(['she/her','he/him','they/them']),age:()=>pick(GEN.ages),occupation:()=>pick(GEN.jobs),
+  look:()=>{const a=pick(GEN.looks);let b=pick(GEN.looks);while(b===a)b=pick(GEN.looks);return a+', '+b},personality:()=>pick(GEN.traits),ideal:()=>pick(GEN.ideals),bond:()=>pick(GEN.bonds),
+  flaw:()=>pick(GEN.flaws),mannerism:()=>pick(GEN.mannerisms),voice:()=>pick(GEN.voices),attitude:()=>pick(['friendly','friendly','neutral','neutral','neutral','hostile','unknown']),secret:()=>pick(GEN.secrets)};
+const GEN_LINES=[['name','Name'],['race','Species'],['pronouns','Pronouns'],['age','Age'],['occupation','Occupation'],['look','Appearance'],['personality','Personality'],['ideal','Ideal'],
+  ['bond','Bond'],['flaw','Flaw'],['mannerism','Mannerism'],['voice','Voice'],['attitude','Attitude to the party'],['secret','Secret (kept as a DM-only note)']];
+let genState=null,genRace='';
+function genAll(){const g={race:genRace||pick(GEN.races)};for(const [k] of GEN_LINES)if(k!=='race')g[k]=GEN_ROLL[k](g);return g}
+function genRe(k){if(k==='race'){genState.race=genRace||pick(GEN.races);genState.name=genName(genState.race)}else genState[k]=GEN_ROLL[k](genState);viewGen()}
+function viewGen(){if(!genState)genState=genAll();const g=genState;
+  shell(`<div class="toolbar"><h1>🎲 Generate NPC</h1><div class="row"><select id="gRace" style="width:auto"><option value="">Any species</option>${[...new Set(GEN.races)].map(r=>`<option ${genRace===r?'selected':''}>${r}</option>`).join('')}</select>
+    <button class="primary" onclick="genState=genAll();viewGen()">🎲 Roll everything</button></div></div>
+  <p class="muted small">Re-roll single lines with 🎲 or type over anything. Nothing is saved until you press <b>Create NPC</b>.</p>
+  <div class="gen">${GEN_LINES.filter(([k])=>k!=='secret'||isDm()).map(([k,l])=>`<label>${l}</label><div class="row" style="flex-wrap:nowrap"><input data-g="${k}" value="${esc(g[k])}"><button class="small" title="Re-roll" onclick="genRe('${k}')">🎲</button></div>`).join('')}</div>
+  <h2>Where they fit</h2><div class="grid2"><div><label>Location</label><input id="gLoc" list="gTitles"></div><div><label>Affiliation / faction</label><input id="gFac" list="gTitles"></div>
+    ${isDm()?`<div><label>Statblock</label><select id="gSb"><option value="">None</option>${SB_TEMPLATES.map((t,i)=>`<option value="${i}">${esc(t.group)}: ${esc(t.sb.name)}</option>`).join('')}</select></div>`:''}
+    <div><label>Who sees the NPC</label>${accessSelect('g-acc',isDm()?'dm':'all')}</div></div>
+  <datalist id="gTitles">${Object.values(S.items).filter(i=>['location','faction'].includes(i.type)).map(i=>`<option value="${esc(i.title)}">`).join('')}</datalist>
+  <p style="margin-top:1.2rem"><button class="primary" onclick="genCreate()">Create NPC</button> <a class="btn" href="#/${S.cid}/list/npc">Cancel</a></p>`);
+  $('#gRace').onchange=e=>{genRace=e.target.value};
+  document.querySelectorAll('[data-g]').forEach(e=>e.oninput=()=>{genState[e.dataset.g]=e.value})}
+async function genCreate(){const g=genState;
+  const body=`*${g.age} ${g.race}, ${g.pronouns}. ${g.occupation.replace(/^./,c=>c.toUpperCase())}.*\n\n**Appearance:** ${g.look}\n\n**Personality:** ${g.personality}\n\n**Ideal:** ${g.ideal}  \n**Bond:** ${g.bond}  \n**Flaw:** ${g.flaw}\n\n**Mannerism:** ${g.mannerism}  \n**Voice:** ${g.voice}\n`;
+  const item={type:'npc',title:g.name,body,tags:[],date:{...cal().current},access:$('.g-acc').value,
+    fields:{role:g.occupation,race:g.race,location:$('#gLoc').value,faction:$('#gFac').value,attitude:g.attitude,status:'alive',party:'no'}};
+  try{let {item:saved}=await api('save_item',{item});const id=saved.id;
+    const t=isDm()&&SB_TEMPLATES[$('#gSb').value];
+    if(t)saved=(await api('statblock',{id,statblock:{...blankSB(),...JSON.parse(JSON.stringify(t.sb)),name:g.name},public:false})).item;
+    if(isDm()&&String(g.secret).trim())saved=(await api('log',{id,op:'add',data:{text:'**Secret:** '+g.secret,date:cal().current,access:'dm'}})).item;
+    S.items[id]=saved;genState=null;location.hash='#/'+S.cid+'/item/'+id;toast('NPC created')}catch(e){toast(e.message)}}
 
 function viewEdit(id,type,preset={}){
   const it=id?S.items[id]:{type,title:preset.title||'',body:type==='session'?'## Summary\n\n## Important moments\n\n## Loot & XP\n\n## Open threads\n':'',fields:{},tags:[],date:TYPES[type].hasDate?{...cal().current}:null};
@@ -516,6 +845,8 @@ async function exportMarkdown(){
     fm.created=it.createdAt;fm.updated=it.updatedAt;if(it.updatedBy)fm.updated_by=it.updatedBy;if(accessOf(it)!=='all')fm.visibility=accessOf(it);
     const body=String(it.body||'').replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(_,t,l)=>{const o=idx[t.trim().toLowerCase()];return o?`[${l||t}](../${encodeURI(files[o.id])})`:(l||t)});
     let extra='';if(it.ddb){const d=it.ddb;extra=`\n\n---\n**D&D Beyond** ([sheet](${d.url})): ${d.classes}, ${d.race}, HP ${d.maxHp}, `+Object.entries(d.scores).map(([k,v])=>k.toUpperCase()+' '+v).join(' ')+'\n'}
+    if(it.statblock)extra+='\n\n## Statblock\n\n'+sbMarkdown(it.statblock)+'\n';
+    if((it.log||[]).length)extra+='\n\n## Journal\n\n'+sortedLog(it).map(n=>`### ${n.date?fmtDate(n.date):'Undated'} · ${n.by||''}${accessOf(n)!=='all'?' ('+accessOf(n)+')':''}\n\n${n.text}`).join('\n\n')+'\n';
     if((it.inv||[]).length||coinStr(it.coins)){const cell=v=>String(v??'').replace(/\|/g,'\\|');
       extra+='\n\n## Inventory\n\n'+(coinStr(it.coins)?'Coins: '+coinStr(it.coins)+'\n\n':'')+((it.inv||[]).length?'| Qty | Item | Notes | Value |\n|---|---|---|---|\n'+it.inv.map(r=>`| ${r.qty} | ${cell(r.name)} | ${cell(r.note)} | ${cell(r.value)} |`).join('\n')+'\n':'')}
     zip.file(root+'/'+files[it.id],'---\n'+Object.entries(fm).map(([k,v])=>k+': '+yamlVal(v)).join('\n')+'\n---\n\n# '+it.title+'\n\n'+body+extra);
@@ -542,6 +873,7 @@ function route(){
   $('nav')?.classList.remove('open');window.scrollTo(0,0);
   if(!p.length)return viewHome();
   if(p[0]==='list'&&p[1]==='pc')return viewParty();
+  if(p[0]==='list'&&p[1]==='npc')return viewNpcs();
   if(p[0]==='list'&&p[1]==='inventory')return viewInventories();
   if(p[0]==='list'&&TYPES[p[1]])return viewList(p[1]);
   if(p[0]==='item')return viewItem(p[1]);
@@ -551,6 +883,8 @@ function route(){
   if(p[0]==='timeline')return viewTimeline();
   if(p[0]==='search')return viewSearch(params.get('q')||'');
   if(p[0]==='settings')return viewSettings();
+  if(p[0]==='statblock')return viewSB(p[1]);
+  if(p[0]==='generate')return viewGen();
   viewHome();
 }
 window.addEventListener('hashchange',()=>{if(dirty&&!confirm('Discard unsaved changes?')){return}dirty=false;route()});

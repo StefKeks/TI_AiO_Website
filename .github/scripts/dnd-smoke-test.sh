@@ -84,6 +84,25 @@ curl -s -b $J/dm "http://127.0.0.1:8099/api.php?c=doip&action=export" > /tmp/dnd
 jq -e "(.items | has(\"$B\") | not) and (.items | has(\"$D\"))" /tmp/dnd-export.json >/dev/null \
   && echo "ok   DM backup leaves out players' only-me entries" || { echo "FAIL export"; fails=$((fails+1)); }
 
+# NPC statblocks (DM only until published) and journal notes with their own visibility
+call dm save_item "$(item npc Sildar all)";        N=$(echo "$BODY" | jq -r .item.id)
+call dm statblock "{\"id\":\"$N\",\"statblock\":{\"name\":\"Sildar\",\"ac\":\"16\"}}"; check "DM adds a statblock (private by default)" 200 '.item.statblock.ac == "16" and (.item.statblockPublic // false) == false'
+call alice load;  check "players don't get a private statblock" 200 "(.items[\"$N\"] | has(\"statblock\") | not)"
+call alice statblock "{\"id\":\"$N\",\"public\":true}"; check "players can't publish statblocks" 403
+call dm statblock "{\"id\":\"$N\",\"public\":true}";    check "DM publishes the statblock" 200
+call alice load;  check "...then players see it" 200 ".items[\"$N\"].statblock.name == \"Sildar\""
+call alice log "{\"id\":\"$N\",\"op\":\"add\",\"data\":{\"text\":\"Met him\",\"access\":\"all\"}}";   check "Alice: shared note on an NPC" 200; L1=$(echo "$BODY" | jq -r '.item.log[-1].id')
+call alice log "{\"id\":\"$N\",\"op\":\"add\",\"data\":{\"text\":\"I trust him\",\"access\":\"owner\"}}"; check "Alice: only-me note" 200; L2=$(echo "$BODY" | jq -r '.item.log[-1].id')
+call alice log "{\"id\":\"$N\",\"op\":\"add\",\"data\":{\"text\":\"Tell DM\",\"access\":\"dm\"}}";     check "player's DM-only note becomes me+DM" 200 '.item.log[-1].access == "owner_dm"'; L3=$(echo "$BODY" | jq -r '.item.log[-1].id')
+call dm log "{\"id\":\"$N\",\"op\":\"add\",\"data\":{\"text\":\"He is a spy\",\"access\":\"dm\"}}";       check "DM: DM-only note" 200
+call bob load;    check "Bob sees only the shared note" 200 "[.items[\"$N\"].log[].text] == [\"Met him\"]"
+call dm load;     check "DM sees shared, me+DM and DM notes, not only-me" 200 "([.items[\"$N\"].log[].text] | sort) == ([\"He is a spy\",\"Met him\",\"Tell DM\"] | sort)"
+call bob log "{\"id\":\"$N\",\"op\":\"delete\",\"note\":\"$L2\"}";  check "Bob can't touch Alice's only-me note" 409
+call dm log "{\"id\":\"$N\",\"op\":\"delete\",\"note\":\"$L3\"}";   check "DM can't delete a player's me+DM note" 403
+call bob log "{\"id\":\"$N\",\"op\":\"update\",\"note\":\"$L1\",\"data\":{\"text\":\"Met him at the inn\",\"access\":\"owner\"}}"
+                  check "Bob edits the shared text but can't make Alice's note private" 200 "(.item.log[] | select(.id == \"$L1\") | .text == \"Met him at the inn\" and .access == \"all\")"
+call dm save_item "$(item npc Sildar all "$N")";   check "saving the entry keeps statblock and notes (DM sees 3 of 4)" 200 '.item.statblock.name == "Sildar" and (.item.log | length) == 3'
+
 call dm remove_player '{"id":"bob"}';             check "DM removes Bob" 200 '(.players | length) == 1'
 call bob load;                                    check "...and Bob is logged out" 401
 call dm logout; call dm login '{"role":"dm","password":"dmsecret1"}'; check "DM logs in again" 200
