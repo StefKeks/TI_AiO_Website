@@ -84,6 +84,61 @@ curl -s -b $J/dm "http://127.0.0.1:8099/api.php?c=doip&action=export" > /tmp/dnd
 jq -e "(.items | has(\"$B\") | not) and (.items | has(\"$D\"))" /tmp/dnd-export.json >/dev/null \
   && echo "ok   DM backup leaves out players' only-me entries" || { echo "FAIL export"; fails=$((fails+1)); }
 
+# NPC statblocks (DM only until published) and journal notes with their own visibility
+call dm save_item "$(item npc Sildar all)";        N=$(echo "$BODY" | jq -r .item.id)
+call dm statblock "{\"id\":\"$N\",\"statblock\":{\"name\":\"Sildar\",\"ac\":\"16\"}}"; check "DM adds a statblock (private by default)" 200 '.item.statblock.ac == "16" and (.item.statblockPublic // false) == false'
+call alice load;  check "players don't get a private statblock" 200 "(.items[\"$N\"] | has(\"statblock\") | not)"
+call alice statblock "{\"id\":\"$N\",\"public\":true}"; check "players can't publish statblocks" 403
+call dm statblock "{\"id\":\"$N\",\"public\":true}";    check "DM publishes the statblock" 200
+call alice load;  check "...then players see it" 200 ".items[\"$N\"].statblock.name == \"Sildar\""
+call alice log "{\"id\":\"$N\",\"op\":\"add\",\"data\":{\"text\":\"Met him\",\"access\":\"all\"}}";   check "Alice: shared note on an NPC" 200; L1=$(echo "$BODY" | jq -r '.item.log[-1].id')
+call alice log "{\"id\":\"$N\",\"op\":\"add\",\"data\":{\"text\":\"I trust him\",\"access\":\"owner\"}}"; check "Alice: only-me note" 200; L2=$(echo "$BODY" | jq -r '.item.log[-1].id')
+call alice log "{\"id\":\"$N\",\"op\":\"add\",\"data\":{\"text\":\"Tell DM\",\"access\":\"dm\"}}";     check "player's DM-only note becomes me+DM" 200 '.item.log[-1].access == "owner_dm"'; L3=$(echo "$BODY" | jq -r '.item.log[-1].id')
+call dm log "{\"id\":\"$N\",\"op\":\"add\",\"data\":{\"text\":\"He is a spy\",\"access\":\"dm\"}}";       check "DM: DM-only note" 200
+call bob load;    check "Bob sees only the shared note" 200 "[.items[\"$N\"].log[].text] == [\"Met him\"]"
+call dm load;     check "DM sees shared, me+DM and DM notes, not only-me" 200 "([.items[\"$N\"].log[].text] | sort) == ([\"He is a spy\",\"Met him\",\"Tell DM\"] | sort)"
+call bob log "{\"id\":\"$N\",\"op\":\"delete\",\"note\":\"$L2\"}";  check "Bob can't touch Alice's only-me note" 409
+call dm log "{\"id\":\"$N\",\"op\":\"delete\",\"note\":\"$L3\"}";   check "DM can't delete a player's me+DM note" 403
+call bob log "{\"id\":\"$N\",\"op\":\"update\",\"note\":\"$L1\",\"data\":{\"text\":\"Met him at the inn\",\"access\":\"owner\"}}"
+                  check "Bob edits the shared text but can't make Alice's note private" 200 "(.item.log[] | select(.id == \"$L1\") | .text == \"Met him at the inn\" and .access == \"all\")"
+call dm save_item "$(item npc Sildar all "$N")";   check "saving the entry keeps statblock and notes (DM sees 3 of 4)" 200 '.item.statblock.name == "Sildar" and (.item.log | length) == 3'
+
+# Combat: enemies hidden from players until their first turn, players can't touch enemies, a double "end turn" can't skip anyone
+call dm save_item "$(item pc Hero all)";          H=$(echo "$BODY" | jq -r .item.id)
+call alice combat '{"op":"start","party":[],"enemies":[{"name":"Goblin","count":1}]}'; check "players can't start a combat" 403
+call dm combat "{\"op\":\"start\",\"party\":[\"$H\"],\"enemies\":[{\"name\":\"Goblin\",\"count\":2,\"ac\":\"15\",\"hp\":\"7\",\"initBonus\":2}]}"
+                  check "DM starts a combat with a PC and 2 goblins" 200 '(.combat.list | length) == 3 and ([.combat.list[].name] | index("Goblin 2")) != null'
+HC=$(echo "$BODY" | jq -r '.combat.list[] | select(.side=="party") | .id'); G1=$(echo "$BODY" | jq -r '.combat.list[] | select(.name=="Goblin 1") | .id')
+call alice combat_get; check "players don't see enemies yet" 200 '[.combat.list[].side] == ["party"]'
+call alice load;       check "...not in load either" 200 '[.combat.list[].side] == ["party"]'
+call alice combat "{\"op\":\"update\",\"cid\":\"$HC\",\"data\":{\"init\":25}}"; check "a player sets the hero's initiative" 200
+call alice combat "{\"op\":\"hp\",\"cid\":\"$G1\",\"delta\":-3}";           check "players can't change an enemy" 403
+call dm combat "{\"op\":\"update\",\"cid\":\"$G1\",\"data\":{\"init\":5}}"
+call dm combat '{"op":"roll"}';  check "DM rolls for the other goblin" 200 '[.combat.list[].init | select(. == null)] | length == 0'
+call dm combat '{"op":"begin"}'; check "round 1 starts with the hero (init 25)" 200 ".combat.round == 1 and .combat.turnId == \"$HC\""
+call alice combat "{\"op\":\"effect_add\",\"cid\":\"$HC\",\"data\":{\"label\":\"Haste\",\"rounds\":2,\"conc\":true}}"; check "a player tracks Haste for 2 rounds" 200
+call alice combat "{\"op\":\"next\",\"expect\":\"$HC\"}"; check "a player ends the hero's turn" 200; T=$(echo "$BODY" | jq -r .combat.turnId)
+call alice combat "{\"op\":\"next\",\"expect\":\"$HC\"}"; check "a second click on the same turn is refused" 409
+call alice combat "{\"op\":\"next\",\"expect\":\"$T\"}";  check "players can't end an enemy's turn" 403
+call alice combat_get; check "the enemy whose turn it is is now visible, without AC/HP" 200 "(.combat.list | map(select(.side==\"enemy\")) | length) == 1 and (.combat.list[] | select(.side==\"enemy\") | has(\"hp\") or has(\"ac\") | not)"
+call dm combat "{\"op\":\"hp\",\"cid\":\"$G1\",\"delta\":-4}"; check "DM: 4 damage leaves the goblin bloodied" 200 "(.combat.list[] | select(.id==\"$G1\") | .hp) == 3"
+call dm combat "{\"op\":\"next\",\"expect\":\"$T\"}"; T=$(echo "$BODY" | jq -r .combat.turnId)
+call dm combat "{\"op\":\"next\",\"expect\":\"$T\"}"; check "round 2: Haste counts down to 1" 200 ".combat.round == 2 and .combat.turnId == \"$HC\" and (.combat.list[] | select(.id==\"$HC\") | .effects[0].rounds) == 1"
+call dm combat "{\"op\":\"update\",\"cid\":\"$HC\",\"data\":{\"maxHp\":40,\"hp\":40,\"passive\":14}}"; check "passive Perception can be set" 200 "(.combat.list[] | select(.id==\"$HC\") | .passive) == 14"
+call alice combat "{\"op\":\"effect_add\",\"cid\":\"$HC\",\"data\":{\"label\":\"Bless\",\"conc\":true}}"
+                  check "a new concentration ends the old one" 200 "[.combat.list[] | select(.id==\"$HC\") | .effects[] | select(.conc) | .label] == [\"Bless\"]"
+call dm combat "{\"op\":\"hp\",\"cid\":\"$HC\",\"delta\":-30}"; check "30 damage while concentrating: Con save DC 15" 200 "(.combat.list[] | select(.id==\"$HC\") | .concCheck == 15 and .hp == 10)"
+call alice combat_get; check "players see the event" 200 '[.combat.events[].t | select(test("DC 15"))] | length == 1'
+call alice combat "{\"op\":\"conc\",\"cid\":\"$HC\",\"kept\":false}"; check "failed save ends concentration" 200 "(.combat.list[] | select(.id==\"$HC\") | (.concCheck == null) and ([.effects[] | select(.conc)] | length) == 0)"
+call alice combat "{\"op\":\"update\",\"cid\":\"$HC\",\"data\":{\"reaction\":true}}"; check "a player marks the reaction used" 200
+call dm combat "{\"op\":\"hp\",\"cid\":\"$HC\",\"delta\":-10}"
+call dm combat "{\"op\":\"hp\",\"cid\":\"$HC\",\"delta\":-1}"; check "hit while down: one failed death save" 200 "(.combat.list[] | select(.id==\"$HC\") | .hp == 0 and .deathF == 1)"
+call alice combat "{\"op\":\"hp\",\"cid\":\"$HC\",\"delta\":5}"; check "healing resets death saves" 200 "(.combat.list[] | select(.id==\"$HC\") | .hp == 5 and .deathF == 0)"
+call dm combat "{\"op\":\"next\",\"expect\":\"$HC\"}"; T=$(echo "$BODY" | jq -r .combat.turnId)
+call dm combat "{\"op\":\"next\",\"expect\":\"$T\"}"; T=$(echo "$BODY" | jq -r .combat.turnId)
+call dm combat "{\"op\":\"next\",\"expect\":\"$T\"}"; check "the reaction comes back on the hero's next turn" 200 "(.combat.list[] | select(.id==\"$HC\") | .reaction) == false"
+call dm combat '{"op":"end"}';  check "DM ends the combat" 200 '.combat == null'
+
 call dm remove_player '{"id":"bob"}';             check "DM removes Bob" 200 '(.players | length) == 1'
 call bob load;                                    check "...and Bob is logged out" 401
 call dm logout; call dm login '{"role":"dm","password":"dmsecret1"}'; check "DM logs in again" 200

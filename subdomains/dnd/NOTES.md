@@ -26,6 +26,12 @@ When that happens, the Nextcloud login replaces both of our own logins:
 - Visibility per entry, in the `// ---- who sees which entry ----` block: `access` is `all`, `dm`, `owner`
   or `owner_dm`, and `owner` holds the user id of whoever owns a private entry. `can_see($item, $user)` decides.
   None of this depends on how someone logged in.
+- The same rules cover what is inside an entry: `present_item()` drops a statblock players may not see (DM only
+  until `statblockPublic`), and journal notes (`log`) are filtered note by note with `can_see()`. `wanted_access()`
+  turns a player's "DM only" into "me + DM" and the DM's "me + DM" into "only me".
+- Combat: `combat_present()` and `combat_can_edit()` decide only by `role` (DM or not): players may change party
+  combatants, the DM everything; enemies are hidden from players until their first turn and never show AC or HP.
+  With Nextcloud the DM is whoever has the DM role in that campaign; nothing else changes.
 
 ### What the Nextcloud version needs
 

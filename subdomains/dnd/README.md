@@ -27,6 +27,22 @@ and by itself when older than 15 minutes), plus storages (chest at base, bag of 
 companion's inventory. The D&D Beyond campaign is taken from a character linked to D&D Beyond, or set by the DM in Settings.
 This uses the same unofficial, unauthenticated character-service endpoints as the D&D Beyond sheet; they can change without notice.
 
+## NPCs, statblocks and combat
+
+- **NPCs**: filters for location, affiliation, attitude, status, party and visibility; a 🎲 generator; journal notes on
+  every NPC, companion, pet and character, each with its own visibility. The DM can publish an entry or keep it DM only.
+- **Statblocks** for NPCs, companions and pets: editor with live preview, SRD 5.1 templates (CC-BY-4.0), import of
+  Tetra-cube's "Save Statblock" `.monster` files. DM only until the DM publishes it.
+- **Pets & vehicles** (horses, mules, a cart…) on the Party page, with inventory, statblock and notes.
+- **⚔️ Combat**: the DM starts a fight with party members and enemies. Players type their own initiative; the DM rolls
+  for the enemies. One table shows initiative, AC, HP, saving throws, passive Perception and tracked effects. Players
+  and the DM press *End turn* (the DM ends enemy turns). Effects such as Haste or Bladesong are typed in freely, with an
+  optional number of rounds that counts down at the start of that creature's turn. Enemies stay hidden from players
+  until their first turn, and players only see whether they are unhurt, hurt, bloodied or down. The page refreshes
+  every 3 seconds. AC, HP and saves come from the character's fields, else D&D Beyond (approximate), else its statblock.
+- **🧮 Encounter calculator** (DM): 2024 rules / SRD 5.2. Each character adds the Low / Moderate / High XP budget for
+  their level; the monsters' XP is summed without multipliers. "Start combat with these" takes the enemies over.
+
 ## Files
 
 **index.html** is the whole front end on one page. **api.php** is a small JSON API; the campaign list is the
