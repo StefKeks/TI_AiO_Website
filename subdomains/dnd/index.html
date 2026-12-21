@@ -121,6 +121,24 @@ a.wl{text-decoration:none;border-bottom:1px dashed var(--accent)}a.wl.missing{co
 .note-acts{margin-left:auto;display:flex;gap:.3rem}.note-body p{margin:.35rem 0}
 .gen{display:grid;grid-template-columns:190px 1fr;gap:.35rem .8rem;align-items:center}.gen>label{margin:0}
 @media (max-width:800px){.sb-edit{grid-template-columns:1fr}.sb-prev{position:static;max-height:none}.gen{grid-template-columns:1fr}.sb-abil-in{grid-template-columns:repeat(3,1fr)}}
+/* combat */
+table.cbt{width:100%;border-collapse:collapse;margin-top:.6rem}
+.cbt th{text-align:left;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:500;padding:.35rem .4rem;border-bottom:1px solid var(--line)}
+.cbt td{padding:.4rem;border-bottom:1px solid #2c261e;vertical-align:middle}
+.cbt tr.enemy td:first-child{border-left:3px solid #8f3b2f}.cbt tr.party td:first-child{border-left:3px solid #3f6b45}
+.cbt tr.now td{background:#2a2216}.cbt tr.now td:first-child{border-left-color:var(--accent);border-left-width:6px}
+.cbt tr.down td{opacity:.5}
+.cbt .cell{border:1px solid transparent;background:transparent;padding:.25rem .35rem}.cbt .cell:hover{border-color:var(--line)}.cbt .cell:focus{border-color:var(--accent);background:#120f0c;outline:none}
+.hp{display:flex;align-items:center;gap:.4rem;white-space:nowrap}.hpbar{width:70px;height:8px;background:#2c261e;border-radius:4px;overflow:hidden}.hpbar i{display:block;height:100%;background:#4f8a55}.hpbar.low i{background:#b0503f}
+.hpform{display:flex;gap:.25rem;margin-top:.25rem}.hpform input{width:130px;padding:.2rem .4rem;font-size:.8rem}
+.effs{display:flex;flex-wrap:wrap;gap:.25rem;align-items:center}.pill.eff{background:#2a2a40;border-color:#4a4a70}.pill.eff.conc{border-style:dashed}.pill.eff a{cursor:pointer;margin-left:.2rem;opacity:.7}
+.efform{display:flex;gap:.25rem;flex-wrap:wrap;align-items:center}.efform input{width:140px;padding:.2rem .4rem;font-size:.8rem}.efform input[type=number]{width:70px}.efform label{display:flex;gap:.2rem;align-items:center;margin:0;font-size:.78rem}
+.cbt-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;padding:.8rem 1rem;border:1px solid var(--line);border-radius:10px;background:#1a1611;position:sticky;top:0;z-index:5}
+.cbt-round{font-size:1.6rem;font-weight:700;font-family:Georgia,serif}.cbt-now{display:flex;flex-direction:column;align-items:center}.cbt-now b{font-size:1.25rem;color:var(--accent)}
+button.big{font-size:1.1rem;padding:.6rem 1.4rem}
+.acts{display:flex;gap:.25rem}
+.encbar{position:relative;height:16px;background:#2c261e;border-radius:8px;margin:2.2rem 0 1rem}.encbar>i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#4f8a55,#c9a23f,#b0503f)}
+.encbar span{position:absolute;top:-2rem;transform:translateX(-50%);font-size:.72rem;color:var(--muted);text-align:center;white-space:nowrap;border-left:1px dashed var(--muted);padding-left:.2rem}.encbar span b{display:block;color:var(--text);font-weight:600}
 </style>
 </head>
 <body>
@@ -129,7 +147,7 @@ a.wl{text-decoration:none;border-bottom:1px dashed var(--accent)}a.wl.missing{co
 // ---------- config ----------
 const TYPES = {
   session:{label:'Journal',one:'Session',icon:'📜',fields:[['number','Session #','number'],['realDate','Played on (real date)','date'],['attendees','Players present']],hasDate:true,hasEnd:true},
-  pc:{label:'Party',one:'Player Character',icon:'🛡️',fields:[['player','Player'],['race','Species / Race'],['class','Class'],['level','Level','number'],['status','Status',['active','retired','dead','absent']],['portrait','Portrait image URL'],['ddbUrl','D&D Beyond link']]},
+  pc:{label:'Party',one:'Player Character',icon:'🛡️',fields:[['player','Player'],['race','Species / Race'],['class','Class'],['level','Level','number'],['status','Status',['active','retired','dead','absent']],['portrait','Portrait image URL'],['ddbUrl','D&D Beyond link'],['ac','AC (for combat)'],['maxHp','Max HP (for combat)'],['saves','Saving throws (e.g. Str +1, Dex +5, Wis +4)']]},
   npc:{label:'NPCs',one:'NPC',icon:'🧙',fields:[['role','Role / Occupation'],['race','Species / Race'],['location','Location (name)'],['faction','Affiliation / faction'],['attitude','Attitude',['friendly','neutral','hostile','unknown']],['status','Status',['alive','dead','missing','unknown']],['party','Travels with the party',['no','yes']],['portrait','Portrait image URL']],hasDate:true,dateLabel:'First met (in-game)'},
   location:{label:'Locations',one:'Location',icon:'🏰',fields:[['region','Region'],['kind','Kind (town, dungeon, …)'],['image','Map / image URL']]},
   quest:{label:'Quests',one:'Quest',icon:'🗺️',fields:[['status','Status',['open','active','done','failed']],['giver','Quest giver'],['reward','Reward'],['location','Location']],hasDate:true,dateLabel:'Received (in-game)'},
@@ -208,6 +226,8 @@ function shell(html){
   <a class="nl ${route==='#'||route==='#/'?'active':''}" href="#/${S.cid}/">🏠 Overview</a>
   <a class="nl ${route.startsWith('#/calendar')?'active':''}" href="#/${S.cid}/calendar">🌙 Calendar</a>
   <a class="nl ${route.startsWith('#/timeline')?'active':''}" href="#/${S.cid}/timeline">⏳ Timeline</a>
+  <a class="nl ${route.startsWith('#/combat')?'active':''}" href="#/${S.cid}/combat"><span>⚔️ Combat</span>${S.combat?'<span class="pill bad">live</span>':''}</a>
+  ${isDm()?`<a class="nl ${route.startsWith('#/encounter')?'active':''}" href="#/${S.cid}/encounter">🧮 Encounter calculator</a>`:''}
   <div class="sep"></div>
   ${NAV.map(t=>`<a class="nl ${route.startsWith('#/list/'+t)?'active':''}" href="#/${S.cid}/list/${t}"><span>${TYPES[t].icon} ${TYPES[t].label}</span><span class="count">${counts[t]||''}</span></a>`).join('')}
   <div class="sep"></div>
@@ -713,6 +733,153 @@ async function genCreate(){const g=genState;
     if(isDm()&&String(g.secret).trim())saved=(await api('log',{id,op:'add',data:{text:'**Secret:** '+g.secret,date:cal().current,access:'dm'}})).item;
     S.items[id]=saved;genState=null;location.hash='#/'+S.cid+'/item/'+id;toast('NPC created')}catch(e){toast(e.message)}}
 
+// ---------- enemies list, shared by the encounter calculator and the combat setup ----------
+const ENC={party:null,enemies:[]};
+const xpOf=cr=>+String(CR_XP[cr]||'0').replace(/,/g,'');
+function enemyPicker(){const E=ENC.enemies,srcs=Object.values(S.items).filter(i=>i.statblock&&STATBLOCK_TYPES.includes(i.type)).sort((a,b)=>a.title.localeCompare(b.title));
+  return `${E.length?`<div style="overflow-x:auto"><table class="invt"><thead><tr><th>Enemy</th><th style="width:70px">Count</th><th style="width:80px">CR</th><th style="width:60px">AC</th><th style="width:70px">HP</th><th style="width:1%"></th></tr></thead><tbody>
+    ${E.map((e,i)=>`<tr><td><input class="cell name" value="${esc(e.name)}" onchange="ENC.enemies[${i}].name=this.value"></td>
+      <td><input class="cell" type="number" min="1" max="30" value="${e.count}" onchange="ENC.enemies[${i}].count=Math.max(1,Math.min(30,+this.value||1));encRefresh()"></td>
+      <td><select class="cell" onchange="ENC.enemies[${i}].cr=this.value;encRefresh()">${Object.keys(CR_XP).map(c=>`<option ${String(e.cr)===c?'selected':''}>${c}</option>`).join('')}</select></td>
+      <td><input class="cell" value="${esc(e.ac)}" onchange="ENC.enemies[${i}].ac=this.value"></td><td><input class="cell" value="${esc(e.hp)}" onchange="ENC.enemies[${i}].hp=this.value"></td>
+      <td><button class="small danger" title="Remove" onclick="ENC.enemies.splice(${i},1);encRefresh()">✕</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">No enemies yet.</p>'}
+  <div class="row" style="margin-top:.6rem">${srcs.length?`<select id="epNpc" style="width:auto"><option value="">+ From your NPCs & pets…</option>${srcs.map(i=>`<option value="${i.id}">${esc(i.title)} (CR ${esc(i.statblock.cr??'?')})</option>`).join('')}</select>`:''}
+    <select id="epTpl" style="width:auto"><option value="">+ SRD template…</option>${SB_TEMPLATES.map((t,i)=>`<option value="${i}">${esc(t.sb.name)} (CR ${t.sb.cr})</option>`).join('')}</select>
+    <button onclick="encCustom()">+ Custom</button></div>`}
+function bindEnemyPicker(){const a=$('#epNpc'),b=$('#epTpl');
+  if(a)a.onchange=()=>{const it=S.items[a.value];if(it)addEnemy(it.statblock,it.id)};
+  if(b)b.onchange=()=>{const t=SB_TEMPLATES[b.value];if(t)addEnemy(t.sb,null)}}
+function addEnemy(sb,ref){const same=ENC.enemies.find(e=>(ref&&e.ref===ref)||(!ref&&!e.ref&&e.sb&&e.sb.name===sb.name));
+  if(same)same.count=Math.min(30,same.count+1);
+  else ENC.enemies.push({name:sb.name||'Monster',count:1,cr:CR_XP[String(sb.cr)]?String(sb.cr):'0',ac:String(parseInt(sb.ac)||10),hp:String(parseInt(sb.hp)||10),initBonus:modOf(sb.dex),sb:JSON.parse(JSON.stringify(sb)),ref});
+  encRefresh()}
+function encCustom(){ENC.enemies.push({name:'Monster',count:1,cr:'1',ac:'13',hp:'20',initBonus:0,sb:null,ref:null});encRefresh()}
+const enemyPayload=()=>ENC.enemies.map(e=>({name:e.name,count:e.count,ac:e.ac,hp:e.hp,initBonus:e.initBonus,sb:e.sb,ref:e.ref}));
+function encRefresh(){if(/\/encounter/.test(location.hash))viewEncounter();else renderCombat()}
+
+// ---------- encounter calculator (2024 rules / SRD 5.2) ----------
+// XP budget per character by level: Low, Moderate, High. Add up the monsters' XP (no multipliers) and compare.
+const XP_BUDGET={1:[50,75,100],2:[100,150,200],3:[150,225,400],4:[250,375,500],5:[500,750,1100],6:[600,1000,1400],7:[750,1300,1700],8:[1000,1700,2100],
+  9:[1300,2000,2600],10:[1600,2300,3100],11:[1900,2900,4100],12:[2200,3700,4700],13:[2600,4200,5400],14:[2900,4900,6200],15:[3300,5400,7800],
+  16:[3800,6100,9800],17:[4500,7200,11700],18:[5000,8700,14200],19:[5500,10700,17200],20:[6400,13200,22000]};
+function encParty(){if(!ENC.party)ENC.party=sorted('pc').filter(p=>!['dead','retired'].includes(p.fields?.status))
+  .map(p=>({name:p.title,level:Math.max(1,Math.min(20,+p.fields?.level||+p.ddb?.level||1)),on:true}));return ENC.party}
+function viewEncounter(){
+  if(!isDm())return shell('<p class="muted">The encounter calculator is a DM tool.</p>');
+  const P=encParty(),on=P.filter(p=>p.on),budget=[0,1,2].map(k=>on.reduce((a,p)=>a+XP_BUDGET[p.level][k],0));
+  const total=ENC.enemies.reduce((a,e)=>a+xpOf(e.cr)*(+e.count||1),0),n=ENC.enemies.reduce((a,e)=>a+(+e.count||1),0);
+  const verdict=!total?['No enemies yet','','Add enemies on the right.']
+    :total<budget[0]?['Below Low','good','Barely a threat: a warm-up, or a way to let the party feel strong.']
+    :total<budget[1]?['Low','good','Costs some resources; nobody should go down.']
+    :total<budget[2]?['Moderate','gold','A real fight: spells and hit points get spent, someone may drop.']
+    :total<=budget[2]*1.5?['High','bad','Dangerous: characters can die. Consider giving the party an edge or a way out.']
+    :['Far above High','bad','Well past the High budget: very likely deadly.'];
+  const max=Math.max(budget[2]*1.6,total,1);
+  shell(`<div class="toolbar"><h1>🧮 Encounter calculator</h1><div class="row"><button class="primary" onclick="encToCombat()" ${ENC.enemies.length?'':'disabled'}>⚔️ ${S.combat?'Add these to the fight':'Start combat with these'}</button></div></div>
+  <p class="muted small">2024 rules (SRD 5.2, “5.5e”): each character adds an XP budget for their level; the monsters' XP is simply added up (no multipliers) and compared.</p>
+  <div class="grid2" style="gap:1.2rem;align-items:start;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))"><div><h2>Party</h2>
+    <table class="invt"><thead><tr><th style="width:1%"></th><th>Character</th><th style="width:76px">Level</th><th style="width:1%"></th></tr></thead><tbody>
+    ${P.map((p,i)=>`<tr><td><input type="checkbox" style="width:auto" ${p.on?'checked':''} onchange="ENC.party[${i}].on=this.checked;encRefresh()"></td><td><input class="cell" value="${esc(p.name)}" onchange="ENC.party[${i}].name=this.value"></td>
+      <td><input class="cell" type="number" min="1" max="20" value="${p.level}" onchange="ENC.party[${i}].level=Math.max(1,Math.min(20,+this.value||1));encRefresh()"></td><td><button class="small danger" onclick="ENC.party.splice(${i},1);encRefresh()">✕</button></td></tr>`).join('')}</tbody></table>
+    <p><button class="small" onclick="ENC.party.push({name:'Character',level:${on[0]?.level||1},on:true});encRefresh()">+ Character</button> <button class="small" onclick="ENC.party=null;encRefresh()">Reset to the party</button></p></div>
+  <div><h2>Enemies</h2>${enemyPicker()}</div></div>
+  <div class="inv"><div class="inv-head"><h2>${verdict[0]}</h2><span class="pill ${verdict[1]}">${total.toLocaleString()} XP · ${n} ${n===1?'creature':'creatures'}</span></div>
+    <div class="encbar"><i style="width:${Math.min(100,total/max*100)}%"></i>${['Low','Moderate','High'].map((l,k)=>`<span style="left:${budget[k]/max*100}%"><b>${l}</b>${budget[k].toLocaleString()}</span>`).join('')}</div>
+    <p>${verdict[2]}</p>
+    <p class="muted small">Budgets for ${on.length} ${on.length===1?'character':'characters'}: Low ${budget[0].toLocaleString()} · Moderate ${budget[1].toLocaleString()} · High ${budget[2].toLocaleString()} XP.${on.length&&n>on.length*2?' Many more creatures than characters: all those attacks each round can make it harder than the numbers say.':''}</p></div>`);
+  bindEnemyPicker()}
+function encToCombat(){if(S.combat)cbtAdding=true;location.hash='#/'+S.cid+'/combat'}
+
+// ---------- combat (initiative tracker) ----------
+// Shared state on the server; this page asks for changes every 3 seconds while it is open.
+let combatTimer=null,cbtParty=null,cbtAdding=false,cbtAddParty=[],cbtStale=false,cbtTurnSeen=null;
+const canEditC=x=>isDm()||x.side==='party';
+const myChar=x=>{const it=x.side==='party'&&S.items[x.ref];return !!it&&(isMine(it)||(!!S.me&&String(it.fields?.player||'').trim().toLowerCase()===String(S.me.name).toLowerCase()))};
+const EFFECT_NAMES=['Haste','Bladesong','Bless','Bane','Rage','Shield of Faith','Hunter\'s Mark','Hex','Mage Armor','Invisibility','Dodge','Hidden','Prone','Poisoned','Frightened','Grappled','Restrained','Stunned','Blinded','Charmed','Paralyzed','Concentration'];
+async function cbtOp(op,extra={}){try{const r=await api('combat',{op,...extra});cbtNotice(S.combat,r.combat);S.combat=r.combat;renderCombat();return true}catch(e){toast(e.message);cbtPoll();return false}}
+async function cbtPoll(){try{const r=await api('combat_get');const old=S.combat;
+  if((old?.version)===(r.combat?.version)&&(!!old)===(!!r.combat))return;
+  cbtNotice(old,r.combat);S.combat=r.combat;
+  if(!/\/combat/.test(location.hash))return;
+  const a=document.activeElement;if(a&&a.closest&&a.closest('#cbt')&&['INPUT','SELECT','TEXTAREA'].includes(a.tagName)){cbtStale=true;return}
+  renderCombat()}catch(e){}}
+function cbtNotice(old,c){for(const e of (c?.events||[]))if(!(old?.events||[]).includes(e))toast(e)}
+function viewCombat(){if(!combatTimer)combatTimer=setInterval(cbtPoll,3000);renderCombat();cbtPoll()}
+function renderCombat(){const c=S.combat;
+  if(!c){shell(cbtNone());bindEnemyPicker();document.title=S.campaign;return}
+  shell(`<div id="cbt">${c.started?cbtRunning(c):cbtRolling(c)}</div><datalist id="effNames">${EFFECT_NAMES.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`);
+  bindEnemyPicker();
+  $('#cbt').addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(cbtStale&&!(a&&a.closest&&a.closest('#cbt')&&['INPUT','SELECT','TEXTAREA'].includes(a.tagName))){cbtStale=false;renderCombat()}},400));
+  const cur=c.started&&c.list.find(x=>x.id===c.turnId);
+  document.title=(cur&&myChar(cur)?'⚔️ Your turn · ':'')+S.campaign;
+  if(cur&&myChar(cur)&&cbtTurnSeen!==c.turnId+'/'+c.round){cbtTurnSeen=c.turnId+'/'+c.round;toast('⚔️ Your turn: '+cur.name)}}
+const cbtCandidates=()=>Object.values(S.items).filter(i=>(i.type==='pc'&&!['dead','retired'].includes(i.fields?.status))||(i.type==='npc'&&inParty(i))
+  ||(i.type==='pet'&&(i.fields?.status||'with the party')==='with the party')).sort((a,b)=>HOLDER_ORDER[a.type]-HOLDER_ORDER[b.type]||a.title.localeCompare(b.title));
+function partyChecklist(list,sel,fn){return `<div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.5rem">${list.map(i=>`<label class="card" style="cursor:pointer;margin:0;padding:.6rem .8rem;text-transform:none;font-size:.95rem;color:var(--text);letter-spacing:0">
+  <input type="checkbox" style="width:auto" ${sel.includes(i.id)?'checked':''} onchange="${fn}('${i.id}',this.checked)"> ${TYPES[i.type].icon} ${esc(i.title)}</label>`).join('')||'<p class="muted">Nobody to add.</p>'}</div>`}
+function cbtNone(){
+  if(!isDm())return `<h1>⚔️ Combat</h1><p class="muted">No fight right now. When the DM starts one, it shows up here by itself.</p>`;
+  const cands=cbtCandidates();if(!cbtParty)cbtParty=cands.filter(i=>i.type!=='pet').map(i=>i.id);
+  return `<div class="toolbar"><h1>⚔️ Start a combat</h1><a class="btn" href="#/${S.cid}/encounter">🧮 Check the difficulty</a></div>
+  <h2>Party</h2>${partyChecklist(cands,cbtParty,'cbtTogglePartyMember')}
+  <h2>Enemies</h2>${enemyPicker()}
+  <p style="margin-top:1.2rem"><button class="primary" onclick="cbtStart()">⚔️ Start combat</button> <span class="muted small">Enemies stay hidden from players until their first turn.</span></p>`}
+function cbtTogglePartyMember(id,on){cbtParty=cbtParty.filter(x=>x!==id);if(on)cbtParty.push(id)}
+async function cbtStart(){if(await cbtOp('start',{party:cbtParty,enemies:enemyPayload()}))ENC.enemies=[]}
+async function cbtEnd(){if(confirm('End the combat for everyone?')){if(await cbtOp('end'))toast('Combat ended')}}
+function cbtName(x){const it=x.ref&&S.items[x.ref];
+  return `${x.side==='enemy'?'👹':TYPES[x.kind]?.icon||'🛡️'} ${it?`<a href="#/${S.cid}/item/${x.ref}">${esc(x.name)}</a>`:esc(x.name)}${myChar(x)?' <span class="pill gold">you</span>':''}`}
+function cbtRolling(c){const missing=c.list.filter(x=>x.init==null).length;
+  return `<div class="toolbar"><h1>⚔️ Roll initiative</h1>${isDm()?`<div class="row"><button onclick="cbtOp('roll')">🎲 Roll for the enemies</button>
+    <button class="primary" onclick="cbtOp('begin')" title="${missing?'Everyone without initiative goes last':''}">▶ Begin round 1</button><button class="danger" onclick="cbtEnd()">End</button></div>`:''}</div>
+  <p class="muted small">${isDm()?`Players type their own rolls; you can type any value too.${missing?` ${missing} still without initiative.`:''}`:'Type your initiative roll (the total, bonus included). The DM starts round 1.'}</p>
+  <div style="overflow-x:auto"><table class="cbt"><thead><tr><th style="width:90px">Initiative</th><th>Name</th><th>Bonus</th><th>AC</th><th>HP</th></tr></thead><tbody>
+  ${c.list.map(x=>`<tr class="${x.side}"><td>${canEditC(x)?`<input class="cell" type="number" value="${x.init??''}" placeholder="—" style="width:70px" onchange="cbtOp('update',{cid:'${x.id}',data:{init:this.value}})">`:esc(x.init??'—')}</td>
+    <td>${cbtName(x)}</td><td class="muted">${x.initBonus!=null?fmtMod(+x.initBonus||0):''}</td><td>${x.ac??'—'}</td><td>${x.hp!=null?x.hp+'/'+x.maxHp:'—'}</td></tr>`).join('')}</tbody></table></div>`}
+function cbtRunning(c){const cur=c.list.find(x=>x.id===c.turnId),secs=(c.round-1)*6,mayEnd=cur&&canEditC(cur);
+  return `<div class="cbt-top"><div><div class="cbt-round">Round ${c.round}</div><div class="muted small">${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')} min in-game · ${c.list.length} in the fight</div></div>
+    <div class="cbt-now">${cur?`<span class="muted small">Now</span><b>${esc(cur.name)}</b>`:''}</div>
+    <div class="row">${isDm()?`<button onclick="cbtOp('prev',{expect:'${c.turnId}'})" title="Back one turn">◀</button>`:''}
+      <button class="primary big" ${mayEnd?'':'disabled title="The DM ends enemy turns"'} onclick="cbtOp('next',{expect:'${c.turnId}'})">End turn ▶</button>
+      ${isDm()?`<button onclick="cbtAdding=!cbtAdding;renderCombat()">+ Add</button><button class="danger" onclick="cbtEnd()">End combat</button>`:''}</div></div>
+  ${(c.events||[]).length?`<p class="muted small">${c.events.slice(-3).map(esc).join(' · ')}</p>`:''}
+  <div style="overflow-x:auto"><table class="cbt"><thead><tr><th style="width:58px">Init</th><th>Name</th><th style="width:58px">AC</th><th style="width:200px">HP</th><th>Saving throws</th><th style="width:44px" title="Passive Perception">PP</th><th>Effects</th>${isDm()?'<th style="width:1%"></th>':''}</tr></thead>
+  <tbody>${c.list.map(x=>cbtRow(c,x)).join('')}</tbody></table></div>
+  ${isDm()&&cbtAdding?cbtAddPanel(c):''}<div id="cbtSb"></div>`}
+function cbtRow(c,x){const now=x.id===c.turnId,ed=canEditC(x);
+  if(x.side==='enemy'&&!isDm())return `<tr class="enemy ${now?'now':''}" data-c="${x.id}"><td>${x.init??''}</td><td>${cbtName(x)}</td><td class="muted">—</td>
+    <td><span class="pill ${['down','bloodied'].includes(x.health)?'bad':x.health==='hurt'?'gold':'good'}">${esc(x.health)}</span></td><td class="muted">—</td><td></td><td>${effectsCell(x,false)}</td></tr>`;
+  const pct=x.maxHp?Math.max(0,Math.min(100,x.hp/x.maxHp*100)):0;
+  return `<tr class="${x.side} ${now?'now':''} ${x.hp<=0?'down':''}" data-c="${x.id}">
+    <td>${ed?`<input class="cell" type="number" value="${x.init??''}" style="width:52px" onchange="cbtOp('update',{cid:'${x.id}',data:{init:this.value}})">`:esc(x.init??'')}</td>
+    <td>${cbtName(x)}${isDm()&&x.side==='enemy'&&!x.revealed?' <span class="pill" title="Players don\'t see it yet">hidden</span>':''}</td>
+    <td>${ed?`<input class="cell" type="number" value="${x.ac}" style="width:52px" onchange="cbtOp('update',{cid:'${x.id}',data:{ac:this.value}})">`:x.ac}</td>
+    <td><div class="hp"><div class="hpbar ${pct<=50?'low':''}"><i style="width:${pct}%"></i></div><b>${x.hp}</b>/${x.maxHp}${x.temp?` <span class="pill gold" title="temporary hit points">+${x.temp}</span>`:''}</div>
+      ${ed?`<form class="hpform" onsubmit="cbtHp(event,'${x.id}')"><input name="d" placeholder="7 dmg · +5 heal · t5" title="7 = 7 damage, +5 = heal 5, t5 = 5 temporary HP"><button class="small">OK</button></form>`:''}</td>
+    <td class="small">${esc(x.saves||'')}</td><td>${x.passive??''}</td><td>${effectsCell(x,ed)}</td>
+    ${isDm()?`<td><div class="acts">${x.side==='enemy'?`<button class="small" title="${x.revealed?'Players see it – click to hide':'Hidden from players – click to show'}" onclick="cbtOp('update',{cid:'${x.id}',data:{revealed:${!x.revealed}}})">${x.revealed?'👁':'🙈'}</button>`:''}
+      ${x.sb?`<button class="small" title="Statblock" onclick="cbtShowSb('${x.id}')">📜</button>`:''}<button class="small danger" title="Remove from the fight" onclick="if(confirm('Remove from the fight?'))cbtOp('remove',{cid:'${x.id}'})">✕</button></div></td>`:''}</tr>`}
+function effectsCell(x,ed){return `<div class="effs">${(x.effects||[]).map(e=>`<span class="pill eff ${e.conc?'conc':''}" title="${e.conc?'concentration · ':''}added by ${esc(e.by||'')}">${esc(e.label)}${e.rounds!=null?` · ${e.rounds}`:''}${ed?` <a title="Remove" onclick="cbtOp('effect_remove',{cid:'${x.id}',eid:'${e.id}'})">✕</a>`:''}</span>`).join('')}
+  ${ed?`<button class="small" title="Track something: Haste, Bladesong, a condition…" onclick="cbtEff('${x.id}')">+</button>`:''}</div>`}
+function cbtEff(id){const box=document.querySelector(`tr[data-c="${id}"] .effs`);if(!box||box.querySelector('.efform'))return;
+  box.insertAdjacentHTML('beforeend',`<form class="efform" onsubmit="cbtEffAdd(event,'${id}')"><input name="label" placeholder="Haste, Bladesong, prone…" required list="effNames">
+    <input name="rounds" type="number" min="1" placeholder="rounds" title="Counts down at the start of this creature's turn. Empty: lasts until removed.">
+    <label title="Concentration"><input type="checkbox" name="conc" style="width:auto"> conc.</label><button class="small primary">Add</button></form>`);
+  box.querySelector('.efform input').focus()}
+function cbtEffAdd(e,id){e.preventDefault();const f=e.target.elements;cbtOp('effect_add',{cid:id,data:{label:f.label.value,rounds:f.rounds.value,conc:f.conc.checked}})}
+function cbtHp(e,id){e.preventDefault();const v=e.target.elements.d.value.trim();if(!v)return;
+  const t=v.match(/^t\s*(\d+)$/i);if(t)return cbtOp('update',{cid:id,data:{temp:+t[1]}});
+  const n=parseInt(v.replace(/[\s+-]/g,''),10);if(isNaN(n))return toast('Type 7 for damage, +5 to heal, t5 for temporary HP');
+  cbtOp('hp',{cid:id,delta:v.startsWith('+')?n:-n})}
+function cbtShowSb(id){const x=S.combat.list.find(y=>y.id===id);if(!x?.sb)return;$('#cbtSb').innerHTML=`<h2>📜 ${esc(x.name)}</h2>${renderSB(x.sb)}`;$('#cbtSb').scrollIntoView({behavior:'smooth'})}
+function cbtAddPanel(c){const inFight=c.list.map(x=>x.ref);const cands=cbtCandidates().filter(i=>!inFight.includes(i.id));
+  return `<div class="inv"><div class="inv-head"><h2>+ Add to the fight</h2><span class="muted small">New enemies stay hidden until their turn. Set their initiative in the table afterwards.</span></div>
+  ${cands.length?`<h2>Party</h2>${partyChecklist(cands,cbtAddParty,'cbtToggleAdd')}`:''}<h2>Enemies</h2>${enemyPicker()}
+  <p><button class="primary" onclick="cbtAddNow()">Add</button> <button onclick="cbtAdding=false;renderCombat()">Close</button></p></div>`}
+function cbtToggleAdd(id,on){cbtAddParty=cbtAddParty.filter(x=>x!==id);if(on)cbtAddParty.push(id)}
+async function cbtAddNow(){if(!cbtAddParty.length&&!ENC.enemies.length)return toast('Pick someone to add');
+  if(await cbtOp('add',{party:cbtAddParty,enemies:enemyPayload()})){ENC.enemies=[];cbtAddParty=[];cbtAdding=false;renderCombat()}}
+
 function viewEdit(id,type,preset={}){
   const it=id?S.items[id]:{type,title:preset.title||'',body:type==='session'?'## Summary\n\n## Important moments\n\n## Loot & XP\n\n## Open threads\n':'',fields:{},tags:[],date:TYPES[type].hasDate?{...cal().current}:null};
   if(!id&&type==='session'){const n=sorted('session')[0];it.fields.number=(+n?.fields?.number||0)+1;it.fields.realDate=new Date().toISOString().slice(0,10);if(n?.endDate)it.date={...n.endDate}}
@@ -870,6 +1037,7 @@ function download(blob,name){const a=document.createElement('a');a.href=URL.crea
 function route(){
   const h=location.hash.slice(1)||'/';const [path,qs]=h.split('?');const p=path.split('/').filter(Boolean);const params=new URLSearchParams(qs||'');
   if(p.shift()!==S.cid||!S.calendar)return boot();
+  if(p[0]!=='combat'&&combatTimer){clearInterval(combatTimer);combatTimer=null}
   $('nav')?.classList.remove('open');window.scrollTo(0,0);
   if(!p.length)return viewHome();
   if(p[0]==='list'&&p[1]==='pc')return viewParty();
@@ -885,6 +1053,8 @@ function route(){
   if(p[0]==='settings')return viewSettings();
   if(p[0]==='statblock')return viewSB(p[1]);
   if(p[0]==='generate')return viewGen();
+  if(p[0]==='combat')return viewCombat();
+  if(p[0]==='encounter')return viewEncounter();
   viewHome();
 }
 window.addEventListener('hashchange',()=>{if(dirty&&!confirm('Discard unsaved changes?')){return}dirty=false;route()});
@@ -937,7 +1107,7 @@ async function boot(){
   if(st.error){location.hash='#/';return}
   setTheme(st.theme);S.campaign=st.campaign;document.title=st.campaign;S.playersOpen=st.playersOpen;
   if(!st.role)return viewLogin(st);
-  const d=await api('load');S.items=d.items&&!Array.isArray(d.items)?d.items:{};S.calendar=d.calendar;S.campaign=d.campaign;S.role=d.role;S.me=d.me;S.players=d.players;S.ddbParty=d.ddbParty;S.ddbCampaign=d.ddbCampaign;S.ddbPartyFailed=false;route();
+  const d=await api('load');S.items=d.items&&!Array.isArray(d.items)?d.items:{};S.calendar=d.calendar;S.campaign=d.campaign;S.role=d.role;S.me=d.me;S.players=d.players;S.ddbParty=d.ddbParty;S.combat=d.combat||null;S.ddbCampaign=d.ddbCampaign;S.ddbPartyFailed=false;route();
 }
 boot();
 </script>

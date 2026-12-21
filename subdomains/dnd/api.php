@@ -250,6 +250,34 @@ function ddb_summary(string $idOrUrl): array {
         $classes[] = trim(($cl['definition']['name'] ?? '?') . ' ' . $cl['level'] . (isset($cl['subclassDefinition']['name']) ? ' (' . $cl['subclassDefinition']['name'] . ')' : ''));
     }
     $conMod = intdiv($scores['con'] - 10 + 20, 2) - 10;
+    // For the initiative tracker (approximate; the PC's own AC / saves fields override these).
+    $mod = fn(string $a) => intdiv($scores[$a] - 10 + 20, 2) - 10;
+    $prof = (int)ceil(max(1, $level) / 4) + 1;
+    $saveProf = []; $percProf = 0; $acBonus = 0; $initBonus = 0;
+    foreach ($c['modifiers'] ?? [] as $grp => $mods) foreach ((array)$mods as $m) {
+        $t = $m['type'] ?? ''; $st = $m['subType'] ?? '';
+        if ($t === 'proficiency' && preg_match('~^(\w{3})\w*-saving-throws$~', $st, $mm)) $saveProf[$mm[1]] = true;
+        if ($st === 'perception') $percProf = max($percProf, $t === 'expertise' ? 2 : ($t === 'proficiency' ? 1 : 0));
+        if ($t === 'bonus' && $st === 'armor-class' && is_numeric($m['value'] ?? null)) $acBonus += (int)$m['value'];
+        if ($t === 'bonus' && $st === 'initiative' && is_numeric($m['value'] ?? null)) $initBonus += (int)$m['value'];
+    }
+    $armor = null; $shield = 0;
+    foreach ($c['inventory'] ?? [] as $i) {
+        if (empty($i['equipped'])) continue;
+        $t = (int)($i['definition']['armorTypeId'] ?? 0);
+        if ($t === 4) $shield = max($shield, (int)($i['definition']['armorClass'] ?? 2));
+        elseif ($t >= 1 && $t <= 3) $armor = $i['definition'];
+    }
+    $classNames = array_map(fn($cl) => strtolower($cl['definition']['name'] ?? ''), $c['classes'] ?? []);
+    if ($armor) { $t = (int)$armor['armorTypeId']; $ac = (int)$armor['armorClass'] + ($t === 1 ? $mod('dex') : ($t === 2 ? min($mod('dex'), 2) : 0)); }
+    else {
+        $ac = 10 + $mod('dex');
+        if (in_array('barbarian', $classNames, true)) $ac += $mod('con');
+        elseif (in_array('monk', $classNames, true) && !$shield) $ac += $mod('wis');
+    }
+    $ac += $shield + $acBonus;
+    $saves = [];
+    foreach (['str','dex','con','int','wis','cha'] as $a) $saves[$a] = $mod($a) + (!empty($saveProf[$a]) ? $prof : 0);
     $maxHp = $c['overrideHitPoints'] ?? (($c['baseHitPoints'] ?? 0) + $conMod * $level + ($c['bonusHitPoints'] ?? 0));
     return [
         'id' => $id, 'url' => "https://www.dndbeyond.com/characters/$id", 'fetchedAt' => date('c'),
@@ -258,6 +286,7 @@ function ddb_summary(string $idOrUrl): array {
         'background' => $c['background']['definition']['name'] ?? '', 'avatar' => $c['decorations']['avatarUrl'] ?? '',
         'maxHp' => $maxHp, 'currentHp' => $maxHp - ($c['removedHitPoints'] ?? 0), 'tempHp' => $c['temporaryHitPoints'] ?? 0,
         'xp' => $c['currentXp'] ?? 0, 'scores' => $scores,
+        'ac' => $ac, 'saves' => $saves, 'init' => $mod('dex') + $initBonus, 'passive' => 10 + $mod('wis') + $percProf * $prof,
         'gold' => $c['currencies']['gp'] ?? null,
         'coins' => array_map('intval', array_intersect_key($c['currencies'] ?? [], array_flip(COINS))),
         'inventory' => array_values(array_map(fn($i) => [
@@ -296,6 +325,85 @@ function ddb_party(string $campaignId): array {
     }
     return ['campaignId' => $campaignId, 'items' => $items, 'coins' => array_map('intval', array_intersect_key($d['currency'] ?? [], array_flip(COINS))),
             'fetchedAt' => date('c')];
+}
+
+// ---- combat (initiative tracker) ----
+// One fight per campaign in store['combat']. Who may do what is decided in combat_can_edit() and combat_present(),
+// based only on the user's role, so it stays as it is when the Nextcloud login takes over.
+// Players may change party combatants (initiative, HP, effects) and end a party member's turn; everything about
+// enemies is the DM's. Enemies stay hidden from players until their first turn, and players never see their AC or HP.
+function combat_can_edit(array $x, array $u): bool { return $u['role'] === 'dm' || ($x['side'] ?? '') === 'party'; }
+function health_word(array $x): string {
+    $hp = (int)($x['hp'] ?? 0); $max = max(1, (int)($x['maxHp'] ?? 1));
+    return $hp <= 0 ? 'down' : ($hp * 2 <= $max ? 'bloodied' : ($hp < $max ? 'hurt' : 'unhurt'));
+}
+function combat_present(?array $c, array $u): ?array {
+    if (!$c || $u['role'] === 'dm') return $c;
+    $list = [];
+    foreach ($c['list'] as $x) {
+        if ($x['side'] === 'enemy') {
+            if (empty($x['revealed'])) continue;
+            $x = ['id' => $x['id'], 'side' => 'enemy', 'kind' => 'monster', 'name' => $x['name'], 'init' => $x['init'],
+                  'health' => health_word($x), 'effects' => $x['effects'] ?? [], 'revealed' => true];
+        }
+        $list[] = $x;
+    }
+    $c['list'] = $list;
+    return $c;
+}
+function first_int($v, int $def = 0): int { return preg_match('~-?\d+~', (string)$v, $m) ? (int)$m[0] : $def; }
+function sb_mod($v): int { return intdiv(((int)$v ?: 10) - 10 + 20, 2) - 10; }
+// A combatant from a journal entry (PC, companion, pet). Values: the entry's own fields, else D&D Beyond, else its statblock.
+function combatant_from_item(array $it): array {
+    $f = $it['fields'] ?? []; $d = $it['ddb'] ?? []; $sb = $it['statblock'] ?? [];
+    $saves = '';
+    if (trim((string)($f['saves'] ?? '')) !== '') $saves = trim((string)$f['saves']);
+    elseif (!empty($d['saves'])) $saves = implode(', ', array_map(fn($a, $v) => ucfirst($a) . ' ' . ($v >= 0 ? '+' : '') . $v, array_keys($d['saves']), $d['saves']));
+    elseif ($sb) $saves = trim((string)($sb['saves'] ?? '')) ?: implode(', ', array_map(fn($a) => ucfirst($a) . ' ' . (sb_mod($sb[$a] ?? 10) >= 0 ? '+' : '') . sb_mod($sb[$a] ?? 10), ['str','dex','con','int','wis','cha']));
+    $max = first_int($f['maxHp'] ?? '', 0) ?: (int)($d['maxHp'] ?? 0) ?: first_int($sb['hp'] ?? '', 0);
+    $hp = isset($d['currentHp']) && !first_int($f['maxHp'] ?? '', 0) ? (int)$d['currentHp'] : $max;
+    return [
+        'id' => bin2hex(random_bytes(4)), 'side' => 'party', 'kind' => $it['type'], 'ref' => $it['id'], 'name' => $it['title'],
+        'init' => null, 'initBonus' => isset($d['init']) ? (int)$d['init'] : ($sb ? sb_mod($sb['dex'] ?? 10) : 0),
+        'ac' => first_int($f['ac'] ?? '', 0) ?: (int)($d['ac'] ?? 0) ?: first_int($sb['ac'] ?? '', 10),
+        'hp' => $hp, 'maxHp' => $max, 'temp' => 0, 'saves' => $saves,
+        'passive' => (int)($d['passive'] ?? 0) ?: (preg_match('~passive Perception (\d+)~i', (string)($sb['senses'] ?? ''), $m) ? (int)$m[1] : null),
+        'effects' => [], 'revealed' => true,
+    ];
+}
+// Enemies: {name, count, ac, hp, initBonus, sb (statblock copy), ref (journal entry with that statblock)}.
+function enemies_from(array $rows): array {
+    $out = [];
+    foreach (array_slice($rows, 0, 40) as $r) {
+        $sb = is_array($r['sb'] ?? null) ? clean_tree($r['sb']) : null;
+        $n = max(1, min(30, (int)($r['count'] ?? 1)));
+        $name = trim(clean_str($r['name'] ?? ($sb['name'] ?? 'Monster'), 80)) ?: 'Monster';
+        for ($i = 1; $i <= $n; $i++) $out[] = [
+            'id' => bin2hex(random_bytes(4)), 'side' => 'enemy', 'kind' => 'monster', 'ref' => clean_str($r['ref'] ?? '', 40) ?: null,
+            'name' => $n > 1 ? "$name $i" : $name, 'init' => null,
+            'initBonus' => isset($r['initBonus']) && $r['initBonus'] !== '' ? (int)$r['initBonus'] : ($sb ? sb_mod($sb['dex'] ?? 10) : 0),
+            'ac' => first_int($r['ac'] ?? ($sb['ac'] ?? ''), 10), 'hp' => $hp = max(1, first_int($r['hp'] ?? ($sb['hp'] ?? ''), 10)), 'maxHp' => $hp, 'temp' => 0,
+            'saves' => $sb ? (trim((string)($sb['saves'] ?? '')) ?: '') : '', 'passive' => null, 'sb' => $sb, 'effects' => [], 'revealed' => false,
+        ];
+    }
+    return $out;
+}
+function combat_sort(array &$c): void {
+    usort($c['list'], fn($a, $b) => [($b['init'] ?? -99), ($b['initBonus'] ?? 0), $a['side'] === 'party' ? 0 : 1] <=> [($a['init'] ?? -99), ($a['initBonus'] ?? 0), $b['side'] === 'party' ? 0 : 1]);
+}
+function combat_index(array $c, string $id): int { foreach ($c['list'] as $i => $x) if ($x['id'] === $id) return $i; fail('That combatant is gone – the tracker will refresh', 409); }
+// The turn moves to list[$i]: reveal it, count its effects down (they tick at the start of its turn), note what ran out.
+function combat_turn_to(array &$c, int $i): void {
+    $x = &$c['list'][$i];
+    $x['revealed'] = true;
+    $keep = [];
+    foreach ($x['effects'] ?? [] as $e) {
+        if ($e['rounds'] !== null) { $e['rounds']--; if ($e['rounds'] <= 0) { $c['events'][] = "{$e['label']} ended on {$x['name']}"; continue; } }
+        $keep[] = $e;
+    }
+    $x['effects'] = $keep;
+    $c['turnId'] = $x['id'];
+    $c['events'] = array_slice($c['events'] ?? [], -8);
 }
 
 // ---- router ----
@@ -372,7 +480,8 @@ switch ($action) {
     case 'load':
         out($meta + ['role' => $role, 'me' => $user, 'calendar' => $s['calendar'], 'items' => $visible((array)$s['items']),
                      'players' => $isDm ? $players($s) : null,
-                     'ddbCampaign' => $s['config']['ddbCampaign'] ?? null, 'ddbParty' => $s['config']['ddbParty'] ?? null]);
+                     'ddbCampaign' => $s['config']['ddbCampaign'] ?? null, 'ddbParty' => $s['config']['ddbParty'] ?? null,
+                     'combat' => combat_present($s['combat'] ?? null, $user)]);
     case 'export':
         // Everything the DM can see. Players' "only me" entries stay out; the server's daily backups still hold them.
         need_dm($isDm);
@@ -645,6 +754,114 @@ switch ($action) {
         }
         mutate($cid, function (&$st) use ($camp) { $st['config']['ddbCampaign'] = $camp; $st['config']['ddbParty'] = null; });
         out(['ddbCampaign' => $camp]);
+    case 'combat_get':
+        out(['combat' => combat_present($s['combat'] ?? null, $user)]);
+    case 'combat':
+        $op = (string)($in['op'] ?? '');
+        $c = mutate($cid, function (&$st) use ($in, $op, $user, $isDm) {
+            $c = $st['combat'] ?? null;
+            $items = (array)$st['items'];
+            if ($op === 'start') {
+                need_dm($isDm);
+                if ($c) fail('A combat is already running – end it first', 409);
+                $list = [];
+                foreach (array_slice((array)($in['party'] ?? []), 0, 30) as $rid)
+                    if (isset($items[$rid]) && can_see($items[$rid], $user) && in_array($items[$rid]['type'], ['pc','npc','pet'], true)) $list[] = combatant_from_item($items[$rid]);
+                $list = array_merge($list, enemies_from((array)($in['enemies'] ?? [])));
+                if (!$list) fail('Add someone to the fight first');
+                $st['combat'] = ['id' => bin2hex(random_bytes(4)), 'round' => 0, 'turnId' => null, 'started' => false, 'startedAt' => date('c'), 'version' => 1, 'events' => [], 'list' => $list];
+                return $st['combat'];
+            }
+            if (!$c) fail('No combat is running', 404);
+            $pid = (string)($in['cid'] ?? '');
+            $data = (array)($in['data'] ?? []);
+            switch ($op) {
+                case 'end':
+                    need_dm($isDm);
+                    $st['combat'] = null;
+                    return null;
+                case 'add':
+                    need_dm($isDm);
+                    foreach (array_slice((array)($in['party'] ?? []), 0, 30) as $rid)
+                        if (isset($items[$rid]) && in_array($items[$rid]['type'], ['pc','npc','pet'], true)) $c['list'][] = combatant_from_item($items[$rid]);
+                    $c['list'] = array_merge($c['list'], enemies_from((array)($in['enemies'] ?? [])));
+                    break;
+                case 'remove':
+                    need_dm($isDm);
+                    $i = combat_index($c, $pid);
+                    if ($c['turnId'] === $pid) { $n = count($c['list']); if ($n > 1) combat_turn_to($c, ($i + 1) % $n); else $c['turnId'] = null; }
+                    array_splice($c['list'], combat_index($c, $pid), 1);
+                    break;
+                case 'roll':   // DM: roll initiative for the enemies that have none yet
+                    need_dm($isDm);
+                    foreach ($c['list'] as &$x) if ($x['side'] === 'enemy' && $x['init'] === null) $x['init'] = random_int(1, 20) + (int)$x['initBonus'];
+                    unset($x);
+                    break;
+                case 'update':
+                    $i = combat_index($c, $pid);
+                    if (!combat_can_edit($c['list'][$i], $user)) fail('Only the DM can change that', 403);
+                    $x = $c['list'][$i];
+                    if (array_key_exists('init', $data)) $x['init'] = $data['init'] === null || $data['init'] === '' ? null : max(-10, min(60, (int)$data['init']));
+                    foreach (['ac', 'maxHp', 'temp'] as $k) if (array_key_exists($k, $data)) $x[$k] = max(0, min(9999, (int)$data[$k]));
+                    if (array_key_exists('hp', $data)) $x['hp'] = max(0, min(9999, (int)$data['hp']));
+                    if (array_key_exists('saves', $data)) $x['saves'] = clean_str($data['saves'], 200);
+                    if (array_key_exists('name', $data)) $x['name'] = trim(clean_str($data['name'], 80)) ?: $x['name'];
+                    if ($isDm && array_key_exists('revealed', $data)) $x['revealed'] = !empty($data['revealed']);
+                    $c['list'][$i] = $x;
+                    break;
+                case 'hp':   // damage (negative) or healing (positive); temporary HP absorb damage first
+                    $i = combat_index($c, $pid);
+                    if (!combat_can_edit($c['list'][$i], $user)) fail('Only the DM can change that', 403);
+                    $x = &$c['list'][$i]; $d = max(-9999, min(9999, (int)($in['delta'] ?? 0)));
+                    if ($d < 0) { $soak = min((int)$x['temp'], -$d); $x['temp'] -= $soak; $x['hp'] = max(0, $x['hp'] + $d + $soak); }
+                    else $x['hp'] = min(max($x['maxHp'], $x['hp']), $x['hp'] + $d);
+                    unset($x);
+                    break;
+                case 'effect_add':
+                    $i = combat_index($c, $pid);
+                    if (!combat_can_edit($c['list'][$i], $user)) fail('Only the DM can change that', 403);
+                    $label = trim(clean_str($data['label'] ?? '', 60));
+                    if ($label === '') fail('Name the effect, e.g. Haste');
+                    $r = $data['rounds'] ?? null;
+                    $c['list'][$i]['effects'][] = ['id' => bin2hex(random_bytes(3)), 'label' => $label, 'rounds' => $r === null || $r === '' ? null : max(1, min(1000, (int)$r)),
+                                                   'conc' => !empty($data['conc']), 'by' => $user['name']];
+                    break;
+                case 'effect_remove':
+                    $i = combat_index($c, $pid);
+                    if (!combat_can_edit($c['list'][$i], $user)) fail('Only the DM can change that', 403);
+                    $c['list'][$i]['effects'] = array_values(array_filter($c['list'][$i]['effects'] ?? [], fn($e) => $e['id'] !== (string)($in['eid'] ?? '')));
+                    break;
+                case 'begin':
+                    need_dm($isDm);
+                    combat_sort($c);
+                    $c['started'] = true; $c['round'] = 1;
+                    combat_turn_to($c, 0);
+                    break;
+                case 'next':   // end the current turn. 'expect' is the turn the button was pressed on, so a double click can't skip someone.
+                case 'prev':
+                    if (!$c['started']) fail('The fight has not begun yet', 409);
+                    if ((string)($in['expect'] ?? '') !== (string)$c['turnId']) fail('The turn has already moved on', 409);
+                    $i = combat_index($c, (string)$c['turnId']);
+                    if ($op === 'prev') { need_dm($isDm); $j = $i - 1; if ($j < 0) { $j = count($c['list']) - 1; $c['round'] = max(1, $c['round'] - 1); } $c['turnId'] = $c['list'][$j]['id']; break; }
+                    if (!combat_can_edit($c['list'][$i], $user)) fail('Only the DM ends an enemy\'s turn', 403);
+                    $n = count($c['list']); $j = $i;
+                    for ($k = 0; $k < $n; $k++) {   // skip enemies that are down
+                        $j = ($j + 1) % $n; if ($j === 0) $c['round']++;
+                        if (!($c['list'][$j]['side'] === 'enemy' && $c['list'][$j]['hp'] <= 0)) break;
+                    }
+                    combat_turn_to($c, $j);
+                    break;
+                default:
+                    fail('Unknown combat change');
+            }
+            if ($c['started'] && in_array($op, ['update', 'add'], true) && (array_key_exists('init', $data) || $op === 'add')) {
+                $cur = $c['turnId']; combat_sort($c); $c['turnId'] = $cur;   // keep whose turn it is when initiative changes
+            } elseif (!$c['started']) combat_sort($c);
+            $c['version'] = ($c['version'] ?? 0) + 1;
+            $st['combat'] = $c;
+            return $c;
+        });
+        out(['combat' => combat_present($c, $user)]);
     case 'ddb_fetch':
         out(['ddb' => ddb_summary(clean_str($in['ref'] ?? '', 300))]);
     default:
