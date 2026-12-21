@@ -1,6 +1,6 @@
 # D&D campaign journal
 
-Campaign journals for our D&D groups, live at https://doip.munich-board.games.
+Campaign journals for our D&D groups, live at https://dnd.munich-board.games (formerly doip.munich-board.games).
 The start page lets you choose a campaign; for now these are **Dragon of Icespire Peak** and **Curse of Strahd**.
 
 ## Access
@@ -29,9 +29,12 @@ This uses the same unofficial, unauthenticated character-service endpoints as th
 Each campaign keeps its data in `data/campaigns/<id>/store.php` (with 14 daily backups next to it). The data/ folder
 is on the server only and is not in this repo. Back it up with the JSON export under Settings (DM only).
 
-## Upgrading from the single-campaign version
+## Moving the old DoIP data
 
-The first request after uploading the new files moves the old `data/store.php` to `data/campaigns/doip/store.php`
+The old single-campaign site kept its data in `subdomains/doip/data/` on the server. Copy that whole folder to
+`subdomains/dnd/data/` (hPanel file manager: copy, not move, so the old folder stays as a backup).
+
+The first request after that moves `data/store.php` to `data/campaigns/doip/store.php`
 and renames the old file to `data/store.legacy.php`. The old group password becomes the DoIP **player** password,
 so players log in as before (once, because the login cookie changed). Right after the upload, open DoIP,
 click *DM login* and set the DM password, before anyone else does.
@@ -39,4 +42,4 @@ click *DM login* and set the DM password, before anyone else does.
 ## Updating the site
 
 This repo is for version history only, it does not deploy. After a change, upload the changed files to
-subdomains/doip in the hPanel file manager. Never overwrite or delete the data/ folder there.
+subdomains/dnd in the hPanel file manager. Never overwrite or delete the data/ folder there.
