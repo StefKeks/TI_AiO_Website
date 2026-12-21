@@ -1,0 +1,23 @@
+name: Deploy D&D site
+on:
+  push:
+    branches: [main]
+    paths: ['subdomains/dnd/**']
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_HOST }}
+          username: ${{ secrets.FTP_USER }}
+          password: ${{ secrets.FTP_PASS }}
+          local-dir: ./subdomains/dnd/
+          server-dir: ./subdomains/dnd/   # adjust to where the FTP login starts
+          exclude: |
+            **/.git*
+            **/.git*/**
+            data/**
