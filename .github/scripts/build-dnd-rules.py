@@ -2,19 +2,20 @@
 """Builds subdomains/dnd/srd.json (the rules lookup) from the SRD 5.2 in Markdown.
 
 Usage: python build-dnd-rules.py <src/ folder of github.com/springbov/dndsrd5.2_markdown> <srd.json> <SRD_CC_v5.2.1.txt>
-The text file is 'pdftotext -enc UTF-8' of the official PDF (https://www.dndbeyond.com/srd). It supplies what the Markdown lost in
-monsters (reactions, sizes, legendary uses), and entries whose wording differs from it are reported.
+The text file is 'pdftotext -enc UTF-8' of the official PDF (https://www.dndbeyond.com/srd). The numbers and texts of monsters
+and 15 magic items come from it, because the Markdown has errors there. Entries whose wording differs from it are reported.
 Only SRD material (CC-BY-4.0) belongs in the output, never text from other books.
 
 Entry: k kind, n name, s subtitle, t Markdown text; spells also lv, sc (school), cl (classes), co, ri; monsters sb (statblock), cr.
 """
-import io, json, re, sys
+import difflib, io, json, re, sys
 from pathlib import Path
 
 SRC, OUT = Path(sys.argv[1]), Path(sys.argv[2])
 E = []
 PDF = io.open(sys.argv[3], encoding='utf-8').read().replace('\f', '\n').replace('’', "'")
 PDF = re.sub(r'\n\s*(\d+ )?System Reference Document 5\.2\.1( \d+)?\s*\n', '\n', PDF)
+PDF = re.sub(r'\n[ \t]*[1-3]\d\d[ \t]*(?=\n)', '', PDF)   # page numbers
 CONDS = 'Blinded Charmed Deafened Exhaustion Frightened Grappled Incapacitated Invisible Paralyzed Petrified Poisoned Prone Restrained Stunned Unconscious'.split()
 
 def read(name):
@@ -69,9 +70,9 @@ chapter(read('06_Equipment'), 'Equipment', deep={'Properties': 'rule', 'Mastery 
 
 # ---- weapons and armor, one entry per table row ----
 eq = read('06_Equipment')
-for cap, tab in re.findall(r'^Table: *((?:Simple|Martial) .+?)\n+((?:\|.*\n)+)', eq, flags=re.M):
+for cap, tab in re.findall(r'^Table: *((?:Simple|Martial|Light Armor|Medium Armor|Heavy Armor|Shield) .+?)\n+((?:\|.*\n)+)', eq, flags=re.M):
     rows = [[c.strip() for c in l.strip('|').split('|')] for l in tab.strip().split('\n')]
-    for r in rows[2:]: add('gear', r[0], cap.strip().rstrip('s'), '\n'.join(f'- **{h}:** {v}' for h, v in zip(rows[0][1:], r[1:])))
+    for r in rows[2:]: add('gear', r[0], re.sub(r' \(.*', '', cap).strip().rstrip('s'), '\n'.join(f'- **{h}:** {v}' for h, v in zip(rows[0][1:], r[1:])))
 
 # ---- spells ----
 sp = read('07_Spells'); head, desc = sp.split('## Spell Descriptions', 1)
@@ -83,7 +84,10 @@ for lv, n, body in tree(desc):
     if lv < 4 and not m: continue
     if not m:
         E[-1]['t'] += '\n\n**' + n + '**\n\n' + text(body); continue
+    body = re.sub(r'(?<!\n) *(\*\*(?:Range|Components?|Duration):\*\*)', r'\n\n\1', body)
+    m = re.search(re.escape(m.group(0)), body) and re.search(r'^[*_]+(?:Level (\d) (' + SCHOOLS + r')|(' + SCHOOLS + r') Cantrip) *\((.+?)\)[*_]*$', body, flags=re.M)
     f = {a: b.strip() for a, b in re.findall(r'^\*\*(Casting Time|Range|Components?|Duration):\*\* *(.+)$', body, flags=re.M)}
+    assert {'Casting Time', 'Range', 'Duration'} <= set(f), n
     add('spell', n, ('Level ' + m.group(1) + ' ' + m.group(2)) if m.group(1) else m.group(3) + ' cantrip', body[:m.start()] + '*' + m.group(4) + '*' + body[m.end():],
         lv=int(m.group(1) or 0), sc=m.group(2) or m.group(3), cl=[c.strip() for c in m.group(4).split(',')], co=int(f.get('Duration', '').startswith('Concentration')), ri=int('Ritual' in f.get('Casting Time', '')))
 
@@ -92,9 +96,28 @@ mi = read('10_MagicItems'); cut = re.search(r'^## .*Magic Items A.Z.*$', mi, fla
 chapter(mi[:cut.start()], 'Magic Items')
 for lv, n, body in tree(mi[cut.start():]):
     if lv < 4: continue
-    m = re.match(r'\s*[*_]+(.+?)[*_]+\s*\n', body)
+    m = re.match(r'\s*[*_]+([^*_]+)[*_]+', body)
     if m and re.search(r'Common|Uncommon|Rare|Legendary|Artifact|Varies', m.group(1), flags=re.I): add('item', n, m.group(1), body[m.end():])
     else: E[-1]['t'] += '\n\n**' + n + '**\n\n' + text(body)
+
+RAR = r'(?:Common|Uncommon|Rare|Very Rare|Legendary|Artifact|Rarity Varies)'
+_i = list(re.finditer(r"\n([A-Z][^\n]{3,70})\n((?:Weapon|Armor|Wondrous Item|Ring|Rod|Staff|Wand|Potion|Scroll)\b[^\n]*?,\s" + RAR + r"[^.]*?)\n(?=[A-Z])", PDF))
+_have = {e['n'].replace('’', "'") for e in E if e['k'] == 'item'}
+for _x, m in enumerate(_i):
+    if m.group(1) in _have: continue
+    t = PDF[m.end():_i[_x + 1].start()] if _x + 1 < len(_i) else ''
+    paras = [re.sub(r'(?<=[a-z])- (?=[a-z])', '', re.sub(r'\s+', ' ', x)) for x in re.split(r'(?<=[.:)])\s*\n\s*', t.strip())]
+    if m.group(1) == 'Hat of Many Spells':   # its table is scrambled in the text file
+        i = next(i for i, x in enumerate(paras) if x.startswith('1d100 ')); x = ' '.join(paras[i:])
+        for a in ('1d100 Effect 01–50 51–55 ', '56–60 ', '61–65 66–70 ', '71–75 ', '76–80 81–85 ', '1d100 86–90 91–95 96 – 0 0 Effect '):
+            assert a in x, a; x = x.replace(a, '@@')
+        starts = ('You have the Stunned', 'You suffer', 'A creature appears', 'A vertical', 'You pull a magic')
+        for a in starts: assert x.count(a) == 1, a; x = x.replace(a, '@@' + a)
+        rows = [y.strip() for y in x.split('@@') if y.strip()]; rolls = '01–50 51–55 56–60 61–65 66–70 71–75 76–80 81–85 86–90 91–95 96–00'.split(); assert len(rows) == len(rolls), rows
+        paras[i:] = ['| 1d100 | Effect |\n| --- | --- |\n' + '\n'.join(f'| {a} | {b} |' for a, b in zip(rolls, rows))]
+    paras = [re.sub(r"^((?:[A-Z][\w'-]*|of|the|and)(?: (?:[A-Z(][\w'-]*|\d+-\w+|of|the|and|Only\)))*\)?\.) (?=[A-Z])", r'***\1*** ', x) for x in paras]
+    print('item from the PDF:', m.group(1))
+    add('item', m.group(1), re.sub(r'\s+', ' ', m.group(2)), '\n\n'.join(paras))
 
 # ---- classes, species, backgrounds, feats ----
 for p in sorted((SRC / '03_Classes').glob('*.md')):
@@ -127,24 +150,56 @@ for lv, n, body in tree(read('05_Feats')):
 # ---- monsters ----
 _h = [(m.start(), m.group(1).strip(), m.group(2)) for m in re.finditer(r'\n([A-Z][^\n]{2,50})\n((?:Tiny|Small|Medium|Large|Huge|Gargantuan)[^\n]*, [A-Z][^\n]*)\n', PDF)]
 BLOCK = {h[1]: (h[2], PDF[h[0]:_h[i + 1][0] if i + 1 < len(_h) else None]) for i, h in enumerate(_h)}
-def from_pdf(n, sb):
-    b = BLOCK[n.replace('’', "'")][1]
-    line = lambda t: re.sub(r'\s+', ' ', t).strip()
-    if 'reactions' not in sb and '\nReactions\n' in b:
-        t = re.split(r'\n(?:Legendary Actions|Bonus Actions)\n', b.split('\nReactions\n', 1)[1])[0]; t = t[:t.rindex('.') + 1]
-        f = re.split(r'(?:^|\n)([A-Z][\w\' ]+(?: \([^)]+\))?)\. (?=Trigger:)', t)
-        sb['reactions'] = [{'name': f[i], 'text': re.sub(r'(Trigger|Response|Failure|Success|\w+ Saving Throw):', r'*\1:*', line(f[i + 1]))} for i in range(1, len(f), 2)]
-        assert sb['reactions'], n
-    m = re.search(r'\nCoven Magic\. ([^\n]+(?:\n+[a-z(][^\n]*)*)', b)
-    if m and not any(f['name'] == 'Coven Magic' for f in sb.get('traits', [])): sb.setdefault('traits', []).insert(0, {'name': 'Coven Magic', 'text': line(m.group(1))})
-    m = re.search(r'\n(Legendary Action Uses: .*?each of its turns\.)', b, flags=re.S)
-    if m and 'legendary' in sb: sb['legendaryIntro'] = line(m.group(1))
-# "Hit:" is missing in the Markdown
-def hit(t): return re.sub(r'(Attack Roll:?\*?:?\*? *[+−-]\d+[^.]*?(?:reach|range)[^.]*? ft\.)(?: or range [\d/]+ ft\.)?( )(?!\*?Hit)', lambda m: m.group(0).rstrip() + ' *Hit:* ', t)
+LABELS = 'Skills|Vulnerabilities|Resistances|Immunities|Gear|Senses|Languages|CR'
+SAVES = {'Mastiff': {'wis': '+3'}, 'Swarm of Rats': {'dex': '+2'}}   # wrong in the Markdown
+one = lambda t: re.sub(r'\s+', ' ', t).strip()
+HEADS = r'\n(Traits|Actions|Bonus Actions|Reactions|Legendary Actions)(?=\n)'
+def pdf_top(n):
+    t = one(re.split(HEADS, BLOCK[n.replace('’', "'")][1])[0])
+    g = {k: re.search(p, t).group(1).replace('−', '-') for k, p in (('ac', r'AC (\d+)'), ('init', r'Initiative ([+−-]\d+ \(\d+\))'), ('hp', r'HP (\d+ \([^)]*\))'), ('speed', r'Speed (.+?) (?=Initiative|MOD|HP|AC |Str |Skills |Senses )'))}
+    for k, v in re.findall(r'\b(' + LABELS + r') (.+?)(?= (?:' + LABELS + r') |$)', t): g.setdefault(k, v)
+    return g
+# Texts from the PDF, split at the feature names that the Markdown knows; its italics (spell names) are kept.
+def pdf_texts(n, sb):
+    p = re.split(HEADS, BLOCK[n.replace('’', "'")][1])
+    known = [f for k in SEC.values() for f in sb.get(k, [])]
+    out = {}
+    for i in range(1, len(p), 2):
+        key, t = SEC[p[i]], '\n' + p[i + 1]
+        names = [re.escape(re.sub(r'(\d)-(\d)', r'\1–\2', f['name'].replace('’', "'"))).replace('\\ ', r'\s+').replace('\\–', '–') for f in known]
+        if names: t = re.sub(r'\. (?=(?:' + '|'.join(names) + r')\. [\w ]+ (?:Attack Roll|Saving Throw):)', '.\n', t)
+        q = re.split(r'\n+\s*(' + '|'.join(sorted(set(names), key=len, reverse=True) + [r"[A-Z][\w' -]+(?: \([^)]+\))?(?=\. Trigger:)", r'Coven Magic', r'Ink Cloud \(1/Day\)', r'Compression|Water Breathing|Tentacles']) + r')\.\s', t)
+        if one(q[0]):
+            assert key == 'legendary', (n, key, q[0][:80]); out['legendaryIntro'] = one(q[0])
+        out[key] = []
+        for j in range(1, len(q), 2): out[key].append({'name': one(q[j]), 'text': q[j + 1]})
+    last = out[list(k for k in out if k != 'legendaryIntro')[-1]][-1]   # headings of the next group end up in the last text
+    m = re.search(r'((?:(?:\n\s*\n|(?<=\.)\n)\s*[A-Z][\w\' –-]{2,45})+)\s*$', last['text'])
+    if m and ':' not in m.group(1): last['text'] = last['text'][:m.start()]; TAILS.append(one(m.group(1)))
+    it = {re.sub(r'\W+$', '', x) for f in known for x in re.findall(r'(?<!\*)\*([A-Z][^*:]{2,40})\*(?!\*)', f['text'])}
+    MD = {re.sub(r'\W', '', f['name']): f['text'] for f in known}
+    for k, L in out.items():
+        if k == 'legendaryIntro': continue
+        for f in L:
+            t = re.sub(r'\s*\n*\s*\b(At Will|\d/Day(?: Each)?):\s*', r'\n@@\1:@ ', f['text'])
+            t = '\n'.join(one(x) for x in t.split('\n@@')[:1]) + ''.join('\n\n- **' + one(x).replace(':@', ':**', 1) for x in t.split('\n@@')[1:]) if '\n@@' in t else one(t)
+            t = re.sub(r'\b((?:Melee or Ranged|Melee|Ranged) Attack Roll|(?:Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) Saving Throw|Hit or Miss|Failure or Success|(?:First |Second |Third )?(?:Failure|Success)|Hit|Miss|Trigger|Response):', r'*\1:*', t)
+            t = rejoin(t, MD.get(re.sub(r'\W', '', f['name']), ''))
+            for x in sorted(it | (SPELLS if '- **' in t else set()), key=len, reverse=True): t = re.sub(r'(?<![*\w])' + re.escape(x) + r'(?![*\w])', lambda m: '*' + m.group(0) + '*' if t[:m.start()].count('*') % 2 == 0 else m.group(0), t)
+            f['text'] = t.replace('−', '-')
+    return out
+TAILS, LOST = [], []
+# Words that a line break in the PDF split or glued together ('tar get', '5-footwide') are taken from the Markdown.
+def rejoin(t, md):
+    a, b = t.split(' '), re.sub(r'[*]', '', md.replace('’', "'")).split(); sq = lambda x: re.sub(r'[^a-z0-9]', '', ''.join(x).lower()); out = []
+    ka, kb = [sq([x]) for x in a], [sq([x]) for x in b]
+    for op, i, j, k, l in difflib.SequenceMatcher(None, ka, kb, autojunk=False).get_opcodes(): out += b[k:l] if op == 'replace' and sq(a[i:j]) == sq(b[k:l]) and '\n' not in ''.join(a[i:j]) else a[i:j]
+    return ' '.join(out)
+SPELLS = {e['n'].replace('’', "'") for e in E if e['k'] == 'spell'}
 SEC = {'Traits': 'traits', 'Actions': 'actions', 'Bonus Actions': 'bonus', 'Reactions': 'reactions', 'Legendary Actions': 'legendary'}
 def features(t):
     p = re.split(r'^\*\*\*(.+?)\*\*\*', t, flags=re.M)
-    return text(p[0]), [{'name': title(p[i]).rstrip('.'), 'text': hit(text(p[i + 1]))} for i in range(1, len(p), 2)]
+    return text(p[0]), [{'name': title(p[i]).rstrip('.'), 'text': text(p[i + 1])} for i in range(1, len(p), 2)]
 for src, sub in (('12_MonstersA-Z', ''), ('13_Animals', 'Animal')):
     for part in re.split(r'^## +', read(src), flags=re.M)[1:]:
         n, body = part.split('\n', 1); n = title(n)
@@ -155,25 +210,37 @@ for src, sub in (('12_MonstersA-Z', ''), ('13_Animals', 'Animal')):
         g = {a.strip(): b.strip() for a, b in re.findall(r'^- \*\*([A-Za-z ]+?):?\*\*:? *(.+)$', top, flags=re.M)}
         ab = {a.lower(): (int(b), c, d) for a, b, c, d in re.findall(r'^\| *(STR|DEX|CON|INT|WIS|CHA) *\| *(\d+) *\| *(\S+) *\| *(\S+) *\|', top, flags=re.M)}
         assert len(ab) == 6, n
+        ab = {a: (v[0], v[1], SAVES.get(n, {}).get(a, v[2])) for a, v in ab.items()}; pt = pdf_top(n); g = {**pt, 'CR': pt['CR']}
         imm = [x.strip() for x in re.split(r'[;,]', g.get('Immunities', '')) if x.strip()]
         cr = re.match(r'[\d/]+', g['CR']).group(0)
-        sb = {'name': n, 'size': size.group(1), 'type': size.group(2), 'alignment': align.strip(), 'ac': g['Armor Class'], 'hp': g['Hit Points'], 'speed': g['Speed'],
-              'init': g['Initiative'], **{a: v[0] for a, v in ab.items()}, 'saves': ', '.join(f'{a.capitalize()} {v[2]}' for a, v in ab.items() if v[1].replace('−', '-') != v[2].replace('−', '-')),
+        sb = {'name': n, 'size': size.group(1), 'type': size.group(2), 'alignment': align.strip(), 'ac': g['ac'], 'hp': g['hp'], 'speed': g['speed'],
+              'init': g['init'], **{a: v[0] for a, v in ab.items()}, 'saves': ', '.join(f'{a.capitalize()} {v[2]}' for a, v in ab.items() if v[1].replace('−', '-') != v[2].replace('−', '-')),
               'skills': g.get('Skills', ''), 'vuln': g.get('Vulnerabilities', ''), 'resist': g.get('Resistances', ''),
               'immune': ', '.join(x for x in imm if x not in CONDS), 'condImmune': ', '.join(x for x in imm if x in CONDS),
               'senses': re.sub(r'Passive Perception', 'passive Perception', g.get('Senses', '')).replace(';', ','), 'languages': g.get('Languages', '') or '—', 'cr': cr}
         for i in range(1, len(secs), 2):
-            intro, f = features(secs[i + 1]); key = SEC[secs[i].strip()]; sb[key] = f
-            if intro: sb['legendaryIntro' if key == 'legendary' else 'lair'] = intro
-        from_pdf(n, sb)
+            sb[SEC[secs[i].strip()]] = features(secs[i + 1])[1]
+        for k in ('traits', 'actions', 'bonus', 'reactions', 'legendary'): sb.setdefault(k, [])
+        names = {f['name'] for k in SEC.values() for f in sb[k]}; sb.update({**{k: [] for k in SEC.values()}, **pdf_texts(n, {k: v for k, v in sb.items() if v != []})})
+        lost = {re.sub(r'\W', '', x) for x in names} - {re.sub(r'\W', '', f['name']) for k in SEC.values() for f in sb[k]}
+        if lost: LOST.append((n, lost))
         if g.get('Gear'): sb.setdefault('traits', []).append({'name': 'Gear', 'text': g['Gear']})
         add('monster', n, f"{kind} · CR {cr}", '', cr=cr, sb={a: b for a, b in sb.items() if b not in ('', [])}, **({'an': 1} if re.search(r'\bBeast\b', kind) else {}))
 
 # The Markdown has no Octopus.
-_o = BLOCK['Octopus'][1]; _f = lambda n: re.sub(r'\s+', ' ', re.search(r'\n' + re.escape(n) + r'\. ((?:.|\n)+?\.)(?=\n)', _o).group(1))
-add('monster', 'Octopus', 'Small Beast · CR 0', '', cr='0', an=1, sb={'name': 'Octopus', 'size': 'Small', 'type': 'Beast', 'alignment': 'Unaligned', 'ac': '12', 'hp': '3 (1d6)', 'speed': '5 ft., Swim 30 ft.', 'init': '+2 (12)',
-    'str': 4, 'dex': 15, 'con': 11, 'int': 3, 'wis': 10, 'cha': 4, 'skills': 'Perception +2, Stealth +6', 'senses': 'Darkvision 30 ft., passive Perception 12', 'languages': '—', 'cr': '0',
-    'traits': [{'name': x, 'text': _f(x)} for x in ('Compression', 'Water Breathing')], 'actions': [{'name': 'Tentacles', 'text': hit(_f('Tentacles')).replace('Hit: ', '*Hit:* ', 1)}], 'reactions': [{'name': 'Ink Cloud (1/Day)', 'text': _f('Ink Cloud (1/Day)')}]})
+_g = pdf_top('Octopus')
+add('monster', 'Octopus', 'Small Beast · CR 0', '', cr='0', an=1, sb={'name': 'Octopus', 'size': 'Small', 'type': 'Beast', 'alignment': 'Unaligned', **{k: _g[k] for k in ('ac', 'hp', 'speed', 'init')},
+    'str': 4, 'dex': 15, 'con': 11, 'int': 3, 'wis': 10, 'cha': 4, 'skills': _g['Skills'], 'senses': _g['Senses'].replace('; Passive', ', passive'), 'languages': '—', 'cr': '0', **pdf_texts('Octopus', {'traits': [{'name': 'Compression', 'text': ''}]})})
+
+for e in E:
+    if e['n'] == 'Druid Spell List':
+        L = sorted(x['n'] for x in E if x['k'] == 'spell' and x['lv'] == 0 and 'Druid' in x['cl'])
+        a, b = re.search(r'(\| *School *\| *Special *\|\n)(\|[-| :]+\|\n)((?:\|.*\n?)+)', e['t']).span(); rows = [x for x in e['t'][a:b].strip().split('\n')[2:] if re.search(r'\w', x)]
+        assert len(rows) == len(L); e['t'] = e['t'][:a] + '| Spell | School | Special |\n| --- | --- | --- |\n' + '\n'.join('| ' + n + ' ' + x for n, x in zip(L, rows)) + '\n' + e['t'][b:]
+for e in E:
+    t = json.dumps(e, ensure_ascii=False); assert not re.search(r'XPHB|Hitom|Hitazard|\de/Day|Alternate \?|Choose \?', t), (e['n'], re.search(r'.{30}(XPHB|Hitom|Hitazard|\de/Day|\?).{20}', t))
+assert not LOST, LOST
+print('cut from the end of monsters:', sorted(set(TAILS)))
 
 # the same text twice (a glossary entry that only repeats a heading) is one entry
 seen = set(); L = []
@@ -181,7 +248,9 @@ for e in E:
     key = (e['k'], e['n'], e['s'])
     if key in seen: continue
     seen.add(key); L.append(e)
-OUT.write_text(json.dumps({'v': 'SRD 5.2.1', 'e': L}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8', newline='\n')
+js = json.dumps({'v': 'SRD 5.2.1', 'e': L}, ensure_ascii=False, separators=(',', ':'))
+js = re.sub(r'(\d)-?foot-?(wide|long|high|deep|radius|square|diameter|by)\b', r'\1-foot-\2', js); js = re.sub(r'(\d)foot\b', r'\1-foot', js); js = re.sub(r'\b(ver|Glos)- (sion|sary)', r'\1\2', js)
+OUT.write_text(js, encoding='utf-8', newline='\n')
 print({k: sum(e['k'] == k for e in L) for k in dict.fromkeys(e['k'] for e in L)}, OUT.stat().st_size, 'bytes')
 
 # ---- check against the official text ----

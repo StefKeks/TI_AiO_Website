@@ -8,10 +8,12 @@ WORK=$(mktemp -d); cp "$SRC"/*.php "$SRC"/index.html "$SRC"/srd.json "$WORK"/; c
 
 for f in *.php; do php -l "$f"; done
 sed -n '/^<script>$/,/^<\/script>$/p' index.html | sed '1d;$d' > /tmp/dnd-app.js
-node --check /tmp/dnd-app.js && echo "index.html script: syntax OK"
+node --check /tmp/dnd-app.js   # on its own line: "x && echo" would not stop the script when x fails
+echo "index.html script: syntax OK"
 
-jq -e '([.e[].k] | group_by(.) | map({(.[0]): length}) | add) as $n | $n.condition == 15 and $n.spell > 300 and $n.monster > 300
-  and all(.e[]; (.n | length) > 0 and ((.t | length) > 0 or .sb != null))' srd.json >/dev/null && echo "srd.json: complete"
+jq -e '([.e[].k] | group_by(.) | map({(.[0]): length}) | add) as $n | $n.condition == 15 and $n.spell == 339 and $n.monster == 330 and $n.item == 258
+  and all(.e[]; (.n | length) > 0 and ((.t | length) > 0 or .sb != null))' srd.json >/dev/null
+echo "srd.json: complete"
 
 php -S 127.0.0.1:8099 >/tmp/dnd-php.log 2>&1 &
 SERVER=$!
@@ -258,12 +260,15 @@ call bob load; check "...but not what players read" 200 ".items[\"$WH\"].body ==
 # Rules lookup: names with links from D&D Beyond
 call nobody refs_get;                             check "names need a login" 401
 call alice refs '{"op":"import","rows":[{"k":"spell","n":"Aid","s":"PHB"}]}'; check "players can't add names" 403
+call dm refs '{"op":"import","rows":[{"n":"Foo"}]}'; check "no names while a campaign has no DM password" 403
+curl -s -H 'Content-Type: application/json' -d '{"password":"cosdmpw12"}' "http://127.0.0.1:8099/api.php?c=cos&action=dm_setup" >/dev/null
 LONG=$(printf 'x%.0s' $(seq 90))
 call dm refs "{\"op\":\"import\",\"rows\":[{\"k\":\"spell\",\"n\":\"Aid\",\"s\":\"PHB\",\"u\":\"https://www.dndbeyond.com/spells/1-aid\",\"t\":\"book text\"},{\"k\":\"nope\",\"n\":\"Foo\",\"u\":\"javascript:alert(1)\"},{\"n\":\"$LONG\"},\"x\"]}"
 check "DM adds names: only name, kind, book and a D&D Beyond link are kept" 200 '.refs == [{"k":"spell","n":"Aid","s":"PHB","u":"https://www.dndbeyond.com/spells/1-aid"},{"k":"rule","n":"Foo","s":"Other","u":""}]'
 call dm refs '{"op":"import","rows":[{"k":"spell","n":"AID","s":"PHB"}]}'; check "...the same name again replaces it" 200 '(.refs | length) == 2'
 call dm refs '{"op":"import","rows":[]}';         check "...nothing to add" 400
 call dm refs '{"op":"delete","s":"Other"}';       check "...and removes a book" 200 '(.refs | length) == 1'
+B1=$(ls data/refs-backup.php 2>/dev/null | wc -l); [ "$B1" = 1 ] && echo "ok   the names before the last change are kept" || { echo "FAIL names backup"; fails=$((fails+1)); }
 call alice refs_get;                              check "players find the names" 200 '.refs[0].n == "AID"'
 
 # DM screen, view as player, last visit

@@ -107,6 +107,8 @@ function change_refs(callable $fn): array {
         $r = array_values($fn(read_refs()));
         if (count($r) > 20000) fail('That is more than 20,000 names: delete a book first');
         $json = GUARD . json_encode($r, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        // The list is shared by all campaigns, so the last state is kept next to it.
+        if (is_file(refs_file())) @copy(refs_file(), DATA_DIR . '/refs-backup.php');
         $tmp = refs_file() . '.tmp';
         if (@file_put_contents($tmp, $json) !== strlen($json) || !@rename($tmp, refs_file())) { @unlink($tmp); fail('The server could not save the names', 500); }
         return $r;
@@ -728,6 +730,8 @@ switch ($action) {
     case 'refs':
         // DM: add names (the same kind and name from the same book is replaced), or delete a book.
         need_dm($isDm);
+        // An unclaimed campaign can be claimed by anyone: its DM must not reach the list of the others.
+        foreach (array_keys(CAMPAIGNS) as $k) if (empty(read_store($k)['config']['dmHash'])) fail('First set a DM password for every campaign on this site', 403);
         $op = (string)($in['op'] ?? '');
         if ($op === 'import') {
             $rows = array_filter(array_map('clean_ref', array_slice((array)($in['rows'] ?? []), 0, 20000)));

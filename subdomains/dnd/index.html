@@ -680,7 +680,7 @@ function viewSB(id){const it=S.items[id];
 function sbForm(){const v=SBE,inp=(k,l,ph='')=>`<div><label>${l}</label><input data-k="${k}" value="${esc(v[k]??'')}" placeholder="${esc(ph)}"></div>`;
   $('#sbForm').innerHTML=`${inp('name','Name')}
   <div class="grid2"><div><label>Size</label><select data-k="size">${['Tiny','Small','Medium','Large','Huge','Gargantuan'].map(z=>`<option ${v.size===z?'selected':''}>${z}</option>`).join('')}</select></div>
-    ${inp('type','Type','humanoid (any race), beast…')}${inp('alignment','Alignment')}${inp('ac','Armor Class','15 (chain shirt, shield)')}${inp('hp','Hit Points','11 (2d8 + 2)')}${inp('speed','Speed','30 ft., climb 20 ft.')}</div>
+    ${inp('type','Type','humanoid (any race), beast…')}${inp('alignment','Alignment')}${inp('ac','Armor Class','15 (chain shirt, shield)')}${inp('init','Initiative','empty: from Dexterity')}${inp('hp','Hit Points','11 (2d8 + 2)')}${inp('speed','Speed','30 ft., climb 20 ft.')}</div>
   <label>Ability scores</label><div class="sb-abil-in">${ABIL.map(a=>`<div><span>${a.toUpperCase()}</span><input type="number" data-k="${a}" value="${+v[a]||10}" min="1" max="30"></div>`).join('')}</div>
   <div class="grid2">${SB_LINES.map(([k,l,ph])=>inp(k,l,ph)).join('')}
     <div><label>Challenge</label><select data-k="cr">${CRS.map(c=>`<option ${String(v.cr)===c?'selected':''}>${c}</option>`).join('')}</select></div></div>
@@ -1158,8 +1158,10 @@ const RULES_AT_HAND=['Cover','Concentration','Death Saving Throw','Opportunity A
 const RU={e:null,by:null,q:'',kind:'',f:{},sel:null,back:[]};
 let ruLoading=null;
 function loadRules(){return ruLoading??=(async()=>{
-  const [d,r]=await Promise.all([fetch('srd.json?v=1').then(x=>{if(!x.ok)throw new Error('The rules could not be loaded');return x.json()}),api('refs_get').catch(()=>({refs:[]}))]);
-  RU.srd=d.e;RU.refs=r.refs||[];ruleIndex()})().catch(e=>{ruLoading=null;throw e})}
+  const [d,r]=await Promise.all([fetch('srd.json?v=2').then(x=>{if(!x.ok)throw new Error('The rules could not be loaded');return x.json()}),api('refs_get').catch(e=>({refs:[],error:e.message}))]);
+  RU.srd=d.e;RU.refs=r.refs||[];RU.fail=r.error||'';ruleIndex()})().catch(e=>{ruLoading=null;throw e})}
+// The names did not load the first time: try again whenever the lookup is opened.
+async function refsRetry(){if(!RU.fail)return;try{RU.refs=(await api('refs_get')).refs||[];RU.fail='';ruleIndex()}catch(e){RU.fail=e.message}}
 // One list: a name from D&D Beyond that is also in the SRD only adds the link to the SRD entry.
 function ruleIndex(){const key=e=>e.k+'|'+e.n.toLowerCase().replace(/’/g,"'"),m=new Map();RU.e=RU.srd.map(e=>({...e}));
   for(const e of RU.e){const k=key(e);if(!m.has(k))m.set(k,e)}
@@ -1174,24 +1176,27 @@ function ruleSearch(q,kind,f={}){q=q.trim().toLowerCase().replace(/’/g,"'");co
   for(const e of [...houseRules(),...RU.e]){if((kind&&e.k!==kind)||!ruleMay(e))continue;
     if(kind==='spell'&&((f.lv&&String(e.lv)!==f.lv)||(f.cl&&!(e.cl||[]).includes(f.cl))))continue;
     if(kind==='monster'&&f.cr&&e.cr!==f.cr)continue;
-    if(kind==='item'&&f.ra&&!new RegExp('(?<!very )\\b'+f.ra+'\\b','i').test(e.s||''))continue;
+    if(kind==='item'&&f.ra&&!new RegExp('\\b'+f.ra+'\\b','i').test(f.ra==='Rare'?(e.s||'').replace(/very rare/gi,''):e.s||''))continue;
     let p=0;if(q){p=e.l===q?6:e.l.startsWith(q)?5:w.every(x=>(' '+e.l).includes(' '+x))?4:w.every(x=>e.l.includes(x))?3:w.every(x=>(e.l+' '+(e.s||'').toLowerCase()).includes(x))?2:q.length>2&&(e.t||'').toLowerCase().includes(q)?1:0;if(!p)continue}
     out.push([p,e])}
   return out.sort((a,b)=>b[0]-a[0]||(q?kindRank(a[1].k)-kindRank(b[1].k):0)||a[1].n.localeCompare(b[1].n)).map(x=>x[1])}
 const ruleA=(n,label)=>`<a class="rl" href="#" data-r="${esc(n)}">${esc(label||n)}</a>`;
 // Conditions, and spells in italics, become links in rule texts and statblocks.
 function linkRules(t,self){return String(t||'').replace(new RegExp('\\b('+COND.join('|')+')\\b','g'),m=>m===self?m:ruleA(m))
-  .replace(/(?<!\*)\*([A-Z][^*\n:<]{2,40})\*(?!\*)/g,(m,n)=>(RU.by?.get(n.toLowerCase().replace(/’/g,"'"))||[]).some(e=>e.k==='spell'||e.k==='item')?'*'+ruleA(n)+'*':m)}
+  .replace(/(^|[^*])\*([A-Z][^*\n:<]{2,40})\*(?!\*)/g,(m,p,n)=>(RU.by?.get(n.toLowerCase().replace(/’/g,"'"))||[]).some(e=>e.k==='spell'||e.k==='item')?p+'*'+ruleA(n)+'*':m)}
 const ruleChips=()=>`<div class="rl-chips">${[...COND,...RULES_AT_HAND].map(n=>`<a class="rl" href="#" data-r="${n}">${n}</a>`).join('')}</div>`;
 const ddbSearch=n=>'https://www.dndbeyond.com/search?q='+encodeURIComponent(n);
-function rulesBox(){let b=$('#rl');if(!b){b=document.createElement('div');b.id='rl';b.hidden=true;document.body.append(b);
-    b.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();rulesHide()}})}return b}
+function rulesBox(){let b=$('#rl');if(!b){b=document.createElement('div');b.id='rl';b.hidden=true;document.body.append(b)}return b}
+const rulesReset=()=>{RU.q='';RU.kind='';RU.f={};RU.sel=null;RU.back=[];rulesHide()};
+const rulesCover=()=>innerWidth<=800||!!$('#rl')?.classList.contains('wide');   // the panel hides the page
+document.addEventListener('keydown',e=>{const b=$('#rl');if(e.key==='Escape'&&b&&!b.hidden&&!$('#lp')&&!e.target.closest?.('#qn'))rulesHide()});
+document.addEventListener('click',e=>{if(rulesCover()&&e.target.closest?.('a[href^="#/"]'))rulesHide()});
 function rulesHide(){const b=$('#rl');if(b){b.hidden=true;b.innerHTML=''}}
 // Opens the box; without arguments as it was left. kind: only this kind of entry.
 async function rulesOpen(q,kind){if(q!==undefined){RU.q=q;RU.kind=kind||'';RU.f={};RU.sel=null;RU.back=[]}
   const b=rulesBox();b.hidden=false;
   if(!RU.e){b.innerHTML='<p class="muted">Loading the rules…</p>';try{await loadRules()}catch(e){b.innerHTML=`<div class="row" style="justify-content:space-between"><span>${esc(e.message)}</span><button class="small" onclick="rulesHide()">✕</button></div>`;return}if(b.hidden)return}
-  rulesDraw(true)}
+  rulesDraw(true);if(RU.fail)refsRetry().then(()=>{if(!RU.fail&&!b.hidden&&!RU.sel)rulesList()})}
 async function ruleShow(name){try{await loadRules()}catch(e){return toast(e.message)}
   const L=ruleNamed(name);if(!L.length)return rulesOpen(name);
   const b=rulesBox();if(b.hidden){RU.q='';RU.kind='';RU.back=[]}else if(RU.sel)RU.back.push(RU.sel);RU.sel=L[0];b.hidden=false;rulesDraw()}
@@ -1226,10 +1231,10 @@ function ruleHtml(e){const same=ruleNamed(e.n).filter(x=>x!==e&&x.id!==(e.id||0)
   ${e.in?`<p class="muted small">Also in: ${esc([...new Set(e.in)].join(', '))}</p>`:''}
   ${same.length?`<p class="muted small">Also called this: ${same.map((x,i)=>`<a href="#" onclick="event.preventDefault();RU.back.push(RU.sel);RU.sel=ruleNamed(RU.sel.n).filter(x=>x!==RU.sel&&x.id!==(RU.sel.id||0))[${i}];rulesDraw()">${KINDS[x.k][0]} ${esc(x.n)} (${esc(x.s||'')})</a>`).join(' · ')}</p>`:''}`}
 function ruleCopy(){const t='[[rule:'+RU.sel.n+']]';navigator.clipboard?.writeText(t).then(()=>toast('Copied '+t),()=>toast(t,8000))}
-function ruleEnemy(){addEnemy(RU.sel.sb,null);const e=ENC.enemies.find(x=>x.sb?.name===RU.sel.sb.name);toast(`${e?.count||1}× ${RU.sel.n} in the enemy list`,5000,'#/'+S.cid+'/'+(pageNow()==='combat'?'combat':'encounter'))}
+function ruleEnemy(){const run=S.combat&&pageNow()==='combat';if(run)cbtAdding=true;addEnemy(RU.sel.sb,null);const e=ENC.enemies.find(x=>x.sb?.name===RU.sel.sb.name);if(run)return toast(`${e?.count||1}× ${RU.sel.n}: press Add to bring it into the fight`,5000);toast(`${e?.count||1}× ${RU.sel.n} in the enemy list`,5000,'#/'+S.cid+'/'+(pageNow()==='combat'?'combat':'encounter'))}
 async function ruleNpc(){const e=RU.sel;try{let {item}=await api('save_item',{item:{type:'npc',title:e.n,body:'',fields:{race:e.sb.type},tags:[],date:null,access:'dm'}});
   item=(await api('statblock',{id:item.id,statblock:e.sb,public:false})).item;S.items[item.id]=item;if(idle())reroute();toast('Saved as a hidden NPC',5000,'#/'+S.cid+'/item/'+item.id)}catch(er){toast(er.message)}}
-function ruleToEditor(){if(!SBE||!confirm('Replace what is in the form with "'+RU.sel.n+'"?'))return;SBE={...blankSB(),...JSON.parse(JSON.stringify(RU.sel.sb))};dirty=true;sbForm();rulesHide()}
+function ruleToEditor(){if(!SBE||!confirm('Replace what is in the form with "'+RU.sel.n+'"?'))return;const keep=SBE.name;SBE={...blankSB(),...JSON.parse(JSON.stringify(RU.sel.sb))};if(keep)SBE.name=keep;dirty=true;sbForm();rulesHide()}
 document.addEventListener('click',e=>{const a=e.target.closest?.('a.rl');if(a){e.preventDefault();ruleShow(a.dataset.r)}});
 document.addEventListener('mouseover',e=>{const a=e.target.closest?.('a.rl');if(!a||a.title||!RU.e)return;const x=ruleNamed(a.dataset.r)[0];
   a.title=x?.t?x.n+': '+x.t.replace(/[*_|#]/g,'').replace(/\s+/g,' ').trim().slice(0,320)+(x.t.length>320?'…':''):'Look it up'});
@@ -1251,7 +1256,8 @@ function ddbLinks(html){const out=new Map(),doc=new DOMParser().parseFromString(
     const url='https://www.dndbeyond.com'+u.pathname+(p[0]==='sources'?u.hash:'');if(!out.has(k+n))out.set(k+n,{k,n,s,u:url})}
   return [...out.values()]}
 async function viewBooks(){if(!isDm())return shell('<p class="muted">This page is for the DM.</p>');
-  shell('<h1>📚 Names from D&D Beyond</h1><p class="muted">Loading…</p>');try{await loadRules()}catch(e){return toast(e.message)}if(pageNow()!=='books')return;
+  shell('<h1>📚 Names from D&D Beyond</h1><p class="muted">Loading…</p>');try{await loadRules();await refsRetry()}catch(e){return toast(e.message)}if(pageNow()!=='books')return;
+  if(RU.fail)return shell(`<h1>📚 Names from D&D Beyond</h1><p>The list could not be loaded: ${esc(RU.fail)}</p><button onclick="viewBooks()">Try again</button>`);
   const by={};for(const r of RU.refs)by[r.s]=(by[r.s]||0)+1;bkRows=[];
   shell(`<h1>📚 Names from D&D Beyond</h1>
   <p>The rules lookup has the free rules in full. For your books it can keep the <b>names, with links</b> that open D&D Beyond. Players read them there through your content sharing.</p>
@@ -1308,7 +1314,7 @@ function viewScreen(){if(!isDm())return shell('<p class="muted">The session scre
   </div>`)}
 
 // ---------- view as player (DM) ----------
-async function viewAs(on){if(dirty&&!confirm('Discard unsaved changes?'))return;dirty=false;S.asPlayer=on;qnHide();
+async function viewAs(on){if(dirty&&!confirm('Discard unsaved changes?'))return;dirty=false;S.asPlayer=on;qnHide();rulesReset();
   if(on&&['edit','new','statblock','screen','encounter','generate'].includes(pageNow())){history.replaceState(null,'','#/'+S.cid+'/');lastHash=location.hash}
   if(combatTimer){clearInterval(combatTimer);combatTimer=null}await boot()}
 
@@ -1580,7 +1586,7 @@ async function viewPicker(){qnHide();rulesHide();
 
 // Login for one campaign. Players: their own account (name + password), made once with the campaign password.
 // DM: the DM password (chosen at the first DM login). All of this goes with the move to TableTopPlatform (NOTES.md).
-function viewLogin(st){qnHide();rulesHide();
+function viewLogin(st){qnHide();rulesReset();
   const dm=S.loginAs==='dm'||(!S.loginAs&&!st.playersOpen);
   const reg=!dm&&S.loginAs==='new';
   const setup=dm&&st.dmSetup;
@@ -1613,7 +1619,7 @@ function newMonths(from,to){for(const s of document.querySelectorAll('select[id$
 function applyLoad(d){if(S.calendar&&(S.calendar.rev||0)!==(d.calendar.rev||0))newMonths(S.calendar.months,d.calendar.months);
   S.items=d.items&&!Array.isArray(d.items)?d.items:{};S.calendar=d.calendar;S.campaign=d.campaign;S.role=d.role;S.me=d.me;S.players=d.players;S.ddbParty=d.ddbParty;S.manualInv=!!d.manualInv;S.ddbCampaign=d.ddbCampaign;S.encounters=d.encounters||[];S.fights=d.fights||[];S.dmScreen=d.dmScreen}
 // Nothing chosen or typed in one campaign may turn up in another.
-function resetPages(){calView=null;ENC.party=null;encClear();cbtParty=null;cbtAddParty=[];cbtAdding=false;cbtSbIds=[];SCR.q='';SCR.open.clear();S.asPlayer=false;S.since=0;genState=null;for(const k in npcF)npcF[k]=''}
+function resetPages(){rulesReset();calView=null;ENC.party=null;encClear();cbtParty=null;cbtAddParty=[];cbtAdding=false;cbtSbIds=[];SCR.q='';SCR.open.clear();S.asPlayer=false;S.since=0;genState=null;for(const k in npcF)npcF[k]=''}
 let bootN=0;   // leaving while a campaign is loading: only the newest start may draw
 async function boot(){const n=++bootN;
   if(combatTimer){clearInterval(combatTimer);combatTimer=null}
