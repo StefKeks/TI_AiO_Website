@@ -27,9 +27,11 @@ jobs:
           server: ${{ secrets.FTP_HOST }}
           username: ${{ secrets.FTP_USER }}
           password: ${{ secrets.FTP_PASS }}
+          protocol: ftps
           local-dir: ./subdomains/dnd/
           server-dir: ./   # the FTP account starts in subdomains/dnd on the server
           exclude: |
             **/.git*
             **/.git*/**
             data/**
+            **/*.md
