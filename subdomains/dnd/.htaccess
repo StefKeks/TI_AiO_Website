@@ -3,4 +3,5 @@ Options -Indexes
 <IfModule mod_rewrite.c>
 RewriteEngine On
 RewriteRule ^data(/|$) - [F,L]
+RewriteRule \.md$ - [F,L]
 </IfModule>
