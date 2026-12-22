@@ -64,6 +64,26 @@ This uses the same unofficial, unauthenticated character-service endpoints as th
 - **🧮 Encounter calculator** (DM): 2024 rules / SRD 5.2. Each character adds the Low / Moderate / High XP budget for
   their level; the monsters' XP is summed without multipliers. "Start combat with these" takes the enemies over.
 
+## Rules lookup
+
+📖 Rules (or Ctrl+K) opens on every page, also during a fight: conditions, rules, spells, feats, classes, species, magic
+items, equipment and monsters, with filters for spell level and class, CR and rarity.
+
+- **In full on the site:** the SRD 5.2.1 (CC-BY-4.0), in `srd.json`. Nothing else belongs in that file.
+- **Books you own:** only names with links to D&D Beyond (DM: Settings → Names from D&D Beyond). Copy a book's table of
+  contents there and paste it; the page keeps names and links and drops the text. Players read the pages on D&D Beyond
+  through content sharing. The list is in `data/refs.php`, for all campaigns.
+- **House rules:** any journal entry with the tag `rule`.
+- Conditions in the fight, in statblocks and in rule texts are links. In notes: `[[rule:Grappled]]` or
+  `[[rule:Fireball|the spell]]`.
+- Monsters: the DM can add them to an encounter or save one as a hidden NPC. Players only find Beasts. That is to avoid
+  spoilers, not a secret: `srd.json` is a public file.
+- Rebuild `srd.json`: see the top of `.github/scripts/build-dnd-rules.py`.
+
+This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available
+at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International
+License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
 ## Files
 
 **index.html** is the whole front end on one page. **api.php** is a small JSON API; the campaign list is the

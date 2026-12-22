@@ -81,6 +81,38 @@ function protect_data_dir(): void {
     if (!is_file(DATA_DIR . '/.htaccess')) @file_put_contents(DATA_DIR . '/.htaccess', "Require all denied\nDeny from all\n");
 }
 
+// ---- names and links from D&D Beyond ----
+// For the rules lookup: what the group owns there, as names with links, never the text. One list for all campaigns of the
+// site, in its own file because the campaign stores are read every two seconds during a fight.
+const REF_KINDS = ['rule','condition','spell','monster','item','gear','class','origin','feat'];
+function refs_file(): string { return DATA_DIR . '/refs.php'; }
+function read_refs(): array {
+    if (!is_file(refs_file())) return [];
+    $r = json_decode(substr((string)file_get_contents(refs_file()), strlen(GUARD)), true);
+    return is_array($r) ? $r : fail('The list of names is damaged', 500);
+}
+function clean_ref($r): ?array {
+    if (!is_array($r)) return null;
+    $n = trim(preg_replace('~\s+~u', ' ', clean_str($r['n'] ?? '', 200)) ?? '');
+    if ($n === '' || mb_strlen($n) > 80) return null;   // longer than a name: not ours to keep
+    $u = clean_str($r['u'] ?? '', 300);
+    return ['k' => in_array($r['k'] ?? '', REF_KINDS, true) ? $r['k'] : 'rule', 'n' => $n, 's' => trim(clean_str($r['s'] ?? '', 80)) ?: 'Other',
+            'u' => preg_match('~^https://www\.dndbeyond\.com/[\w./#%?=&+-]+$~', $u) ? $u : ''];
+}
+function change_refs(callable $fn): array {
+    protect_data_dir();
+    $lock = fopen(DATA_DIR . '/.refs.lock', 'c');
+    flock($lock, LOCK_EX);
+    try {
+        $r = array_values($fn(read_refs()));
+        if (count($r) > 20000) fail('That is more than 20,000 names: delete a book first');
+        $json = GUARD . json_encode($r, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $tmp = refs_file() . '.tmp';
+        if (@file_put_contents($tmp, $json) !== strlen($json) || !@rename($tmp, refs_file())) { @unlink($tmp); fail('The server could not save the names', 500); }
+        return $r;
+    } finally { flock($lock, LOCK_UN); fclose($lock); }
+}
+
 // Run $fn with an exclusive lock on the campaign, persisting the store it modifies.
 // Without $backup it neither makes nor rotates a daily backup: for bookkeeping, so that days with only readers use up none.
 function mutate(string $cid, callable $fn, bool $backup = true) {
@@ -522,7 +554,7 @@ function combatant_from_item(array $it): array {
     $hp = isset($d['currentHp']) && !first_int($f['maxHp'] ?? '', 0) ? (int)$d['currentHp'] : $max;
     return [
         'id' => bin2hex(random_bytes(4)), 'side' => 'party', 'kind' => $it['type'], 'ref' => $it['id'], 'name' => $it['title'],
-        'init' => null, 'initBonus' => isset($d['init']) ? (int)$d['init'] : ($sb ? sb_mod($sb['dex'] ?? 10) : 0),
+        'init' => null, 'initBonus' => isset($d['init']) ? (int)$d['init'] : (trim((string)($sb['init'] ?? '')) !== '' ? first_int($sb['init']) : ($sb ? sb_mod($sb['dex'] ?? 10) : 0)),
         'ac' => first_int($f['ac'] ?? '', 0) ?: (int)($d['ac'] ?? 0) ?: first_int($sb['ac'] ?? '', 10),
         'hp' => $hp, 'maxHp' => $max, 'temp' => 0, 'saves' => $saves,
         'passive' => (int)($d['passive'] ?? 0) ?: (preg_match('~passive Perception (\d+)~i', (string)($sb['senses'] ?? ''), $m) ? (int)$m[1] : null),
@@ -654,7 +686,7 @@ if (!$user) fail('Not logged in', 401);
 $isDm = $role === 'dm';
 // "View as player": the DM reads what a player without any private entries would get. Reading only.
 if ($isDm && ($in['as'] ?? '') === 'player') {
-    if (!in_array($action, ['load', 'combat_get'], true)) fail('You are looking at the journal as a player. Leave that view to change something.', 403);
+    if (!in_array($action, ['load', 'combat_get', 'refs_get'], true)) fail('You are looking at the journal as a player. Leave that view to change something.', 403);
     $user = ['id' => '(player)', 'name' => 'Player', 'role' => 'player']; $role = 'player'; $isDm = false;
     unset($in['renew']);
 }
@@ -691,6 +723,26 @@ switch ($action) {
         $it = ((array)$s['items'])[(string)($in['id'] ?? '')] ?? null;
         if (!$it || !can_see($it, $user)) fail('No such entry', 404);
         out(['item' => present_item($it, $user)]);
+    case 'refs_get':
+        out(['refs' => read_refs()]);
+    case 'refs':
+        // DM: add names (the same kind and name from the same book is replaced), or delete a book.
+        need_dm($isDm);
+        $op = (string)($in['op'] ?? '');
+        if ($op === 'import') {
+            $rows = array_filter(array_map('clean_ref', array_slice((array)($in['rows'] ?? []), 0, 20000)));
+            if (!$rows) fail('No names found');
+            out(['refs' => change_refs(function (array $all) use ($rows) {
+                $by = [];
+                foreach ([...$all, ...$rows] as $r) $by[$r['k'] . '|' . $r['s'] . '|' . mb_strtolower($r['n'])] = $r;
+                return $by;
+            })]);
+        }
+        if ($op === 'delete') {
+            $book = (string)($in['s'] ?? '');
+            out(['refs' => change_refs(fn(array $all) => array_filter($all, fn($r) => $r['s'] !== $book))]);
+        }
+        fail('Unknown change');
     case 'encounter':
         // Prepared encounters (DM). 'save' replaces the one with the same id, else adds one.
         need_dm($isDm);
