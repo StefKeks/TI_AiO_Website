@@ -199,6 +199,63 @@ call dm combat "{\"op\":\"effect_remove\",\"cid\":\"$HC\",\"eid\":\"$X\"}"
 call dm combat "{\"op\":\"prev\",\"expect\":\"$HC\"}"; check "undo leaves removed effects removed" 200 "[.combat.list[] | select(.id==\"$HC\") | .effects[].label] == [\"Shield\"]"
 call dm combat '{"op":"end"}';  check "DM ends the combat" 200 '.combat == null'
 
+# Fight summary: only the DM gets it, with what the players never saw marked
+call dm load; check "the ended fight left a summary for the DM" 200 '(.fights | length) == 1 and .fights[0].rounds >= 2 and ([.fights[0].list[] | select(.name=="Hero") | .downs] == [1]) and ([.fights[0].list[] | select(.name=="Hero") | .taken] == [40])'; F=$(echo "$BODY" | jq -r '.fights[0].id')
+call alice load; check "...players don't get it" 200 '.fights == null and .encounters == null and .dmScreen == null'
+call alice fight_done "{\"id\":\"$F\"}"; check "...and can't dismiss it" 403
+call dm fight_done "{\"id\":\"$F\"}"; check "DM dismisses it" 200 '.fights == []'
+call dm combat '{"op":"start","party":[],"enemies":[{"name":"Lurker","count":1,"cr":"5"},{"name":"Rat","count":1}]}'; LU=$(echo "$BODY" | jq -r '.combat.list[] | select(.name=="Lurker") | .id')
+call dm combat "{\"op\":\"update\",\"cid\":\"$LU\",\"data\":{\"init\":-10}}"; call dm combat '{"op":"roll"}'; call dm combat '{"op":"begin"}'
+call dm combat "{\"op\":\"remove\",\"cid\":\"$LU\"}"; call alice combat_get; check "players don't learn of a removed hidden enemy" 200 '(tostring | contains("Lurker") | not)'
+call dm combat '{"op":"end"}'; check "...the DM's summary has it, marked as never seen" 200 '[.fights[-1].list[] | select(.name=="Lurker") | .seen, .cr] == [false, "5"]'
+call dm combat '{"op":"start","party":[],"enemies":[{"name":"Rat"}]}'; call dm combat '{"op":"end"}'; check "a fight that never began leaves no summary" 200 'has("fights") | not'
+
+# Saved encounters
+call alice encounter '{"op":"save","encounter":{"name":"x","enemies":[{"name":"y"}]}}'; check "players can't save encounters" 403
+call dm encounter '{"op":"save","encounter":{"name":"Bridge","enemies":[{"name":"Goblin","count":3,"cr":"1/4","ac":"15","hp":"7","sb":{"name":"Goblin","dex":14}}]}}'; check "DM saves an encounter" 200 '.encounters[0].enemies[0].count == 3 and .encounters[0].enemies[0].sb.dex == 14'; E=$(echo "$BODY" | jq -r .id)
+call dm encounter "{\"op\":\"save\",\"encounter\":{\"id\":\"$E\",\"name\":\"Bridge 2\",\"enemies\":[{\"name\":\"Ogre\"}]}}"; check "...changes it" 200 '(.encounters | length) == 1 and .encounters[0].name == "Bridge 2"'
+call dm encounter '{"op":"save","encounter":{"name":"Empty","enemies":[]}}'; check "an empty one is refused" 400
+call dm encounter "{\"op\":\"delete\",\"id\":\"$E\"}"; check "...deletes it" 200 '.encounters == []'
+
+# Reveal to players
+call dm save_item "$(item location Crypt dm)"; K=$(echo "$BODY" | jq -r .item.id)
+call dm log "{\"id\":\"$K\",\"op\":\"add\",\"data\":{\"text\":\"trap\",\"access\":\"dm\"}}"; KN=$(echo "$BODY" | jq -r '.item.log[0].id')
+call alice get_item "{\"id\":\"$K\"}"; check "a hidden entry can't be fetched by id" 404
+call dm patch_item "{\"id\":\"$K\",\"access\":\"all\"}"; check "DM reveals it" 200 '.item.revealedAt != null'
+call alice combat_get; check "players' pages hear of it" 200 ".reveals[-1].item == \"$K\" and .reveals[-1].title == \"Crypt\""
+call alice get_item "{\"id\":\"$K\"}"; check "...without the DM's note" 200 '.item.log == []'
+call dm log "{\"id\":\"$K\",\"op\":\"update\",\"note\":\"$KN\",\"data\":{\"access\":\"all\"}}"; check "DM reveals the note" 200 '.item.log[0].revealedAt != null and .item.log[0].text == "trap"'
+call alice combat_get; check "...players hear of that too" 200 '.reveals[-1].what == "note"'
+call dm patch_item "{\"id\":\"$K\",\"access\":\"dm\"}"; call alice combat_get; check "hidden again: no message any more" 200 "([.reveals[].item] | index(\"$K\")) == null"
+
+# Renaming: links follow, but a hidden entry's new name must not show up in texts players read
+call dm save_item '{"item":{"type":"npc","title":"Mira","access":"all","fields":{"location":"Old Inn"}}}'
+MI=$(echo "$BODY" | jq -r .item.id)
+call dm save_item "$(item location "Old Inn" all)"; I=$(echo "$BODY" | jq -r .item.id)
+call bob save_item '{"item":{"type":"note","title":"Trip","access":"owner","body":"In the [[old inn]] and [[Old Inn|there]], not [[Old Inn 2]]"}}'; TR=$(echo "$BODY" | jq -r .item.id)
+call alice log "{\"id\":\"$MI\",\"op\":\"add\",\"data\":{\"text\":\"at [[Old Inn]]\"}}"
+call alice save_item "$(item location 'New $1 Inn' all "$I")"; check "renaming reports the entries it changed, not Bob's private one" 200 "([.linked[].id] == [\"$MI\"]) and .linked[0].fields.location == \"New \$1 Inn\" and .linked[0].log[0].text == \"at [[New \$1 Inn]]\""
+call bob load; check "...links in Bob's private note follow too" 200 ".items[\"$TR\"].body == \"In the [[New \$1 Inn]] and [[New \$1 Inn|there]], not [[Old Inn 2]]\" and .items[\"$TR\"].rev == 2"
+call dm save_item "$(item npc Stranger dm)"; SG=$(echo "$BODY" | jq -r .item.id)
+call bob save_item '{"item":{"type":"note","title":"Who","access":"all","body":"the [[Stranger]]"}}'; WH=$(echo "$BODY" | jq -r .item.id)
+call dm save_item '{"item":{"type":"note","title":"Plan","access":"dm","body":"the [[Stranger]]"}}'; PL=$(echo "$BODY" | jq -r .item.id)
+call dm save_item "$(item npc Strahd dm "$SG")"; check "renaming a hidden NPC changes the DM's own notes" 200 "[.linked[].id] == [\"$PL\"]"
+call bob load; check "...but not what players read" 200 ".items[\"$WH\"].body == \"the [[Stranger]]\" and (tostring | contains(\"Strahd\") | not)"
+
+# DM screen, view as player, last visit
+call alice dm_screen "{\"pin\":\"$K\",\"on\":true}"; check "players can't pin" 403
+call dm dm_screen "{\"pin\":\"$K\",\"on\":true}"; check "DM pins an entry" 200 ".dmScreen.pins == [\"$K\"]"
+call dm dm_screen "{\"loc\":\"$I\"}"; check "...and sets the place, the pin stays" 200 ".dmScreen.loc == \"$I\" and .dmScreen.pins == [\"$K\"]"
+call dm dm_screen "{\"pin\":\"$K\",\"on\":false}"; check "...and unpins" 200 '.dmScreen.pins == []'
+call dm load '{"as":"player"}'; check "view as player: no hidden or private entries, no DM data" 200 ".role == \"player\" and ([.items[] | select((.access // \"all\") != \"all\")] | length) == 0 and .encounters == null and .players == null"
+call dm save_item '{"as":"player","item":{"type":"note","title":"x"}}'; check "...and it can't change anything" 403
+call alice load '{"as":"player"}'; check "...for a player it changes nothing" 200 '.me.id == "alice"'
+call alice visit; check "first visit: nothing is new" 200 "(.since - $(date +%s) | fabs) < 5"; V1=$(echo "$BODY" | jq -r .since)
+php -r '$f="data/campaigns/doip/store.php"; $g=strpos($s=file_get_contents($f),"\n")+1; $j=json_decode(substr($s,$g),true); $j["visits"]["alice"]=["since"=>1000,"last"=>time()-4*3600]; file_put_contents($f,substr($s,0,$g).json_encode($j));'
+call alice visit; check "after 4 hours away a new visit starts where the last one ended" 200 "(.since - ($(date +%s) - 14400) | fabs) < 10"
+S1=$(echo "$BODY" | jq -r .since); call alice visit; check "...and stays there while it lasts" 200 ".since == $S1"
+call alice visit '{"mark":true}'; check "mark all as read" 200 ".since >= $V1"
+
 call dm remove_player '{"id":"bob"}';             check "DM removes Bob" 200 '(.players | length) == 1'
 call bob load;                                    check "...and Bob is logged out" 401
 call bob2 register '{"name":"Bob","password":"newbob12","campaignPassword":"campaign1"}'; check "a new Bob may register" 200

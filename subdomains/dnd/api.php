@@ -10,7 +10,7 @@ const DATA_DIR = __DIR__ . '/data';
 const GUARD = "<?php http_response_code(403); exit; ?>\n";
 const ITEM_TYPES = ['pc','npc','session','location','quest','faction','item','event','note','inventory','pet'];
 const HOLDER_TYPES = ['pc','npc','inventory','pet'];
-const STATBLOCK_TYPES = ['npc','pet'];   // entries that can have a statblock   // entries that can carry an inventory
+const STATBLOCK_TYPES = ['npc','pet'];   // entries that can have a statblock
 const COINS = ['pp','gp','ep','sp','cp'];
 
 // Campaigns on this site. Add an entry here to make it appear on the start page.
@@ -228,6 +228,71 @@ function apply_access(?array $old, string $want, array $user): array {
     if (!$may) return [$owner, access_of($old)];
     return [in_array($want, ['owner', 'owner_dm'], true) ? $user['id'] : $owner, $want];
 }
+// The DM showed something hidden to everyone: remember it for "new since your last visit" (revealedAt on the entry or note)
+// and for the message on the players' screens (the newest 10 in store['reveals']). Call it with the thing before and after.
+function mark_reveal(array &$st, string $id, array $before, array &$after, array $user, ?string $note = null): void {
+    if (access_of($before) === 'all' || access_of($after) !== 'all') return;
+    $after['revealedAt'] = date('c');
+    if ($user['role'] === 'dm') add_reveal($st, $id, $note === null ? 'entry' : 'note', $note);
+}
+function add_reveal(array &$st, string $id, string $what, ?string $note = null): void {
+    $st['reveals'] = array_slice([...($st['reveals'] ?? []), ['n' => bin2hex(random_bytes(4)), 'item' => $id, 'what' => $what, 'note' => $note, 't' => time()]], -10);
+}
+// Reveals of the last hour that this user can still see (the DM may have hidden it again since).
+function present_reveals(array $st, array $u): array {
+    $o = []; $items = (array)$st['items'];
+    foreach ($st['reveals'] ?? [] as $r) {
+        $it = $items[$r['item']] ?? null;
+        if (time() - $r['t'] > 3600 || !$it || !can_see($it, $u)) continue;
+        if ($r['what'] === 'statblock' && empty($it['statblockPublic'])) continue;
+        if ($r['what'] === 'note' && !array_filter($it['log'] ?? [], fn($n) => $n['id'] === $r['note'] && can_see($n, $u))) continue;
+        $o[] = ['n' => $r['n'], 'item' => $r['item'], 'what' => $r['what'], 'title' => $it['title']];
+    }
+    return $o;
+}
+
+// ---- renaming an entry: [[links]] and name fields follow ----
+// Who can see something, as a set of user ids; null means everyone.
+function viewers(array $x): ?array {
+    $o = (string)($x['owner'] ?? '');
+    switch (access_of($x)) {
+        case 'dm': return [DM_ID => true];
+        case 'owner': return [$o => true];
+        case 'owner_dm': return [$o => true, DM_ID => true];
+        default: return null;
+    }
+}
+// Can everyone who reads this text (an entry, or a note in an entry) also see $entry?
+function readers_see(array $entry, array ...$text): bool {
+    $e = viewers($entry);
+    if ($e === null) return true;
+    $t = null;
+    foreach ($text as $x) if (($v = viewers($x)) !== null) $t = $t === null ? $v : array_intersect_key($t, $v);
+    return $t !== null && !array_diff_key($t, $e);
+}
+// Entry $id was called $old: change links to it. Texts are left alone when someone who reads them can't see the entry, because
+// the new name could give a secret away, and when another entry has the old name too. Returns the ids of the changed entries.
+function relink(array &$items, string $id, string $old, array $user): array {
+    $e = $items[$id]; $new = $e['title']; $key = fn($t) => mb_strtolower(trim((string)$t));
+    if ($old === $new || $key($old) === '' || preg_match('~[\[\]|]~', $new)) return [];
+    $twin = false;
+    foreach ($items as $k => $x) if ((string)$k !== $id && $key($x['title']) === $key($old)) { if (can_see($x, $user)) return []; $twin = true; }
+    $re = '~\[\[\s*' . preg_quote(trim($old), '~') . '\s*(?=\]\]|\|)~iu';
+    $swap = fn($t) => preg_replace_callback($re, fn() => '[[' . $new, (string)$t) ?? (string)$t;
+    $done = [];
+    foreach ($items as $k => $x) {
+        $was = $x; $seen = can_see($x, $user);
+        if ((string)$k !== $id && ($seen || !$twin) && readers_see($e, $x)) {
+            $x['body'] = $swap($x['body'] ?? '');
+            foreach (['location', 'faction', 'giver', 'holder', 'owner'] as $f) if ($key($x['fields'][$f] ?? '') === $key($old)) $x['fields'][$f] = $new;
+            if ($x['body'] !== ($was['body'] ?? '') || ($x['fields'] ?? []) !== ($was['fields'] ?? [])) $x['rev'] = (int)($x['rev'] ?? 0) + 1;
+            else $x = $was;
+        }
+        foreach ($x['log'] ?? [] as $i => $n) if ((!$twin || ($seen && can_see($n, $user))) && readers_see($e, $x, $n)) $x['log'][$i]['text'] = $swap($n['text']);
+        if ($x !== $was) { $items[$k] = $x; $done[] = (string)$k; }
+    }
+    return $done;
+}
 function clean_fields($f): array {
     $o = [];
     foreach (array_slice(is_array($f) ? $f : [], 0, 40, true) as $k => $v) if (preg_match('~^\w{1,40}$~', (string)$k)) $o[$k] = clean_str($v, 5000);
@@ -427,6 +492,7 @@ function combat_present(?array $c, array $u): ?array {
     $c['events'] = $ev;
     unset($c['undo']);
     if ($u['role'] === 'dm') return $c;
+    unset($c['gone']);
     $list = [];
     foreach ($c['list'] as $x) {
         if ($x['side'] === 'enemy') {
@@ -468,7 +534,7 @@ function enemies_from(array $rows): array {
         $name = trim(clean_str($r['name'] ?? ($sb['name'] ?? 'Monster'), 80)) ?: 'Monster';
         for ($i = 1; $i <= $n; $i++) $out[] = [
             'id' => bin2hex(random_bytes(4)), 'side' => 'enemy', 'kind' => 'monster', 'ref' => clean_str($r['ref'] ?? '', 40) ?: null,
-            'name' => $n > 1 ? "$name $i" : $name, 'init' => null,
+            'name' => $n > 1 ? "$name $i" : $name, 'init' => null, 'cr' => clean_str($r['cr'] ?? ($sb['cr'] ?? ''), 10),
             'initBonus' => isset($r['initBonus']) && $r['initBonus'] !== '' ? (int)$r['initBonus'] : ($sb ? sb_mod($sb['dex'] ?? 10) : 0),
             'ac' => first_int($r['ac'] ?? ($sb['ac'] ?? ''), 10), 'hp' => $hp = max(1, first_int($r['hp'] ?? ($sb['hp'] ?? ''), 10)), 'maxHp' => $hp, 'temp' => 0,
             'saves' => $sb ? (trim((string)($sb['saves'] ?? '')) ?: '') : '', 'passive' => $sb ? (preg_match('~passive Perception (\d+)~i', (string)($sb['senses'] ?? ''), $pm) ? (int)$pm[1] : 10 + sb_mod($sb['wis'] ?? 10)) : null,
@@ -476,6 +542,24 @@ function enemies_from(array $rows): array {
         ];
     }
     return $out;
+}
+// A prepared encounter: a name and the rows of the enemy list (the same rows 'start' takes).
+function clean_encounter(array $e): array {
+    $rows = [];
+    foreach (array_slice((array)($e['enemies'] ?? []), 0, 40) as $r) if (is_array($r)) $rows[] = [
+        'name' => trim(clean_str($r['name'] ?? '', 80)) ?: 'Monster', 'count' => max(1, min(30, (int)($r['count'] ?? 1))), 'cr' => clean_str($r['cr'] ?? '0', 10),
+        'ac' => clean_str($r['ac'] ?? '', 20), 'hp' => clean_str($r['hp'] ?? '', 20), 'initBonus' => (int)($r['initBonus'] ?? 0),
+        'sb' => is_array($r['sb'] ?? null) ? clean_tree($r['sb']) : null, 'ref' => clean_str($r['ref'] ?? '', 40) ?: null];
+    if (!$rows) fail('Add enemies first');
+    if (strlen((string)json_encode($rows)) > 1000000) fail('That encounter is too big');
+    return ['id' => preg_match('~^[a-f0-9]{8}$~', (string)($e['id'] ?? '')) ? $e['id'] : bin2hex(random_bytes(4)),
+            'name' => trim(clean_str($e['name'] ?? '', 100)) ?: 'Encounter', 'enemies' => $rows, 'at' => date('c')];
+}
+// What is left of a fight when it ends. DM only: it names enemies the players never saw ('seen' says which).
+function fight_summary(array $c): array {
+    $row = fn($x) => ['name' => $x['name'], 'side' => $x['side'], 'ref' => $x['ref'] ?? null, 'seen' => !empty($x['revealed']), 'cr' => $x['cr'] ?? '',
+        'hp' => $x['hp'], 'maxHp' => $x['maxHp'], 'taken' => $x['taken'] ?? 0, 'healed' => $x['healed'] ?? 0, 'downs' => $x['downs'] ?? 0, 'dead' => ($x['deathF'] ?? 0) >= 3];
+    return ['id' => bin2hex(random_bytes(4)), 'at' => date('c'), 'rounds' => (int)$c['round'], 'list' => array_map($row, [...($c['gone'] ?? []), ...$c['list']])];
 }
 function combat_sort(array &$c): void {
     usort($c['list'], fn($a, $b) => [($b['init'] ?? -99), ($b['initBonus'] ?? 0), $a['side'] === 'party' ? 0 : 1] <=> [($a['init'] ?? -99), ($a['initBonus'] ?? 0), $b['side'] === 'party' ? 0 : 1]);
@@ -564,6 +648,12 @@ if ($action === 'logout') { clear_auth($cid); out(['ok' => true]); }
 
 if (!$user) fail('Not logged in', 401);
 $isDm = $role === 'dm';
+// "View as player": the DM reads what a player without any private entries would get. Reading only.
+if ($isDm && ($in['as'] ?? '') === 'player') {
+    if (!in_array($action, ['load', 'combat_get'], true)) fail('You are looking at the journal as a player. Leave that view to change something.', 403);
+    $user = ['id' => '(player)', 'name' => 'Player', 'role' => 'player']; $role = 'player'; $isDm = false;
+    unset($in['renew']);
+}
 function need_dm(bool $isDm): void { if (!$isDm) fail('Only the DM can do that', 403); }
 $visible = fn(array $items) => (object)array_map(fn($i) => present_item($i, $user), array_filter($items, fn($i) => can_see($i, $user)));
 $players = fn(array $st) => array_values(array_map(fn($id, $u) => ['id' => (string)$id, 'name' => $u['name'], 'createdAt' => $u['createdAt'] ?? null],
@@ -578,12 +668,66 @@ switch ($action) {
                      'players' => $isDm ? $players($s) : null,
                      'ddbCampaign' => $s['config']['ddbCampaign'] ?? null, 'ddbParty' => $s['config']['ddbParty'] ?? null,
                      'manualInv' => !empty($s['config']['manualInv']),
-                     'combat' => combat_present($s['combat'] ?? null, $user)]);
+                     'combat' => combat_present($s['combat'] ?? null, $user), 'reveals' => present_reveals($s, $user),
+                     'encounters' => $isDm ? $s['encounters'] ?? [] : null, 'fights' => $isDm ? $s['fights'] ?? [] : null,
+                     'dmScreen' => $isDm ? $s['dmScreen'] ?? null : null]);
+    case 'visit':
+        // "New since your last visit": a visit ends after 3 hours without a sign of life; what changed after that is new.
+        // 'mark' = everything has been read.
+        $uid = $user['id']; $mark = !empty($in['mark']);
+        $v = $s['visits'][$uid] ?? null;
+        if ($mark || !$v || time() - $v['last'] > 600) $v = mutate($cid, function (&$st) use ($uid, $mark) {
+            $v = $st['visits'][$uid] ?? null; $now = time();
+            $v = !$v || $mark ? ['since' => $now, 'last' => $now] : ['since' => $now - $v['last'] > 3 * 3600 ? $v['last'] : $v['since'], 'last' => $now];
+            $st['visits'][$uid] = $v;
+            return $v;
+        });
+        out(['since' => $v['since']]);
+    case 'get_item':
+        $it = ((array)$s['items'])[(string)($in['id'] ?? '')] ?? null;
+        if (!$it || !can_see($it, $user)) fail('No such entry', 404);
+        out(['item' => present_item($it, $user)]);
+    case 'encounter':
+        // Prepared encounters (DM). 'save' replaces the one with the same id, else adds one.
+        need_dm($isDm);
+        $op = (string)($in['op'] ?? '');
+        if (!in_array($op, ['save', 'delete'], true)) fail('Unknown encounter change');
+        $e = $op === 'save' ? clean_encounter((array)($in['encounter'] ?? [])) : ['id' => (string)($in['id'] ?? '')];
+        $list = mutate($cid, function (&$st) use ($op, $e) {
+            $l = array_values($st['encounters'] ?? []);
+            $at = array_search($e['id'], array_column($l, 'id'), true);
+            if ($op === 'delete') { if ($at !== false) array_splice($l, $at, 1); }
+            elseif ($at !== false) $l[$at] = $e;
+            else { if (count($l) >= 100) fail('100 encounters are saved already: delete some first'); $l[] = $e; }
+            $st['encounters'] = $l;
+            return $l;
+        });
+        out(['encounters' => $list, 'id' => $e['id']]);
+    case 'fight_done':
+        need_dm($isDm);
+        $id = (string)($in['id'] ?? '');
+        $list = mutate($cid, function (&$st) use ($id) { return $st['fights'] = array_values(array_filter($st['fights'] ?? [], fn($f) => $f['id'] !== $id)); });
+        out(['fights' => $list]);
+    case 'dm_screen':
+        // What the DM's session screen shows: pinned entries, and the place the party is at.
+        need_dm($isDm);
+        $d = mutate($cid, function (&$st) use ($in) {
+            $items = (array)$st['items']; $d = $st['dmScreen'] ?? ['pins' => [], 'loc' => null];
+            if (isset($in['pin'])) {
+                $id = clean_str($in['pin'], 40);
+                $d['pins'] = array_values(array_filter($d['pins'], fn($p) => $p !== $id && isset($items[$p])));
+                if (!empty($in['on']) && isset($items[$id])) { if (count($d['pins']) >= 30) fail('30 entries are pinned already'); $d['pins'][] = $id; }
+            }
+            if (array_key_exists('loc', $in)) $d['loc'] = clean_str($in['loc'], 40) ?: null;
+            return $st['dmScreen'] = $d;
+        });
+        out(['dmScreen' => $d]);
     case 'export':
         // Everything the DM can see. Players' "only me" entries stay out; the server's daily backups still hold them.
         need_dm($isDm);
         header('Content-Disposition: attachment; filename="' . $cid . '-backup-' . date('Y-m-d') . '.json"');
-        out(['campaign' => $s['config']['campaign'], 'calendar' => $s['calendar'], 'items' => $visible((array)$s['items'])]);
+        out(['campaign' => $s['config']['campaign'], 'calendar' => $s['calendar'], 'items' => $visible((array)$s['items']),
+             'encounters' => $s['encounters'] ?? []]);
     case 'change_password':
     case 'change_dm_password':
         if (!password_verify((string)($in['old'] ?? ''), (string)user_hash($s, $user['id']))) fail('Current password is wrong', 401);
@@ -609,7 +753,7 @@ switch ($action) {
         need_dm($isDm);
         $pid = (string)($in['id'] ?? '');
         $list = mutate($cid, function (&$st) use ($pid, $players) {
-            $users = (array)($st['config']['users'] ?? []); unset($users[$pid]); $st['config']['users'] = $users;
+            $users = (array)($st['config']['users'] ?? []); unset($users[$pid], $st['visits'][$pid]); $st['config']['users'] = $users;
             return $players($st);
         });
         out(['players' => $list]);
@@ -650,11 +794,14 @@ switch ($action) {
             // The D&D Beyond copy only comes from ddb_sync, and belongs to the link it was fetched from.
             $clean['ddb'] = ($clean['fields']['ddbUrl'] ?? '') === ($old['fields']['ddbUrl'] ?? '') ? ($old['ddb'] ?? null) : null;
             // statblock and journal notes only change through their own actions
-            foreach (['statblock', 'statblockPublic', 'log'] as $k) if (isset($old[$k])) $clean[$k] = $old[$k];
-            $items[$clean['id']] = $clean; $st['items'] = $items;
-            return $clean;
+            foreach (['statblock', 'statblockPublic', 'log', 'revealedAt'] as $k) if (isset($old[$k])) $clean[$k] = $old[$k];
+            if ($old) mark_reveal($st, $clean['id'], $old, $clean, $user);
+            $items[$clean['id']] = $clean;
+            $linked = $old ? relink($items, $clean['id'], $old['title'], $user) : [];
+            $st['items'] = $items;
+            return [$items[$clean['id']], array_values(array_map(fn($k) => present_item($items[$k], $user), array_filter($linked, fn($k) => $k !== $clean['id'] && can_see($items[$k], $user))))];
         });
-        out(['item' => present_item($saved, $user)]);
+        out(['item' => present_item($saved[0], $user), 'linked' => $saved[1]]);
     case 'patch_item':
         // Change single fields and/or the visibility of an entry and leave the rest as it is now (one-click buttons).
         $id = (string)($in['id'] ?? '');
@@ -664,7 +811,9 @@ switch ($action) {
             if (!$it || !can_see($it, $user)) fail('No such entry', 404);
             $it['fields'] = array_merge($it['fields'] ?? [], clean_fields($in['fields'] ?? null));
             if (array_key_exists('access', $in)) {
+                $was = $it;
                 [$it['owner'], $it['access']] = apply_access($it, wanted_access($in['access'], $isDm), $user);
+                mark_reveal($st, $id, $was, $it, $user);
                 $it['dmOnly'] = $it['access'] === 'dm';
             }
             $it['rev'] = (int)($it['rev'] ?? 0) + 1; $it['updatedBy'] = $user['name']; $it['updatedAt'] = date('c');
@@ -762,7 +911,10 @@ switch ($action) {
             $it = $items[$id] ?? null;
             if (!$it || !can_see($it, $user) || !in_array($it['type'], STATBLOCK_TYPES, true)) fail('No such NPC or pet', 404);
             if (array_key_exists('statblock', $in)) $it['statblock'] = $sb;
-            if (array_key_exists('public', $in)) $it['statblockPublic'] = !empty($in['public']);
+            if (array_key_exists('public', $in)) {
+                if (!empty($in['public']) && empty($it['statblockPublic']) && !empty($it['statblock'])) add_reveal($st, $id, 'statblock');
+                $it['statblockPublic'] = !empty($in['public']);
+            }
             $items[$id] = $it; $st['items'] = $items;
             return $it;
         });
@@ -802,6 +954,7 @@ switch ($action) {
                     if (array_key_exists('access', $data) && ($mine || ($isDm && !is_private($n)))) {
                         $n['access'] = wanted_access($data['access'], $isDm);
                         if (is_private($n)) $n['owner'] = $user['id'];
+                        mark_reveal($st, $id, $log[$i], $n, $user, $nid);
                     }
                     $n['editedBy'] = $user['name']; $n['editedAt'] = date('c');
                     $log[$i] = $n;
@@ -920,10 +1073,11 @@ switch ($action) {
         mutate($cid, function (&$st) use ($camp) { $st['config']['ddbCampaign'] = $camp; $st['config']['ddbParty'] = null; });
         out(['ddbCampaign' => $camp]);
     case 'combat_get':
-        out(['combat' => combat_present($s['combat'] ?? null, $user)]);
+        out(['combat' => combat_present($s['combat'] ?? null, $user), 'reveals' => present_reveals($s, $user)]);
     case 'combat':
         $op = (string)($in['op'] ?? '');
-        $c = mutate($cid, function (&$st) use ($in, $op, $user, $isDm) {
+        $fights = null;
+        $c = mutate($cid, function (&$st) use ($in, $op, $user, $isDm, &$fights) {
             $c = $st['combat'] ?? null;
             $items = (array)$st['items'];
             if ($op === 'start') {
@@ -943,6 +1097,8 @@ switch ($action) {
             switch ($op) {
                 case 'end':
                     need_dm($isDm);
+                    // Kept until the DM writes it into the journal or dismisses it ('fight_done'); the newest 5.
+                    if ($c['started']) $st['fights'] = $fights = array_slice([...($st['fights'] ?? []), fight_summary($c)], -5);
                     $st['combat'] = null;
                     return null;
                 case 'add':
@@ -955,7 +1111,9 @@ switch ($action) {
                     need_dm($isDm);
                     $i = combat_index($c, $pid);
                     if ($c['turnId'] === $pid) { $n = count($c['list']); if ($n > 1) { if ($c['started'] && $i === $n - 1) $c['round']++; combat_turn_to($c, ($i + 1) % $n); } else $c['turnId'] = null; }
-                    array_splice($c['list'], combat_index($c, $pid), 1);
+                    $i = combat_index($c, $pid);
+                    if ($c['started']) $c['gone'][] = array_diff_key($c['list'][$i], ['sb' => 1, 'effects' => 1]);
+                    array_splice($c['list'], $i, 1);
                     break;
                 case 'roll':   // DM: roll initiative for the enemies that have none yet
                     need_dm($isDm);
@@ -981,9 +1139,11 @@ switch ($action) {
                     $i = combat_index($c, $pid);
                     if (!combat_can_edit($c['list'][$i], $user)) fail('Only the DM can change that', 403);
                     $x = &$c['list'][$i]; $d = max(-9999, min(9999, (int)($in['delta'] ?? 0)));
-                    $wasDown = $x['hp'] <= 0 && $x['maxHp'] > 0;
+                    $wasDown = $x['hp'] <= 0 && $x['maxHp'] > 0; $before = $x['hp'];
                     if ($d < 0) {
                         $soak = min((int)$x['temp'], -$d); $x['temp'] -= $soak; $x['hp'] = max(0, $x['hp'] + $d + $soak);
+                        $x['taken'] = ($x['taken'] ?? 0) + $soak + $before - $x['hp'];   // for the summary at the end
+                        if (!$wasDown && $x['hp'] <= 0) $x['downs'] = ($x['downs'] ?? 0) + 1;
                         $conc = array_values(array_filter($x['effects'] ?? [], fn($e) => !empty($e['conc'])));
                         if ($x['hp'] <= 0) {
                             if ($conc) { $x['effects'] = array_values(array_filter($x['effects'], fn($e) => empty($e['conc']))); combat_event($c, $x, "{$x['name']} is down and loses concentration on {$conc[0]['label']}"); }
@@ -996,6 +1156,7 @@ switch ($action) {
                         }
                     } else {
                         $x['hp'] = min(max($x['maxHp'], $x['hp']), $x['hp'] + $d);
+                        $x['healed'] = ($x['healed'] ?? 0) + $x['hp'] - $before;
                         if ($wasDown && $x['hp'] > 0) { $x['deathS'] = 0; $x['deathF'] = 0; }
                     }
                     unset($x);
@@ -1083,7 +1244,7 @@ switch ($action) {
             $st['combat'] = $c;
             return $c;
         });
-        out(['combat' => combat_present($c, $user)]);
+        out(['combat' => combat_present($c, $user)] + ($fights !== null ? ['fights' => $fights] : []));
     case 'ddb_sync':
         // Fetch a character from D&D Beyond and store the copy on the entry. The browser never sends D&D Beyond data.
         $id = (string)($in['id'] ?? '');

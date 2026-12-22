@@ -25,6 +25,20 @@ A login lasts 60 days from the last visit.
 
 These logins are temporary: the journal will become a module of TableTopPlatform, which has its own accounts, see [NOTES.md](NOTES.md).
 
+**New since your last visit** on the overview lists what others added, changed or revealed; a visit ends after 3 hours away.
+**✎ Quick note** (every page, also during a fight) saves to a session, the entry you are on, or a new note.
+**Links**: typing `[[` in a text suggests entries. Renaming an entry updates links to it, except where that would show
+players the new name of a hidden entry.
+
+## For the DM
+
+- **🎬 DM screen**: party values, pinned entries with their statblocks, the last session, the place the party is at with its
+  NPCs and quests, open quests, saved encounters, hidden entries to reveal, and what is coming up in the calendar.
+- **🌐 Reveal** on an entry, statblock or DM-only note shows it to everyone; players with the journal open get a message.
+- **👁 View as player** shows the journal without anything hidden, read-only.
+- **Saved encounters** in the encounter calculator and the combat setup.
+- **🏁 Fight summary** after a fight: edit it and save it to a session. Enemies the players never saw are left out.
+
 ## Inventories and D&D Beyond
 
 The Inventories tab shows the campaign's shared **Party Inventory from D&D Beyond** as a read-only copy (synced by button,

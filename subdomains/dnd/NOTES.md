@@ -31,9 +31,14 @@ It has to read the server's `data/campaigns/<id>/store.php`: the JSON backup lea
   are only names and can stay.
 - "Your character" is matched by the Player field and the login name today; store the account's id instead.
 
-### Left for the module
+- Also in the store, all DM-only except `visits`: `encounters` (saved encounters), `fights` (summaries not saved yet),
+  `dmScreen` (pins and current place), `visits` (last visit per user id). `reveals` holds messages of the last hour and can go.
 
-Saved encounters, a DM session screen, a fight summary for the session, link autocomplete and renaming with links.
+### Rules worth keeping when it is rewritten
+
+- Renaming an entry changes links to it, but never in a text that someone reads who can't see the entry (`relink()`).
+- A fight summary marks enemies the players never saw, and leaves them out of the text.
+- "View as player" is worked out on the server, with the same rules as for a real player.
 
 ## Campaigns
 

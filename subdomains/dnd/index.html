@@ -72,7 +72,7 @@ a.wl{text-decoration:none;border-bottom:1px dashed var(--accent)}a.wl.missing{co
 .muted{color:var(--muted)}.small{font-size:.85rem}
 .center{min-height:100vh;display:flex;align-items:center;justify-content:center}
 .login{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:2rem;width:min(380px,92vw)}
-.toast{position:fixed;bottom:1rem;right:1rem;background:var(--panel2);border:1px solid var(--accent);padding:.6rem 1rem;border-radius:8px;z-index:9}
+.toast a{font-weight:600}.toast{position:fixed;bottom:4.4rem;max-width:min(420px,92vw);right:1rem;background:var(--panel2);border:1px solid var(--accent);padding:.6rem 1rem;border-radius:8px;z-index:9}
 .tabs{display:flex;gap:.3rem;margin-bottom:.5rem}.tabs button.on{border-color:var(--accent);color:var(--accent)}
 #menuBtn{display:none}
 @media (max-width:800px){.layout{grid-template-columns:minmax(0,1fr)}nav{position:fixed;z-index:20;width:240px;transform:translateX(-100%);transition:.2s}nav.open{transform:none}main{padding:1rem}#menuBtn{display:inline-block;position:fixed;top:.6rem;right:.6rem;z-index:21}.scores{grid-template-columns:repeat(3,1fr)}.cal .d{min-height:54px}}
@@ -123,6 +123,17 @@ a.wl{text-decoration:none;border-bottom:1px dashed var(--accent)}a.wl.missing{co
 @media (max-width:800px){.sb-edit{grid-template-columns:1fr}.sb-prev{position:static;max-height:none}.gen{grid-template-columns:1fr}.sb-abil-in{grid-template-columns:repeat(3,1fr)}}
 /* text someone else saved in the meantime */
 .clash{border:1px solid var(--accent);border-radius:var(--radius);background:#2e2618;padding:.8rem 1rem;margin-bottom:1rem}.clash textarea{min-height:120px}
+/* quick note, link suggestions, DM screen */
+#qnBtn{position:fixed;right:1rem;bottom:1rem;z-index:8;border-radius:99px;box-shadow:0 3px 12px rgba(0,0,0,.5)}main{padding-bottom:5rem!important}
+#qn{position:fixed;right:1rem;bottom:1rem;z-index:15;width:min(420px,94vw);background:var(--panel);border:1px solid var(--accent);border-radius:14px;padding:.9rem 1rem;box-shadow:0 8px 30px rgba(0,0,0,.6)}#qn[hidden]{display:none}
+#qn textarea{min-height:120px;font-family:inherit}#qn select{width:auto;max-width:100%}
+#lp{position:fixed;z-index:30;background:var(--panel2);border:1px solid var(--accent);border-radius:8px;min-width:220px;max-width:min(360px,94vw);overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.6);font-size:.9rem}
+#lp div{padding:.35rem .6rem;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#lp div.on{background:#3a2f1f;color:var(--accent)}
+.asp{background:#5d3328;border-radius:8px;padding:.5rem .8rem;margin-bottom:1rem;position:sticky;top:0;z-index:6}
+.scr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:1rem;align-items:start}.scr>section{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:.8rem 1rem;min-width:0}.scr>section.wide{grid-column:1/-1}
+.scr h2{margin:0 0 .5rem;font-size:1.05rem}.scr .ln{display:flex;gap:.5rem;justify-content:space-between;align-items:center;padding:.2rem 0;border-bottom:1px dotted #332b21}.scr details{border-top:1px solid var(--line);padding:.4rem 0}.scr summary{cursor:pointer}
+main.wide{max-width:1500px}.sbs{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-start}.sbs>div{flex:1 1 420px;max-width:680px;min-width:0}
+.fight textarea{min-height:150px;font-family:inherit}
 /* combat */
 table.cbt{width:100%;border-collapse:collapse;margin-top:.6rem}
 .cbt th{text-align:left;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:500;padding:.35rem .4rem;border-bottom:1px solid var(--line)}
@@ -188,6 +199,7 @@ const $ = s=>document.querySelector(s);
 const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 async function api(action, body={}, again=false){
+  if(S.asPlayer&&action!=='logout'){if(!['load','combat_get'].includes(action))throw new Error('You are looking at the journal as a player. Leave that view to change something.');body={...body,as:'player'}}
   let r;
   try{r = await fetch('api.php?c='+encodeURIComponent(S.cid)+'&action='+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,calRev:S.calendar?.rev||0,...(again?{calRev:again}:{})}),credentials:'same-origin'})}
   catch(e){throw new Error('No connection to the server – nothing was saved. Try again.')}
@@ -213,7 +225,7 @@ function moveDates(body,from,to){const b=JSON.parse(JSON.stringify(body));let ok
 const LOGGED_OUT='You were logged out. Your text is still here: log in again in another tab, then save.';
 // One click, one request: the button stays disabled until the first one is done.
 async function busy(btn,fn){if(btn){if(btn.disabled)return;btn.disabled=true}try{return await fn()}finally{if(btn)btn.disabled=false}}
-function toast(m,ms=2600){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),ms)}
+function toast(m,ms=2600,href){const t=document.createElement('div');t.className='toast';if(href){const a=document.createElement('a');a.href=href;a.textContent=m;a.onclick=()=>t.remove();t.append(a)}else t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),ms)}
 
 // ---------- calendar math ----------
 const cal = ()=>S.calendar;
@@ -250,6 +262,7 @@ function shell(html){
   <div class="row small" style="padding:0 .6rem .8rem;justify-content:space-between"><span class="pill ${isDm()?'gold':''}" title="Logged in">${isDm()?'🎲 DM':'🧝 '+esc(S.me?.name||'Player')}</span><a href="#/" class="muted">⇄ Switch campaign</a></div>
   <div class="today"><span class="muted">In-game today</span><b>${esc(fmtDate(cal().current))}</b></div>
   <a class="nl ${route==='#'||route==='#/'?'active':''}" href="#/${S.cid}/">🏠 Overview</a>
+  ${isDm()?`<a class="nl ${route.startsWith('#/screen')?'active':''}" href="#/${S.cid}/screen">🎬 DM screen</a>`:''}
   <a class="nl ${route.startsWith('#/calendar')?'active':''}" href="#/${S.cid}/calendar">🌙 Calendar</a>
   <a class="nl ${route.startsWith('#/timeline')?'active':''}" href="#/${S.cid}/timeline">⏳ Timeline</a>
   <a class="nl ${route.startsWith('#/combat')?'active':''}" href="#/${S.cid}/combat"><span>⚔️ Combat</span>${S.combat?'<span class="pill bad">live</span>':''}</a>
@@ -259,7 +272,9 @@ function shell(html){
   <div class="sep"></div>
   <a class="nl" href="#/${S.cid}/search">🔎 Search</a>
   <a class="nl" href="#/${S.cid}/settings">⚙️ Settings & export</a>
-  </nav><main>${html}</main></div>`;
+  ${isDm()?'<a class="nl" href="javascript:void 0" onclick="viewAs(true)" title="Look at the journal the way players see it">👁 View as player</a>':''}
+  </nav><main class="${route.startsWith('#/screen')?'wide':''}">${S.asPlayer?'<div class="asp row" style="justify-content:space-between"><span>👁 This is what players see (without their own private notes). Read-only.</span><button class="small" onclick="viewAs(false)">Back to the DM view</button></div>':''}${html}</main></div>
+  ${S.asPlayer?'':'<button id="qnBtn" class="primary" onclick="qnOpen()" title="Write something down without leaving this page">✎ Quick note</button>'}`;
   document.title=S.campaign;
 }
 
@@ -276,7 +291,7 @@ function card(it){const f=it.fields||{};const T=TYPES[it.type];let meta=[];
   if(it.type==='item')meta.push([f.rarity,f.holder&&('carried by '+f.holder)].filter(Boolean).join(' · '));
   const img=f.portrait||it.ddb?.avatar;
   return `<a class="card" href="#/${S.cid}/item/${it.id}">${img?`<img class="av" src="${esc(img)}" alt="">`:''}<h3>${T.icon} ${esc(it.type==='session'&&f.number?'#'+f.number+' – '+it.title:it.title)}</h3>
-   <div class="meta">${esc(meta.filter(Boolean).join(' — '))}</div><div>${accessPill(it)}${it.type==='npc'&&inParty(it)?'<span class="pill gold">companion</span>':''}${(it.inv||[]).length?`<span class="pill">🎒 ${invCount(it)}</span>`:''}${statusPills(it)}${(it.tags||[]).map(t=>`<span class="pill">#${esc(t)}</span>`).join('')}</div></a>`}
+   <div class="meta">${esc(meta.filter(Boolean).join(' — '))}</div><div>${newsOf(it)?`<span class="pill good">✨ ${esc(newsOf(it))}</span>`:''}${accessPill(it)}${it.type==='npc'&&inParty(it)?'<span class="pill gold">companion</span>':''}${(it.inv||[]).length?`<span class="pill">🎒 ${invCount(it)}</span>`:''}${statusPills(it)}${(it.tags||[]).map(t=>`<span class="pill">#${esc(t)}</span>`).join('')}</div></a>`}
 function statusPills(it){const f=it.fields||{};const v=f.status||f.attitude;if(!v)return'';
   const good=['alive','friendly','allied','done','active','with the party'],bad=['dead','hostile','failed','destroyed','lost'];
   return `<span class="pill ${good.includes(v)?'good':bad.includes(v)?'bad':v==='open'?'gold':''}">${esc(v)}</span>`}
@@ -284,6 +299,22 @@ const sorted=(type)=>Object.values(S.items).filter(i=>i.type===type).sort((a,b)=
   if(type==='session')return (+b.fields?.number||0)-(+a.fields?.number||0)||(b.date?toOrd(b.date):0)-(a.date?toOrd(a.date):0);
   if(type==='event')return (b.date?toOrd(b.date):0)-(a.date?toOrd(a.date):0);
   return a.title.localeCompare(b.title)});
+
+// ---------- new since your last visit ----------
+// S.since comes from the server ('visit'), so it is the same on every device. My own changes don't count.
+const when=t=>Date.parse(t||'')||0;
+function newsOf(it){if(!S.since||S.asPlayer)return'';const me=S.me?.name,late=t=>when(t)>S.since;
+  if(it.createdBy!==me&&(late(it.createdAt)||late(it.revealedAt)))return 'new';
+  const notes=(it.log||[]).filter(n=>!isMine(n)&&(late(n.at)||late(n.revealedAt))),out=[];
+  // Adding a shared note also counts as an edit of the entry: only name it once.
+  if(it.updatedBy!==me&&late(it.updatedAt)&&!(it.log||[]).some(n=>Math.abs(when(n.at)-when(it.updatedAt))<2000))out.push('changed');
+  if(notes.length)out.push(notes.length+(notes.length===1?' new note':' new notes'));
+  return out.join(', ')}
+function newsHtml(){const lastOf=i=>Math.max(when(i.createdAt),when(i.revealedAt),when(i.updatedAt),...(i.log||[]).map(n=>Math.max(when(n.at),when(n.revealedAt))));
+  const L=Object.values(S.items).filter(newsOf).sort((a,b)=>lastOf(b)-lastOf(a));if(!L.length)return'';
+  return `<div class="inv" id="news" style="margin:0 0 1rem"><div class="inv-head"><h2>✨ New since your last visit</h2><button class="small" style="margin-left:auto" onclick="busy(this,()=>visit(true).then(()=>reroute()))">Mark all as read</button></div>
+  ${L.slice(0,15).map(i=>`<div>${TYPES[i.type].icon} <a href="#/${S.cid}/item/${i.id}">${esc(i.title)}</a> <span class="muted small">${esc(newsOf(i))}${newsOf(i)==='changed'?' by '+esc(i.updatedBy||''):''}</span></div>`).join('')}${L.length>15?`<p class="muted small">…and ${L.length-15} more, marked ✨ in the lists.</p>`:''}</div>`}
+async function visit(mark){const cid=S.cid;try{const r=await api('visit',{mark:!!mark});if(S.cid===cid)S.since=r.since*1000}catch(e){if(mark)toast(e.message)}}
 
 function viewHome(){
   const sessions=sorted('session'),last=sessions[0];
@@ -293,6 +324,7 @@ function viewHome(){
   const recent=Object.values(S.items).sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||'')).slice(0,8);
   shell(`<h1>${esc(S.campaign)}</h1>
   <div class="row" style="margin-bottom:1rem"><a class="btn" href="#/${S.cid}/new/session">+ Session log</a><a class="btn" href="#/${S.cid}/new/npc">+ NPC</a><a class="btn" href="#/${S.cid}/new/event">+ Event</a><a class="btn" href="#/${S.cid}/new/note">+ Note</a></div>
+  ${newsHtml()}
   <h2>The Party</h2><div class="cards">${partyMembers().filter(p=>p.fields?.status!=='dead').map(card).join('')||`<p class="muted">No characters yet — <a href="#/${S.cid}/new/pc">add one</a>.</p>`}</div>
   <h2>Last session</h2>${last?`${card(last)}<div class="md" style="margin-top:.6rem;max-height:340px;overflow:auto">${md(last.body)}</div>`:'<p class="muted">Nothing logged yet.</p>'}
   <div class="grid2" style="gap:1rem;margin-top:.5rem"><div><h2>Open quests</h2>${quests.map(q=>`<div><a href="#/${S.cid}/item/${q.id}">${esc(q.title)}</a> ${statusPills(q)}</div>`).join('')||'<p class="muted">None.</p>'}</div>
@@ -319,7 +351,7 @@ function viewItem(id){
   const img=f.portrait||f.image;
   const back=backlinks(it);
   const d=it.ddb;
-  shell(`<div class="toolbar"><h1>${T.icon} ${esc(it.title)}</h1><div class="row">${it.type==='npc'?`<button onclick="setParty('${id}',${!inParty(it)})">${inParty(it)?'Leave the party':'➕ Join the party'}</button>`:''}${pubButton(it)}<a class="btn" href="#/${S.cid}/edit/${id}">Edit</a></div></div>
+  shell(`<div class="toolbar"><h1>${T.icon} ${esc(it.title)}</h1><div class="row">${it.type==='npc'?`<button onclick="setParty('${id}',${!inParty(it)})">${inParty(it)?'Leave the party':'➕ Join the party'}</button>`:''}${pinButton(it)}${pubButton(it)}<a class="btn" href="#/${S.cid}/edit/${id}">Edit</a></div></div>
   ${img?`<img src="${esc(img)}" alt="" style="max-width:240px;max-height:300px;border-radius:10px;float:right;margin:0 0 1rem 1rem;border:1px solid var(--line)">`:''}
   ${accessOf(it)!=='all'?`<p>${accessPill(it)} <span class="muted small">${esc({dm:'hidden from players',owner:'only its creator can see this',owner_dm:'only its creator and the DM can see this'}[accessOf(it)])}</span></p>`:''}
   <div class="facts">${facts}</div>
@@ -469,9 +501,9 @@ function rerenderIfInv(){if(!/\/list\/inventory/.test(location.hash))return;cons
 // ---------- publish / keep private (DM) ----------
 // Switches an entry between "Everyone" and "DM only". Players' private entries are theirs to change (see api.php).
 function pubButton(it){const a=accessOf(it);if(!isDm()||!['all','dm'].includes(a))return'';
-  return `<button onclick="setPublished('${it.id}',${a==='dm'})">${a==='dm'?'🌐 Publish to players':'🔒 Make DM only'}</button>`}
+  return `<button onclick="setPublished('${it.id}',${a==='dm'})">${a==='dm'?'🌐 Reveal to players':'🔒 Make DM only'}</button>`}
 async function setPublished(id,on){
-  try{const {item}=await api('patch_item',{id,access:on?'all':'dm'});S.items[id]=item;reroute();toast(on?'Published: players can see it now':'Now DM only')}catch(e){toast(e.message)}}
+  try{const {item}=await api('patch_item',{id,access:on?'all':'dm'});S.items[id]=item;reroute();toast(on?'Revealed: players can see it now':'Now DM only')}catch(e){toast(e.message)}}
 // Visibility picker for new things (notes, generated NPCs): the same choices as for entries.
 function accessSelect(cls,sel){const opts=isDm()?['all','dm','owner']:['all','owner','owner_dm'];
   return `<select class="${cls}" style="width:auto">${opts.map(o=>`<option value="${o}" ${o===sel?'selected':''}>${o==='dm'?'🔒 DM only':ACCESS[o]}</option>`).join('')}</select>`}
@@ -505,9 +537,9 @@ function logSection(it){
   <form class="log-add" onsubmit="logAdd(event,'${it.id}')"><textarea name="text" placeholder="Write a note… Markdown and [[links]] work." required></textarea>
     <div class="row" style="margin-top:.4rem"><span class="muted small">In-game date</span>${dateInputs('lg_'+it.id,null)}${accessSelect('lg-acc','all')}<button class="primary" style="margin-left:auto">Add note</button></div></form>
   ${sortedLog(it).map(n=>noteHtml(it,n)).join('')||'<p class="muted" style="margin-top:.8rem">No notes yet.</p>'}</div>`}
-function noteHtml(it,n){const a=accessOf(n),priv=['owner','owner_dm'].includes(a);
+function noteHtml(it,n,brief){const a=accessOf(n),priv=['owner','owner_dm'].includes(a);
   return `<div class="note" data-note="${n.id}"><div class="note-meta">${n.date?`<b>${esc(fmtDate(n.date))}</b> ·`:''}<span>${esc(n.by||'')}</span>${a!=='all'?accessPill({...n,createdBy:n.by}):''}${n.editedAt?`<span title="edited by ${esc(n.editedBy||'')}">· edited</span>`:''}
-    <span class="note-acts"><button class="small" onclick="logEdit('${it.id}','${n.id}')">Edit</button>${!priv||isMine(n)?`<button class="small danger" title="Delete" onclick="logDel('${it.id}','${n.id}')">✕</button>`:''}</span></div>
+    <span class="note-acts">${isDm()&&a==='dm'?`<button class="small" title="Show this note to the players" onclick="logReveal('${it.id}','${n.id}')">🌐 Reveal</button>`:''}${brief?'':`<button class="small" onclick="logEdit('${it.id}','${n.id}')">Edit</button>`}${!brief&&(!priv||isMine(n))?`<button class="small danger" title="Delete" onclick="logDel('${it.id}','${n.id}')">✕</button>`:''}</span></div>
     <div class="note-body">${md(n.text)}</div></div>`}
 // What is being written in the journal section right now: the new note and every open editor (values null: nothing changed in
 // it yet). 'done' (the word add, or a note id) was just saved, cancelled or deleted and is left out.
@@ -532,8 +564,16 @@ function logRerender(id,done){const el=document.querySelector(`[data-log="${id}"
   const st=logState(id,done);el.outerHTML=logSection(S.items[id]);logRestore(id,st)}
 // Draw the current page again after a one-click change, without losing notes being written on it. Forms are left alone:
 // the answer may come after you have moved on to one.
+// What the DM just revealed: shown on players' pages, wherever they are. The answers to 'combat_get' bring it.
+async function onReveals(list,cid){if(isDm()||S.asPlayer||cid!==S.cid)return;
+  for(const v of list||[]){if(S.revSeen?.has(v.n))continue;S.revSeen?.add(v.n);
+    try{const {item}=await api('get_item',{id:v.item});if(S.cid!==cid)return;S.items[item.id]=item}catch(e){continue}
+    toast('🌐 The DM reveals: '+v.title+(v.what==='note'?' (a note)':v.what==='statblock'?' (statblock)':''),15000,'#/'+cid+'/item/'+v.item);
+    if(pageNow()==='item'&&location.hash.includes('/item/'+v.item))reroute();else if(idle())reroute()}}
+// Nobody is typing or filtering: the page may be drawn again.
+const idle=()=>!dirty&&!/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName||'')&&![...document.querySelectorAll('#lf,[data-nf]')].some(e=>e.value);
 const pageNow=()=>(location.hash.split('/')[2]||'').split('?')[0];
-function reroute(){if(!['','list','item','timeline'].includes(pageNow()))return;
+function reroute(){if(!['','list','item','timeline','screen'].includes(pageNow()))return;
   const id=location.hash.match(/\/item\/(\w+)/)?.[1],st=id?logState(id):[];const y=scrollY;route();if(id)logRestore(id,st);scrollTo(0,y)}
 document.addEventListener('input',e=>{if(e.target.closest?.('.log'))dirty=logDirty();else if(e.target.closest?.('#calset'))dirty=true});
 async function logAdd(e,id){e.preventDefault();const f=e.target;await busy(f.querySelector('button.primary'),async()=>{
@@ -550,6 +590,11 @@ function logEdit(id,nid){const n=(S.items[id].log||[]).find(x=>x.id===nid);if(!n
     catch(e){const cur=e.item?.log?.find(x=>x.id===nid);if(!cur)return toast(e.message,6000);
       S.items[id]=e.item;ta.dataset.base=cur.text;el.querySelector('.clash')?.remove();
       ta.insertAdjacentHTML('afterend',`<div class="clash" style="margin-top:.5rem"><b>${esc(cur.editedBy||'Someone else')} changed this note while you were editing.</b> Nothing is saved yet. Their text; copy over what should stay, then press Save.<textarea readonly>${esc(cur.text)}</textarea></div>`)}})}
+// One click: a DM-only note becomes visible to everyone; open players' pages get a message.
+async function logReveal(id,nid){const it=S.items[id];if(!it)return;
+  if(accessOf(it)!=='all')return toast('The entry itself is hidden: reveal that first, or the players won\'t see the note',5000);
+  if(!confirm('Show this note to all players?'))return;
+  try{const {item}=await api('log',{id,op:'update',note:nid,data:{access:'all'}});S.items[id]=item;if(pageNow()==='item')logRerender(id);else reroute();toast('Revealed to the players')}catch(e){toast(e.message)}}
 async function logDel(id,nid){if(!confirm('Delete this note?'))return;
   try{const {item}=await api('log',{id,op:'delete',note:nid});S.items[id]=item;logRerender(id,nid)}catch(e){toast(e.message)}}
 
@@ -801,7 +846,7 @@ async function genCreate(){const g=genState;
     S.items[id]=saved;genState=null;location.hash='#/'+S.cid+'/item/'+id;toast('NPC created')}catch(e){toast(e.message)}}
 
 // ---------- enemies list, shared by the encounter calculator and the combat setup ----------
-const ENC={party:null,enemies:[]};
+const ENC={party:null,enemies:[],id:null,name:''};
 const xpOf=cr=>+String(CR_XP[cr]||'0').replace(/,/g,'');
 function enemyPicker(){const E=ENC.enemies,srcs=Object.values(S.items).filter(i=>i.statblock&&STATBLOCK_TYPES.includes(i.type)).sort((a,b)=>a.title.localeCompare(b.title));
   return `${E.length?`<div style="overflow-x:auto"><table class="invt"><thead><tr><th>Enemy</th><th style="width:70px">Count</th><th style="width:80px">CR</th><th style="width:60px">AC</th><th style="width:70px">HP</th><th style="width:1%"></th></tr></thead><tbody>
@@ -812,7 +857,7 @@ function enemyPicker(){const E=ENC.enemies,srcs=Object.values(S.items).filter(i=
       <td><button class="small danger" title="Remove" onclick="ENC.enemies.splice(${i},1);encRefresh()">✕</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">No enemies yet.</p>'}
   <div class="row" style="margin-top:.6rem">${srcs.length?`<select id="epNpc" style="width:auto"><option value="">+ From your NPCs & pets…</option>${srcs.map(i=>`<option value="${i.id}">${esc(i.title)} (CR ${esc(i.statblock.cr??'?')})</option>`).join('')}</select>`:''}
     <select id="epTpl" style="width:auto"><option value="">+ SRD template…</option>${SB_TEMPLATES.map((t,i)=>`<option value="${i}">${esc(t.sb.name)} (CR ${t.sb.cr})</option>`).join('')}</select>
-    <button onclick="encCustom()">+ Custom</button></div>`}
+    <button onclick="encCustom()">+ Custom</button></div>${encSavedHtml()}`}
 function bindEnemyPicker(){const a=$('#epNpc'),b=$('#epTpl');
   if(a)a.onchange=()=>{const it=S.items[a.value];if(it)addEnemy(it.statblock,it.id)};
   if(b)b.onchange=()=>{const t=SB_TEMPLATES[b.value];if(t)addEnemy(t.sb,null)}}
@@ -821,26 +866,49 @@ function addEnemy(sb,ref){const same=ENC.enemies.find(e=>(ref&&e.ref===ref)||(!r
   else ENC.enemies.push({name:sb.name||'Monster',count:1,cr:CR_XP[String(sb.cr)]?String(sb.cr):'0',ac:String(parseInt(sb.ac)||10),hp:String(parseInt(sb.hp)||10),initBonus:modOf(sb.dex),sb:JSON.parse(JSON.stringify(sb)),ref});
   encRefresh()}
 function encCustom(){ENC.enemies.push({name:'Monster',count:1,cr:'1',ac:'13',hp:'20',initBonus:0,sb:null,ref:null});encRefresh()}
-const enemyPayload=()=>ENC.enemies.map(e=>({name:e.name,count:e.count,ac:e.ac,hp:e.hp,initBonus:e.initBonus,sb:e.sb,ref:e.ref}));
-function encRefresh(){if(/\/encounter/.test(location.hash))viewEncounter();else renderCombat()}
+// Prepared encounters, kept on the server (DM only).
+const encClear=()=>{ENC.enemies=[];ENC.id=null;ENC.name=''};
+const encLine=e=>e.enemies.map(x=>(x.count>1?x.count+'× ':'')+x.name).join(', ');
+const partyBudget=()=>[0,1,2].map(k=>(ENC.party||partyNow()).filter(p=>p.on).reduce((a,p)=>a+XP_BUDGET[p.level][k],0));
+const xpTotal=list=>list.reduce((a,e)=>a+xpOf(e.cr)*(+e.count||1),0);
+function encSavedHtml(){const L=S.encounters||[];
+  return `<div class="row" style="margin-top:.8rem"><input id="encName" placeholder="Name, e.g. Ambush at the bridge" value="${esc(ENC.name)}" maxlength="100" style="flex:1;min-width:160px" oninput="ENC.name=this.value">
+    <button onclick="busy(this,()=>encSave())" ${ENC.enemies.length?'':'disabled'}>💾 ${ENC.id?'Save changes':'Save encounter'}</button>${ENC.id?`<button class="small" onclick="busy(this,()=>encSave(true))" title="Keep the saved one and make another">Save as new</button><button class="small" onclick="encClear();encRefresh()">Close</button>`:''}</div>
+  ${L.length?`<h2>Saved encounters</h2>${encList(L)}`:''}`}
+const encList=L=>L.map(e=>{const d=difficulty(xpTotal(e.enemies),partyBudget());
+  return `<div class="ln row" style="justify-content:space-between;padding:.3rem 0;border-bottom:1px dotted var(--line)"><span><b>${esc(e.name)}</b> <span class="pill ${d[1]}">${d[0]}</span><br><span class="muted small">${esc(encLine(e))}</span></span>
+    <span class="row"><button class="small" onclick="encLoad('${e.id}')">Open</button><button class="small primary" onclick="encLoad('${e.id}',true)">⚔️ ${S.combat?'Add to fight':'Fight'}</button><button class="small danger" title="Delete" onclick="encDel('${e.id}')">✕</button></span></div>`}).join('');
+async function encSave(asNew){const e={id:asNew?null:ENC.id,name:ENC.name.trim()||encLine(ENC).slice(0,100),enemies:enemyPayload()};
+  try{const r=await api('encounter',{op:'save',encounter:e});S.encounters=r.encounters;ENC.id=r.id;ENC.name=e.name;toast('Encounter saved');encRefresh()}catch(er){toast(er.message)}}
+async function encDel(id){const e=S.encounters.find(x=>x.id===id);if(!e||!confirm('Delete the saved encounter "'+e.name+'"?'))return;
+  try{S.encounters=(await api('encounter',{op:'delete',id})).encounters;if(ENC.id===id)ENC.id=null;encRefresh()}catch(er){toast(er.message)}}
+// Statblocks come fresh from the journal entry when there is one; name, AC and HP stay as they were prepared.
+function encLoad(id,fight){const e=(S.encounters||[]).find(x=>x.id===id);if(!e)return;
+  if(ENC.enemies.length&&ENC.id!==id&&!confirm('Replace the enemies you have in the list now?'))return;
+  ENC.enemies=JSON.parse(JSON.stringify(e.enemies)).map(x=>{const sb=x.ref&&S.items[x.ref]?.statblock;return sb?{...x,sb:JSON.parse(JSON.stringify(sb))}:x});ENC.id=e.id;ENC.name=e.name;
+  if(S.combat&&fight)cbtAdding=true;const to='#/'+S.cid+(fight?'/combat':'/encounter');if(location.hash===to)encRefresh();else location.hash=to}
+const enemyPayload=()=>ENC.enemies.map(e=>({name:e.name,count:e.count,cr:e.cr,ac:e.ac,hp:e.hp,initBonus:e.initBonus,sb:e.sb,ref:e.ref}));
+function encRefresh(){const p=pageNow();if(p==='encounter')viewEncounter();else if(p==='combat')renderCombat();else reroute()}
 
 // ---------- encounter calculator (2024 rules / SRD 5.2) ----------
 // XP budget per character by level: Low, Moderate, High. Add up the monsters' XP (no multipliers) and compare.
 const XP_BUDGET={1:[50,75,100],2:[100,150,200],3:[150,225,400],4:[250,375,500],5:[500,750,1100],6:[600,1000,1400],7:[750,1300,1700],8:[1000,1700,2100],
   9:[1300,2000,2600],10:[1600,2300,3100],11:[1900,2900,4100],12:[2200,3700,4700],13:[2600,4200,5400],14:[2900,4900,6200],15:[3300,5400,7800],
   16:[3800,6100,9800],17:[4500,7200,11700],18:[5000,8700,14200],19:[5500,10700,17200],20:[6400,13200,22000]};
-function encParty(){if(!ENC.party)ENC.party=sorted('pc').filter(p=>!['dead','retired'].includes(p.fields?.status))
-  .map(p=>({name:p.title,level:Math.max(1,Math.min(20,+p.fields?.level||+p.ddb?.level||1)),on:true}));return ENC.party}
-function viewEncounter(){
-  if(!isDm())return shell('<p class="muted">The encounter calculator is a DM tool.</p>');
-  const P=encParty(),on=P.filter(p=>p.on),budget=[0,1,2].map(k=>on.reduce((a,p)=>a+XP_BUDGET[p.level][k],0));
-  const total=ENC.enemies.reduce((a,e)=>a+xpOf(e.cr)*(+e.count||1),0),n=ENC.enemies.reduce((a,e)=>a+(+e.count||1),0);
-  const verdict=!total?['No enemies yet','','Add enemies on the right.']
+const partyNow=()=>sorted('pc').filter(p=>!['dead','retired'].includes(p.fields?.status))
+  .map(p=>({name:p.title,level:Math.max(1,Math.min(20,+p.fields?.level||+p.ddb?.level||1)),on:true}));
+function encParty(){return ENC.party||(ENC.party=partyNow())}
+const difficulty=(total,budget)=>!total?['No enemies yet','','Add enemies on the right.']
     :total<budget[0]?['Below Low','good','Barely a threat: a warm-up, or a way to let the party feel strong.']
     :total<budget[1]?['Low','good','Costs some resources; nobody should go down.']
     :total<budget[2]?['Moderate','gold','A real fight: spells and hit points get spent, someone may drop.']
     :total<=budget[2]*1.5?['High','bad','Dangerous: characters can die. Consider giving the party an edge or a way out.']
     :['Far above High','bad','Well past the High budget: very likely deadly.'];
+function viewEncounter(){
+  if(!isDm())return shell('<p class="muted">The encounter calculator is a DM tool.</p>');
+  const P=encParty(),on=P.filter(p=>p.on),budget=[0,1,2].map(k=>on.reduce((a,p)=>a+XP_BUDGET[p.level][k],0));
+  const total=ENC.enemies.reduce((a,e)=>a+xpOf(e.cr)*(+e.count||1),0),n=ENC.enemies.reduce((a,e)=>a+(+e.count||1),0);
+  const verdict=difficulty(total,budget);
   const max=Math.max(budget[2]*1.6,total,1);
   shell(`<div class="toolbar"><h1>🧮 Encounter calculator</h1><div class="row"><button class="primary" onclick="encToCombat()" ${ENC.enemies.length?'':'disabled'}>⚔️ ${S.combat?'Add these to the fight':'Start combat with these'}</button></div></div>
   <p class="muted small">2024 rules (SRD 5.2, “5.5e”): each character adds an XP budget for their level; the monsters' XP is simply added up (no multipliers) and compared.</p>
@@ -863,8 +931,8 @@ let combatTimer=null,cbtParty=null,cbtAdding=false,cbtAddParty=[],cbtStale=false
 const canEditC=x=>isDm()||x.side==='party';
 const myChar=x=>{const it=x.side==='party'&&S.items[x.ref];return !!it&&(isMine(it)||(!!S.me&&String(it.fields?.player||'').trim().toLowerCase()===String(S.me.name).toLowerCase()))};
 const EFFECT_NAMES=['Haste','Bladesong','Bless','Bane','Rage','Shield of Faith','Hunter\'s Mark','Hex','Mage Armor','Invisibility','Dodge','Hidden','Prone','Poisoned','Frightened','Grappled','Restrained','Stunned','Blinded','Charmed','Paralyzed','Concentration'];
-async function cbtOp(op,extra={}){try{const r=await api('combat',{op,...extra});cbtNotice(S.combat,r.combat);S.combat=r.combat;cbtDraw();return true}catch(e){toast(e.message);cbtPoll();return false}}
-async function cbtPoll(){try{const r=await api('combat_get');const old=S.combat;
+async function cbtOp(op,extra={}){try{const r=await api('combat',{op,...extra});if(r.fights)S.fights=r.fights;cbtNotice(S.combat,r.combat);S.combat=r.combat;cbtDraw();return true}catch(e){toast(e.message);cbtPoll();return false}}
+async function cbtPoll(){const cid=S.cid;try{const r=await api('combat_get');if(S.cid!==cid)return;onReveals(r.reveals,cid);const old=S.combat;
   if((old?.version)===(r.combat?.version)&&(!!old)===(!!r.combat))return;
   cbtNotice(old,r.combat);S.combat=r.combat;
   cbtDraw()}catch(e){}}
@@ -875,7 +943,7 @@ function cbtNotice(old,c){if(!old)return;const seen=new Set((old.events||[]).map
 let bgTimer=null;
 function startBgPoll(){if(bgTimer)return;bgTimer=setInterval(async()=>{
   if(!S.cid||!S.calendar||document.hidden||/\/combat/.test(location.hash))return;
-  try{const r=await api('combat_get');const was=S.combat;S.combat=r.combat;
+  const cid=S.cid;try{const r=await api('combat_get');if(S.cid!==cid)return;onReveals(r.reveals,cid);const was=S.combat;S.combat=r.combat;
     const a=document.querySelector('nav a[href$="/combat"]');if(a)a.innerHTML='<span>⚔️ Combat</span>'+(S.combat?'<span class="pill bad">live</span>':'');
     if(!was&&S.combat)toast('⚔️ A combat has started – open Combat');
     const c=S.combat,cur=c?.started&&c.list.find(x=>x.id===c.turnId);
@@ -899,13 +967,13 @@ function partyChecklist(list,sel,fn){return `<div class="cards" style="grid-temp
 function cbtNone(){
   if(!isDm())return `<h1>⚔️ Combat</h1><p class="muted">No fight right now. When the DM starts one, it shows up here by itself.</p>`;
   const cands=cbtCandidates();if(!cbtParty)cbtParty=cands.filter(i=>i.type!=='pet').map(i=>i.id);
-  return `<div class="toolbar"><h1>⚔️ Start a combat</h1><a class="btn" href="#/${S.cid}/encounter">🧮 Check the difficulty</a></div>
+  return `${fightsHtml()}<div class="toolbar"><h1>⚔️ Start a combat</h1><a class="btn" href="#/${S.cid}/encounter">🧮 Check the difficulty</a></div>
   <h2>Party</h2>${partyChecklist(cands,cbtParty,'cbtTogglePartyMember')}
   <h2>Enemies</h2>${enemyPicker()}
   <p style="margin-top:1.2rem"><button class="primary" onclick="cbtStart()">⚔️ Start combat</button> <span class="muted small">Enemies stay hidden from players until their first turn.</span></p>`}
 function cbtTogglePartyMember(id,on){cbtParty=cbtParty.filter(x=>x!==id);if(on)cbtParty.push(id)}
-async function cbtStart(){if(await cbtOp('start',{party:cbtParty,enemies:enemyPayload()}))ENC.enemies=[]}
-async function cbtEnd(){if(confirm('End the combat for everyone?')){if(await cbtOp('end'))toast('Combat ended')}}
+async function cbtStart(){if(await cbtOp('start',{party:cbtParty,enemies:enemyPayload()})){encClear();renderCombat()}}
+async function cbtEnd(){if(confirm('End the combat for everyone?')){if(await cbtOp('end'))toast(S.fights?.length?'Combat ended. You can save a summary to the journal.':'Combat ended',4000)}}
 function cbtName(x){const it=x.ref&&S.items[x.ref];
   return `${x.side==='enemy'?'👹':TYPES[x.kind]?.icon||'🛡️'} ${it?`<a href="#/${S.cid}/item/${x.ref}">${esc(x.name)}</a>`:esc(x.name)}${myChar(x)?' <span class="pill gold">you</span>':''}`}
 function cbtRolling(c){const missing=c.list.filter(x=>x.init==null).length;
@@ -964,18 +1032,146 @@ function cbtHp(e,id){e.preventDefault();const v=e.target.elements.d.value.trim()
   const m=v.match(/^([+-]?)\s*(\d+(?:\s*\+\s*\d+)*)\s*(dmg|damage|heal|healing|hp)?$/i);if(!m)return toast('Type 7 or 7+3 for damage, +5 to heal, t5 for temporary HP');
   const n=m[2].split('+').reduce((a,x)=>a+(+x),0),heal=m[1]==='+'||/^heal/i.test(m[3]||'');
   document.activeElement?.blur();cbtOp('hp',{cid:id,delta:heal?n:-n})}
-// The opened statblock stays open while the fight goes on.
-let cbtSbId=null;
-function cbtFillSb(){const box=$('#cbtSb');if(!box)return;const x=S.combat?.list.find(y=>y.id===cbtSbId);
-  box.innerHTML=x?.sb?`<div class="toolbar" style="margin:1.2rem 0 .6rem"><h2 style="margin:0">📜 ${esc(x.name)}</h2><button class="small" onclick="cbtShowSb(null)">✕ Close</button></div>${renderSB(x.sb)}`:''}
-function cbtShowSb(id){cbtSbId=id===cbtSbId?null:id;cbtFillSb();if(cbtSbId)$('#cbtSb').scrollIntoView({behavior:'smooth',block:'nearest'})}
+// Opened statblocks stay open while the fight goes on, several side by side: combatant ids, or 'pin:'+entry id for pinned ones.
+let cbtSbIds=[];
+function cbtFillSb(){const box=$('#cbtSb');if(!box)return;const open=new Map();
+  for(const k of cbtSbIds){const pin=k.startsWith('pin:')?S.items[k.slice(4)]:null,x=pin?{name:pin.title,sb:pin.statblock}:S.combat?.list.find(y=>y.id===k);if(!x?.sb)continue;
+    const same=JSON.stringify(x.sb);open.has(same)?(open.get(same).names.push(x.name),open.get(same).ids.push(k)):open.set(same,{sb:x.sb,names:[x.name],ids:[k]})}   // Goblin 1 and Goblin 2 share one
+  const pins=isDm()?pinned().filter(i=>i.statblock):[];
+  box.innerHTML=(pins.length?`<p class="row" style="margin-top:1rem"><span class="muted small">📌 Pinned:</span>${pins.map(i=>`<button class="small" onclick="cbtShowSb('pin:${i.id}')">${esc(i.title)}</button>`).join('')}</p>`:'')
+    +`<div class="sbs">${[...open.values()].map(o=>`<div><div class="toolbar" style="margin:1rem 0 .5rem"><h2 style="margin:0">📜 ${esc(o.names.join(', '))}</h2><button class="small" onclick="cbtHideSb('${o.ids.join(',')}')">✕ Close</button></div>${renderSB(o.sb)}</div>`).join('')}</div>`}
+function cbtShowSb(id){const on=!cbtSbIds.includes(id);cbtSbIds=on?[...cbtSbIds,id]:cbtSbIds.filter(x=>x!==id);cbtFillSb();if(on)$('#cbtSb').scrollIntoView({behavior:'smooth',block:'nearest'})}
+function cbtHideSb(ids){const gone=ids.split(',');cbtSbIds=cbtSbIds.filter(x=>!gone.includes(x));cbtFillSb()}
+
+// ---------- fight summary (DM) ----------
+// The server keeps what is left of a fight; the DM edits the text and saves it as a journal note, or dismisses it.
+const fightDraft={};
+const tally=names=>{const m=new Map();for(const n of names)m.set(n,(m.get(n)||0)+1);return [...m].map(([n,c])=>c>1?c+'× '+n:n).join(', ')};
+function fightText(f){const base=x=>x.name.replace(/ \d+$/,''),pub=x=>x.ref&&S.items[x.ref]&&accessOf(S.items[x.ref])==='all'&&S.items[x.ref].title===x.name?`[[${x.name}]]`:x.name;
+  const P=f.list.filter(x=>x.side==='party'),E=f.list.filter(x=>x.side==='enemy'&&x.seen),down=x=>x.maxHp>0&&x.hp<=0;
+  const line=(l,t)=>t?`- **${l}:** ${t}\n`:'';
+  return `**Fight** · ${f.rounds} ${f.rounds===1?'round':'rounds'}\n\n`+line('Party',P.map(pub).join(', '))+line('Defeated',tally(E.filter(down).map(base)))+line('Not defeated',tally(E.filter(x=>!down(x)).map(base)))
+    +line('Went down',P.filter(x=>x.downs&&!x.dead).map(x=>pub(x)+(x.downs>1?` (${x.downs} times)`:'')).join(', '))+line('Died',P.filter(x=>x.dead).map(pub).join(', '))}
+function fightsHtml(){return isDm()?[...(S.fights||[])].reverse().map(f=>{const d=fightDraft[f.id]??={text:fightText(f),to:null,acc:'all'};
+  const E=f.list.filter(x=>x.side==='enemy'),hid=tally(E.filter(x=>!x.seen).map(x=>x.name.replace(/ \d+$/,''))),xp=E.filter(x=>x.maxHp>0&&x.hp<=0).reduce((a,x)=>a+xpOf(x.cr),0),n=f.list.filter(x=>x.side==='party'&&x.kind!=='pet'&&S.items[x.ref]?.type==='pc').length;
+  return `<div class="inv fight" style="margin:0 0 1.2rem"><div class="inv-head"><h2>🏁 Fight summary</h2><span class="muted small">${esc(String(f.at).slice(0,16).replace('T',' '))}</span></div>
+  <p class="muted small">${xp?`Defeated enemies: ${xp.toLocaleString()} XP${n?` (${Math.floor(xp/n).toLocaleString()} per character)`:''}. `:''}${f.list.filter(x=>x.side==='party').map(x=>`${esc(x.name)}: ${x.taken} damage taken${x.healed?`, ${x.healed} healed`:''}`).join(' · ')}</p>
+  ${hid?`<p class="small">🙈 Players never saw: <b>${esc(hid)}</b>. Left out of the text.</p>`:''}
+  <textarea oninput="fightDraft['${f.id}'].text=this.value">${esc(d.text)}</textarea>
+  <div class="row" style="margin-top:.5rem">${targetSelect('ft',d.to,`fightDraft['${f.id}'].to=this.value`)}${accessSelect('fa',d.acc).replace('<select',`<select onchange="fightDraft['${f.id}'].acc=this.value"`)}
+    <button class="primary" onclick="busy(this,()=>fightSave('${f.id}'))">Save to the journal</button><button onclick="busy(this,()=>fightDone('${f.id}'))">Dismiss</button></div></div>`}).join(''):''}
+async function fightDone(id,quiet){if(!quiet&&!confirm('Throw this summary away?'))return;
+  try{S.fights=(await api('fight_done',{id})).fights;delete fightDraft[id]}catch(e){toast(e.message)}fightRedraw()}
+function fightRedraw(){if(pageNow()==='combat'&&!S.combat)renderCombat();else if(pageNow()==='screen')reroute()}
+async function fightSave(id){const d=fightDraft[id];
+  try{const it=d.done||await noteTo(d.to||noteTargets()[0][0],d.text,d.acc);d.done=it;toast('Saved in '+it.title,5000,'#/'+S.cid+'/item/'+it.id);await fightDone(id,true)}catch(e){toast(e.message,5000)}}
+
+// ---------- quick note ----------
+// Where a short text can go: the entry you are looking at, one of the latest sessions, or a new note.
+function noteTargets(){const cur=S.items[location.hash.match(/\/item\/(\w+)/)?.[1]],out=[];
+  if(cur&&cur.type!=='inventory'&&cur.type!=='session')out.push([cur.id,'This page: '+cur.title]);
+  for(const x of sorted('session').slice(0,4))out.push([x.id,'Session '+(x.fields?.number?'#'+x.fields.number+' ':'')+x.title]);
+  out.push(['new','📝 A new note']);return out}
+function targetSelect(cls,sel,onchange){const T=noteTargets();if(sel&&sel!=='new'&&!T.some(t=>t[0]===sel)&&S.items[sel])T.unshift([sel,S.items[sel].title]);
+  return `<select class="${cls}" style="width:auto;max-width:260px" onchange="${esc(onchange)}">${T.map(([v,l])=>`<option value="${v}" ${v===sel?'selected':''}>${esc(l)}</option>`).join('')}</select>`}
+// Saves the text as a journal note on an entry, or as a new entry named after its first line. Returns the entry.
+async function noteTo(to,text,access){text=text.trim();if(!text)throw new Error('The note is empty');
+  let item;
+  if(to==='new'){const first=text.split('\n')[0].replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(_,t,l)=>l||t).replace(/[#*_>`\[\]|]/g,'').trim();
+    item=(await api('save_item',{item:{type:'note',title:first.length>60?first.slice(0,57)+'…':first||'Quick note',body:text,fields:{},tags:[],date:null,access}})).item}
+  else item=(await api('log',{id:to,op:'add',data:{text,date:cal().current,access}})).item;
+  S.items[item.id]=item;if(pageNow()==='item'&&location.hash.includes('/item/'+item.id))logRerender(item.id);else if(idle())reroute();
+  return item}
+// The box lies outside the page, so drawing the page again doesn't touch it. A draft stays until it is saved, per campaign and login.
+const qnDrafts={},qnKey=()=>S.cid+'/'+(S.me?.id||'');
+function qnBox(){let b=$('#qn');if(!b){b=document.createElement('div');b.id='qn';b.hidden=true;document.body.append(b)}return b}
+function qnOpen(){const b=qnBox(),k=qnKey(),d=qnDrafts[k]??={text:'',to:null,acc:isDm()?'dm':'all'};
+  b.innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:.4rem"><b>✎ Quick note</b><button class="small" onclick="qnHide()" title="Close; the text stays here">✕</button></div>
+  <textarea placeholder="What happened? [[ links to an entry. Ctrl+Enter saves.">${esc(d.text)}</textarea>
+  <div class="row" style="margin-top:.5rem">${targetSelect('qt',d.to,'')}${accessSelect('qa',d.acc)}<button class="primary" style="margin-left:auto">Save</button></div>`;
+  b.dataset.key=k;b.hidden=false;const t=b.querySelector('textarea');
+  t.oninput=()=>d.text=t.value;b.querySelector('.qt').onchange=e=>d.to=e.target.value;b.querySelector('.qa').onchange=e=>d.acc=e.target.value;
+  const save=()=>busy(b.querySelector('.primary'),async()=>{try{const it=await noteTo(b.querySelector('.qt').value,t.value,d.acc);d.text='';d.to=null;qnHide();toast('Saved in '+it.title,4000,'#/'+S.cid+'/item/'+it.id)}catch(e){toast(e.message,5000)}});
+  b.querySelector('.primary').onclick=save;b.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();save()}else if(e.key==='Escape')qnHide()};
+  t.focus();t.setSelectionRange(t.value.length,t.value.length)}
+function qnHide(){const b=$('#qn');if(b){b.hidden=true;b.innerHTML=''}}
+
+// ---------- link suggestions while typing [[ ----------
+let LP=null;
+function lpClose(){LP=null;$('#lp')?.remove()}
+function lpOpen(ta){const pos=ta.selectionStart,m=pos===ta.selectionEnd&&ta.value.slice(0,pos).match(/\[\[([^\[\]|\n]{0,60})$/);if(!m)return lpClose();
+  const q=m[1].trim().toLowerCase(),seen=new Set();
+  const L=Object.values(S.items).filter(i=>{const t=i.title.toLowerCase();if(!t.includes(q)||/[\[\]|]/.test(t)||seen.has(t))return false;seen.add(t);return true})
+    .sort((a,b)=>b.title.toLowerCase().startsWith(q)-a.title.toLowerCase().startsWith(q)||(q?a.title.localeCompare(b.title):when(b.updatedAt)-when(a.updatedAt))).slice(0,8);
+  if(!L.length)return lpClose();
+  LP={ta,from:pos-m[1].length,list:L,i:0};$('#lp')?.remove();const box=document.createElement('div');box.id='lp';document.body.append(box);lpDraw();
+  const c=caretXY(ta,pos),h=box.offsetHeight,w=box.offsetWidth;box.style.left=Math.max(4,Math.min(c.x,innerWidth-w-8))+'px';box.style.top=(c.y+c.h+h+4<innerHeight?c.y+c.h+2:Math.max(4,c.y-h-2))+'px'}
+function lpDraw(){const box=$('#lp');box.innerHTML=LP.list.map((i,k)=>`<div class="${k===LP.i?'on':''}" data-k="${k}">${TYPES[i.type].icon} ${esc(i.title)}${accessOf(i)!=='all'?' <span class="muted small" title="Not everyone can see this entry; its name will be in your text">🔒 hidden entry</span>':''}</div>`).join('');
+  box.querySelectorAll('div').forEach(d=>d.onmousedown=e=>{e.preventDefault();LP.i=+d.dataset.k;lpPick()})}
+function lpPick(){const {ta,from,list,i}=LP,to=ta.selectionStart,rest=ta.value.slice(to).match(/^\]{1,2}/)?.[0].length||0;lpClose();
+  ta.setRangeText(list[i].title+']]',from,to+rest,'end');ta.dispatchEvent(new Event('input',{bubbles:true}))}
+// Where the text cursor is on the screen: the same text in an invisible copy of the field.
+function caretXY(ta,pos){const d=document.createElement('div'),c=getComputedStyle(ta),b=ta.getBoundingClientRect();
+  for(const k of ['fontFamily','fontSize','fontWeight','letterSpacing','lineHeight','paddingTop','paddingRight','paddingBottom','paddingLeft','tabSize'])d.style[k]=c[k];
+  Object.assign(d.style,{position:'absolute',visibility:'hidden',top:0,left:0,whiteSpace:'pre-wrap',overflowWrap:'break-word',boxSizing:'border-box',width:ta.clientWidth+'px'});
+  d.textContent=ta.value.slice(0,pos);const m=document.createElement('span');m.textContent='\u200b';d.append(m);document.body.append(d);
+  const o={x:b.left+m.offsetLeft-ta.scrollLeft,y:b.top+m.offsetTop-ta.scrollTop,h:m.offsetHeight||18};d.remove();return o}
+document.addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA'&&!e.target.readOnly&&e.target.id!=='c_months')lpOpen(e.target);else lpClose()});
+document.addEventListener('keydown',e=>{if(!LP||e.target!==LP.ta)return;const n=LP.list.length;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){LP.i=(LP.i+(e.key==='ArrowDown'?1:n-1))%n;lpDraw()}
+  else if((e.key==='Enter'&&!e.ctrlKey&&!e.metaKey)||e.key==='Tab')lpPick();else if(e.key==='Escape')lpClose();else{if(e.key==='ArrowLeft'||e.key==='ArrowRight')lpClose();return}
+  e.preventDefault();e.stopPropagation()},true);
+document.addEventListener('focusout',lpClose);document.addEventListener('mousedown',e=>{if(LP&&e.target===LP.ta)lpClose()});window.addEventListener('scroll',e=>{if(LP&&e.target!==LP.ta)lpClose()},true);
+
+// ---------- DM session screen ----------
+// Everything for the evening on one page. What is pinned and where the party is are kept on the server.
+const SCR={q:'',open:new Set()};
+const pinned=()=>(S.dmScreen?.pins||[]).map(id=>S.items[id]).filter(Boolean);
+const pinButton=it=>isDm()?(on=>`<button onclick="busy(this,()=>setPin('${it.id}',${!on}))" title="Pinned entries are on the DM screen, their statblocks also below the fight">${on?'📌 Unpin':'📌 Pin'}</button>`)((S.dmScreen?.pins||[]).includes(it.id)):'';
+async function setPin(id,on){try{S.dmScreen=(await api('dm_screen',{pin:id,on})).dmScreen;if(on)SCR.open.add(id);reroute();toast(on?'Pinned to the DM screen':'Unpinned')}catch(e){toast(e.message)}}
+async function setLoc(id){try{S.dmScreen=(await api('dm_screen',{loc:id})).dmScreen;document.activeElement?.blur();reroute()}catch(e){toast(e.message)}}
+const num=v=>+(String(v??'').match(/-?\d+/)||[0])[0];
+function scrParty(i){const f=i.fields||{},d=i.ddb||{},sb=i.statblock||{};   // the same sources as in a fight (combatant_from_item() in api.php)
+  const saves=String(f.saves||'').trim()||(d.saves?Object.entries(d.saves).map(([k,v])=>k[0].toUpperCase()+k.slice(1)+' '+fmtMod(+v||0)).join(', '):String(sb.saves||''));
+  return `<tr><td><a href="#/${S.cid}/item/${i.id}">${esc(i.title)}</a><div class="muted small">${esc([f.race,f.class||f.role,f.level&&'lvl '+f.level].filter(Boolean).join(' · '))}</div></td><td><b>${num(f.ac)||num(d.ac)||num(sb.ac)||'—'}</b></td><td>${num(f.maxHp)||num(d.maxHp)||num(sb.hp)||'—'}</td>
+    <td>${num(d.passive)||(String(sb.senses||'').match(/passive Perception (\d+)/i)||[])[1]||'—'}</td><td class="small">${esc(saves)}</td></tr>`}
+function scrHidden(){const q=SCR.q.toLowerCase(),all=Object.values(S.items).filter(i=>accessOf(i)==='dm'),L=all.filter(i=>!q||hay(i).includes(q)).sort((a,b)=>when(b.updatedAt)-when(a.updatedAt));
+  return L.slice(0,q?20:8).map(i=>`<div class="ln"><span>${TYPES[i.type].icon} <a href="#/${S.cid}/item/${i.id}">${esc(i.title)}</a></span><button class="small" onclick="scrReveal('${i.id}')">🌐 Reveal</button></div>`).join('')+(L.length>(q?20:8)?`<p class="muted small">…and ${L.length-(q?20:8)} more: search for them.</p>`:'')||`<p class="muted small">${all.length?'Nothing matches.':'No hidden entries. Set the visibility of an entry to "DM only" to prepare it here.'}</p>`}
+function scrReveal(id){if(confirm('Show "'+S.items[id].title+'" to all players?'))setPublished(id,true)}
+function viewScreen(){if(!isDm())return shell('<p class="muted">The session screen is a DM tool.</p>');
+  const cid=S.cid,link=i=>`${TYPES[i.type].icon} <a href="#/${cid}/item/${i.id}">${esc(i.title)}</a>`,last=sorted('session')[0],now=toOrd(cal().current);
+  const quests=sorted('quest').filter(q=>['open','active'].includes(q.fields?.status||'open')),places=sorted('location'),loc=S.items[S.dmScreen?.loc],here=v=>loc&&String(v||'').trim().toLowerCase()===loc.title.trim().toLowerCase();
+  const folk=loc?sorted('npc').filter(n=>here(n.fields?.location)&&n.fields?.status!=='dead'):[];
+  const soon=Object.values(S.items).filter(i=>i.type==='event'&&i.date&&toOrd(i.endDate||i.date)>=now).sort((a,b)=>toOrd(a.date)-toOrd(b.date)).slice(0,5);
+  const party=partyMembers().filter(p=>!['dead','retired','absent'].includes(p.fields?.status)),cur=S.combat?.started&&S.combat.list.find(x=>x.id===S.combat.turnId);
+  shell(`<div class="toolbar"><h1>🎬 DM screen</h1><div class="row"><b style="color:var(--accent)">${esc(fmtDate(cal().current))}</b><button class="small" onclick="advance(-1)">−1 day</button><button class="small" onclick="advance(1)">+1 day</button></div></div>
+  ${fightsHtml()}
+  ${S.combat?`<p><a class="btn" href="#/${cid}/combat">⚔️ ${S.combat.started?`Round ${S.combat.round}${cur?': '+esc(cur.name):''}`:'Rolling initiative'} · go to the fight</a></p>`:''}
+  <div class="scr">
+  <section class="wide"><h2>🛡️ Party</h2>${party.length?`<div style="overflow-x:auto"><table class="invt"><thead><tr><th>Name</th><th>AC</th><th>Max HP</th><th>Passive Perc.</th><th>Saving throws</th></tr></thead><tbody>${party.map(scrParty).join('')}</tbody></table></div>`:'<p class="muted small">No characters yet.</p>'}</section>
+  <section class="wide"><h2>📌 Pinned</h2>${pinned().map(i=>`<details ${SCR.open.has(i.id)?'open':''} ontoggle="SCR.open[this.open?'add':'delete']('${i.id}')"><summary>${TYPES[i.type].icon} <b>${esc(i.title)}</b> ${accessPill(i)}</summary><p class="row"><a class="btn" href="#/${cid}/item/${i.id}">Open page</a>${pinButton(i)}${pubButton(i)}</p>
+    ${String(i.body||'').trim()?`<div class="md">${md(i.body)}</div>`:''}${i.statblock?`<div style="margin-top:.6rem">${renderSB(i.statblock)}</div>`:''}${sortedLog(i).filter(n=>accessOf(n)==='dm').map(n=>noteHtml(i,n,true)).join('')}</details>`).join('')||'<p class="muted small">Press 📌 Pin on any entry (an NPC, a place, your prep note) to have it here, statblock included.</p>'}</section>
+  <section><h2>📜 Last session</h2>${last?`<p>${link(last)}</p><div class="md small" style="max-height:260px;overflow:auto">${md(last.body)}${sortedLog(last).slice(0,6).map(n=>`<div class="note"><div class="note-meta">${esc(n.by||'')} ${accessPill({...n,createdBy:n.by})}</div>${md(n.text)}</div>`).join('')}</div>`:'<p class="muted small">Nothing logged yet.</p>'}<p><a class="btn" href="#/${cid}/new/session">+ Session log</a></p></section>
+  <section><h2>🏰 Where the party is</h2><select onchange="setLoc(this.value)"><option value="">Choose a place…</option>${places.map(l=>`<option value="${l.id}" ${loc?.id===l.id?'selected':''}>${esc(l.title)}</option>`).join('')}</select>
+    ${loc?`<p>${link(loc)}</p>${folk.map(n=>`<div class="ln"><span>${link(n)} <span class="muted small">${esc(n.fields?.role||'')}</span></span><span>${statusPills({fields:{attitude:n.fields?.attitude}})}</span></div>`).join('')||'<p class="muted small">No NPC has this place as location.</p>'}${quests.filter(q=>here(q.fields?.location)).map(q=>`<div class="ln"><span>${link(q)}</span>${statusPills(q)}</div>`).join('')}`:''}</section>
+  <section><h2>🗺️ Open quests</h2>${quests.map(q=>`<div class="ln"><span>${link(q)}</span>${statusPills(q)}</div>`).join('')||'<p class="muted small">None.</p>'}</section>
+  <section><h2>⚔️ Encounters</h2>${encList(S.encounters||[])||'<p class="muted small">None saved yet.</p>'}<p><a class="btn" href="#/${cid}/encounter">🧮 Prepare one</a></p></section>
+  <section><h2>🌐 Reveal to players</h2><input placeholder="Search hidden entries…" value="${esc(SCR.q)}" oninput="SCR.q=this.value;$('#scrHid').innerHTML=scrHidden()"><div id="scrHid" style="margin-top:.5rem">${scrHidden()}</div></section>
+  <section><h2>📅 Coming up</h2>${soon.map(e=>`<div class="ln"><span>${link(e)}</span><span class="muted small">${esc(fmtRange(e.date,e.endDate))}</span></div>`).join('')||'<p class="muted small">Nothing dated from today on.</p>'}</section>
+  </div>`)}
+
+// ---------- view as player (DM) ----------
+async function viewAs(on){if(dirty&&!confirm('Discard unsaved changes?'))return;dirty=false;S.asPlayer=on;qnHide();
+  if(on&&['edit','new','statblock','screen','encounter','generate'].includes(pageNow())){history.replaceState(null,'','#/'+S.cid+'/');lastHash=location.hash}
+  if(combatTimer){clearInterval(combatTimer);combatTimer=null}await boot()}
+
 function cbtAddPanel(c){const inFight=c.list.map(x=>x.ref);const cands=cbtCandidates().filter(i=>!inFight.includes(i.id));
   return `<div class="inv"><div class="inv-head"><h2>+ Add to the fight</h2><span class="muted small">New enemies stay hidden until their turn. Set their initiative in the table afterwards.</span></div>
   ${cands.length?`<h2>Party</h2>${partyChecklist(cands,cbtAddParty,'cbtToggleAdd')}`:''}<h2>Enemies</h2>${enemyPicker()}
   <p><button class="primary" onclick="cbtAddNow()">Add</button> <button onclick="cbtAdding=false;renderCombat()">Close</button></p></div>`}
 function cbtToggleAdd(id,on){cbtAddParty=cbtAddParty.filter(x=>x!==id);if(on)cbtAddParty.push(id)}
 async function cbtAddNow(){if(!cbtAddParty.length&&!ENC.enemies.length)return toast('Pick someone to add');
-  if(await cbtOp('add',{party:cbtAddParty,enemies:enemyPayload()})){ENC.enemies=[];cbtAddParty=[];cbtAdding=false;renderCombat()}}
+  if(await cbtOp('add',{party:cbtAddParty,enemies:enemyPayload()})){encClear();cbtAddParty=[];cbtAdding=false;renderCombat()}}
 
 // Two people changed the same entry: 'mine' was made from 'base', someone else saved 'cur' meanwhile. 'snap' is the form as it
 // was opened (it fills in defaults), so only what differs from it is my change. Takes cur and puts my
@@ -1028,7 +1224,7 @@ function viewEdit(id,type,preset={},merged=null){
     if(mine.endDate&&!mine.date)return toast('Set the start date too, or untick "multi-day"',5000);
     if(mine.endDate&&toOrd(mine.endDate)<toOrd(mine.date))return toast('The end is before the start',5000);
     let send=mine;
-    for(let n=0;;n++)try{const r=await api('save_item',{item:send});S.items[r.item.id]=r.item;dirty=false;location.hash='#/'+S.cid+'/item/'+r.item.id;toast(n?'Saved, together with what someone else changed meanwhile':'Saved');return}
+    for(let n=0;;n++)try{const r=await api('save_item',{item:send}),k=(r.linked||[]).length;S.items[r.item.id]=r.item;for(const x of r.linked||[])S.items[x.id]=x;dirty=false;location.hash='#/'+S.cid+'/item/'+r.item.id;toast((n?'Saved, together with what someone else changed meanwhile':'Saved')+(k?`. Links in ${k} other ${k===1?'entry':'entries'} now use the new name`:''),k?5000:2600);return}
       catch(e){if(e.status!==409||!e.item||n>3)return toast(e.message,6000);
         const m=merge3(base,snap,mine,e.item);S.items[id]=e.item;
         if(m.clash.length){viewEdit(id,null,{},{...m,by:e.item.updatedBy});dirty=true;return}
@@ -1046,7 +1242,7 @@ function visibilityField(it,id){
   const sel=isDm()&&a==='owner_dm'?'owner':!isDm()&&a==='dm'?'owner_dm':a;
   return `<label>Visibility</label><select id="e_access" style="max-width:360px">${opts.map(o=>`<option value="${o}" ${o===sel?'selected':''}>${o==='dm'?'🔒 DM only (hidden from players)':ACCESS[o]}</option>`).join('')}</select>`}
 let dirty=false;
-window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+window.addEventListener('beforeunload',e=>{if(dirty||Object.values(qnDrafts).some(d=>d.text.trim())){e.preventDefault();e.returnValue=''}});
 
 function itemsOnDay(o){return Object.values(S.items).filter(i=>i.date&&(i.type==='event'||i.type==='session'||i.type==='quest'||i.type==='npc')&&toOrd(i.date)<=o&&o<=toOrd(i.endDate||i.date))}
 let calView=null;
@@ -1069,7 +1265,7 @@ function viewCalendar(){
     <span class="muted small">Click a day to see it${isDm()?', add an event or jump there':' or add an event'}.</span></div>
   ${cells}<div id="dayPanel"></div>`)}
 function calMove(dir){let {y,m}=calView;m+=dir;if(m<0){m=cal().months.length-1;y--}if(m>=cal().months.length){m=0;y++}calView={y,m};viewCalendar()}
-async function advance(n){try{const {calendar}=await api('set_date',{date:fromOrd(toOrd(cal().current)+n)});S.calendar=calendar;calView={y:calendar.current.y,m:calendar.current.m};viewCalendar();toast('Now: '+fmtDate(calendar.current))}catch(e){toast(e.message)}}
+async function advance(n){try{const {calendar}=await api('set_date',{date:fromOrd(toOrd(cal().current)+n)});S.calendar=calendar;calView={y:calendar.current.y,m:calendar.current.m};pageNow()==='calendar'?viewCalendar():reroute();toast('Now: '+fmtDate(calendar.current))}catch(e){toast(e.message)}}
 function dayClick(o){const d=fromOrd(o);const its=itemsOnDay(o);
   $('#dayPanel').innerHTML=`<div class="md" style="margin-top:1rem"><h2 style="margin-top:0">${esc(fmtDate(d))}</h2>${its.map(i=>`<div>${TYPES[i.type].icon} <a href="#/${S.cid}/item/${i.id}">${esc(i.title)}</a> <span class="muted small">${esc(TYPES[i.type].one)}</span></div>`).join('')||'<p class="muted">Nothing recorded on this day.</p>'}
   <div class="row" style="margin-top:.8rem"><a class="btn" href="#/${S.cid}/new/event?d=${o}">+ Event on this day</a>${isDm()?`<button onclick="setToday(${o})">Make this "today"</button>`:''}</div></div>`;
@@ -1121,7 +1317,7 @@ async function resetPlayerPw(id){const p=S.players.find(x=>x.id===id);const pw=p
   try{await api('reset_player_password',{id,password:pw});toast('Password set for '+p.name)}catch(e){toast(e.message)}}
 async function removePlayer(id){const p=S.players.find(x=>x.id===id);if(!confirm('Remove the account of '+p.name+'? Their entries stay.'))return;
   try{const r=await api('remove_player',{id});S.players=r.players;$('#plist').innerHTML=playersList();toast('Removed')}catch(e){toast(e.message)}}
-async function logout(toDm){await api('logout');S.loginAs=toDm?'dm':null;boot()}
+async function logout(toDm){await api('logout');delete qnDrafts[qnKey()];for(const k in fightDraft)delete fightDraft[k];S.loginAs=toDm?'dm':null;boot()}
 async function setDdbCampaign(){try{const r=await api('set_ddb_campaign',{ref:$('#ddbc').value});S.ddbCampaign=r.ddbCampaign;S.ddbParty=null;S.ddbPartyFailed=false;toast(r.ddbCampaign?'D&D Beyond campaign saved':'Using the characters\' campaign')}catch(e){toast(e.message)}}
 async function setManualInv(box){try{const r=await api('set_manual_inv',{on:box.checked});S.manualInv=r.manualInv;toast(r.manualInv?'Items can be edited here now':'Inventories are read-only now')}catch(e){box.checked=!!S.manualInv;toast(e.message)}}
 async function setPlayerPw(){try{await api('set_player_password',{password:$('#pp_new').value});S.playersOpen=true;$('#pp_new').value='';toast('Player password set')}catch(e){toast(e.message)}}
@@ -1199,6 +1395,7 @@ function route(){
   if(p[0]==='generate')return viewGen();
   if(p[0]==='combat')return viewCombat();
   if(p[0]==='encounter')return viewEncounter();
+  if(p[0]==='screen')return viewScreen();
   viewHome();
 }
 let lastHash=location.hash;
@@ -1209,19 +1406,18 @@ window.addEventListener('hashchange',()=>{if(location.hash===lastHash)return;
 let lastLoad=0;
 async function refreshData(){
   if(!S.cid||!S.calendar||dirty||document.hidden||Date.now()-lastLoad<20000)return;
-  lastLoad=Date.now();const cid=S.cid,seen=()=>JSON.stringify([S.items,S.calendar,S.campaign,S.manualInv]),before=seen();
-  let d;try{d=await api('load')}catch(e){return}
-  if(S.cid!==cid||!S.calendar||dirty||seen()!==before)return;   // you changed something meanwhile: next time
+  lastLoad=Date.now();const cid=S.cid,seen=()=>JSON.stringify([S.items,S.calendar,S.campaign,S.manualInv,S.encounters,S.fights,S.dmScreen,S.since]),before=seen();
+  await visit();if(S.cid!==cid)return;
+  const mid=seen();let d;try{d=await api('load')}catch(e){return}
+  if(S.cid!==cid||!S.calendar||dirty||seen()!==mid)return;   // you changed something meanwhile: next time
   applyLoad(d);if(seen()===before)return;
-  const a=document.activeElement;
-  if(/^(INPUT|SELECT|TEXTAREA)$/.test(a?.tagName||'')||[...document.querySelectorAll('#lf,[data-nf]')].some(e=>e.value))return;
-  reroute()}
+  if(idle())reroute()}
 window.addEventListener('focus',refreshData);document.addEventListener('visibilitychange',refreshData);
 
 function setTheme(c){document.documentElement.style.setProperty('--accent',c||'#d4a24c')}
 
 // Start page: pick a campaign.
-async function viewPicker(){
+async function viewPicker(){qnHide();
   S.cid=null;S.calendar=null;S.items={};setTheme();document.title='Campaign Journals';
   $('#app').innerHTML='<div class="center"><p class="muted">Loading…</p></div>';
   const {campaigns}=await fetch('api.php?action=campaigns',{credentials:'same-origin'}).then(r=>r.json());
@@ -1232,7 +1428,7 @@ async function viewPicker(){
 
 // Login for one campaign. Players: their own account (name + password), made once with the campaign password.
 // DM: the DM password (chosen at the first DM login). All of this goes with the move to TableTopPlatform (NOTES.md).
-function viewLogin(st){
+function viewLogin(st){qnHide();
   const dm=S.loginAs==='dm'||(!S.loginAs&&!st.playersOpen);
   const reg=!dm&&S.loginAs==='new';
   const setup=dm&&st.dmSetup;
@@ -1259,9 +1455,9 @@ function viewLogin(st){
     S.loginAs=null;boot()}catch(er){$('#err').textContent=er.message}};
 }
 
-function applyLoad(d){S.items=d.items&&!Array.isArray(d.items)?d.items:{};S.calendar=d.calendar;S.campaign=d.campaign;S.role=d.role;S.me=d.me;S.players=d.players;S.ddbParty=d.ddbParty;S.manualInv=!!d.manualInv;S.ddbCampaign=d.ddbCampaign}
+function applyLoad(d){S.items=d.items&&!Array.isArray(d.items)?d.items:{};S.calendar=d.calendar;S.campaign=d.campaign;S.role=d.role;S.me=d.me;S.players=d.players;S.ddbParty=d.ddbParty;S.manualInv=!!d.manualInv;S.ddbCampaign=d.ddbCampaign;S.encounters=d.encounters||[];S.fights=d.fights||[];S.dmScreen=d.dmScreen}
 // Nothing chosen or typed in one campaign may turn up in another.
-function resetPages(){calView=null;ENC.party=null;ENC.enemies=[];cbtParty=null;cbtAddParty=[];cbtAdding=false;cbtSbId=null;genState=null;for(const k in npcF)npcF[k]=''}
+function resetPages(){calView=null;ENC.party=null;encClear();cbtParty=null;cbtAddParty=[];cbtAdding=false;cbtSbIds=[];SCR.q='';SCR.open.clear();S.asPlayer=false;S.since=0;genState=null;for(const k in npcF)npcF[k]=''}
 let bootN=0;   // leaving while a campaign is loading: only the newest start may draw
 async function boot(){const n=++bootN;
   if(combatTimer){clearInterval(combatTimer);combatTimer=null}
@@ -1277,10 +1473,11 @@ async function start(n){
   if(n!==bootN)return;
   if(st.error==='Unknown campaign'){location.hash='#/';return}
   if(st.error)throw new Error(st.error);
+  if(!st.role)S.asPlayer=false;
   setTheme(st.theme);S.campaign=st.campaign;document.title=st.campaign;S.playersOpen=st.playersOpen;
   if(!st.role)return viewLogin(st);
-  const d=await api('load',{renew:true});if(n!==bootN)return;
-  lastLoad=Date.now();applyLoad(d);S.combat=d.combat||null;startBgPoll();S.ddbPartyFailed=false;route();
+  const [d]=await Promise.all([api('load',{renew:true}),S.asPlayer?null:visit()]);if(n!==bootN)return;
+  lastLoad=Date.now();applyLoad(d);S.revSeen=new Set((d.reveals||[]).map(v=>v.n));S.combat=d.combat||null;startBgPoll();S.ddbPartyFailed=false;route();
 }
 boot();
 </script>
