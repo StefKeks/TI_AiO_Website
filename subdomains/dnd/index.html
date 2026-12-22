@@ -187,9 +187,9 @@ const hay = i=>(i.title+' '+JSON.stringify(i.fields)+' '+(i.tags||[]).join(' ')+
 const $ = s=>document.querySelector(s);
 const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-async function api(action, body={}){
+async function api(action, body={}, again=false){
   let r;
-  try{r = await fetch('api.php?c='+encodeURIComponent(S.cid)+'&action='+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'same-origin'})}
+  try{r = await fetch('api.php?c='+encodeURIComponent(S.cid)+'&action='+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,calRev:S.calendar?.rev||0,...(again?{calRev:again}:{})}),credentials:'same-origin'})}
   catch(e){throw new Error('No connection to the server – nothing was saved. Try again.')}
   const j = await r.json().catch(()=>({error:'Server error ('+r.status+')'}));
   const fail=(m)=>Object.assign(new Error(m),{status:r.status,item:j.item});
@@ -198,10 +198,18 @@ async function api(action, body={}){
     // Unsaved text on this page: keep it, and say how to go on.
     if(!S.outWarned){S.outWarned=true;toast(LOGGED_OUT,12000)}
     throw fail(LOGGED_OUT)}
-  if(j.error) throw fail(j.error);
+  if(r.status===409&&j.calendar&&!again&&action!=='save_calendar'){
+    // The DM changed the months since this page was loaded: the same dates in the new list, by name, once more.
+    const moved=moveDates(body,S.calendar.months,j.calendar.months);
+    if(moved){let res;try{res=await api(action,moved,j.calendar.rev)}catch(e){throw fail(e.item?j.error:e.message)}
+      if(!res.calendar)applyLoad(await api('load'));return res}}
+  if(j.error) throw Object.assign(fail(j.error),j.calendar?{item:null}:{});
   S.outWarned=false;
   return j;
 }
+function moveDates(body,from,to){const b=JSON.parse(JSON.stringify(body));let ok=true;
+  const mv=(o,k)=>{if(!o?.[k])return;const n=from[o[k].m]?.name.trim().toLowerCase(),i=to.findIndex(m=>m.name.trim().toLowerCase()===n);if(i<0)ok=false;else o[k].m=i};
+  mv(b.item,'date');mv(b.item,'endDate');mv(b.data,'date');mv(b,'date');return ok?b:null}
 const LOGGED_OUT='You were logged out. Your text is still here: log in again in another tab, then save.';
 // One click, one request: the button stays disabled until the first one is done.
 async function busy(btn,fn){if(btn){if(btn.disabled)return;btn.disabled=true}try{return await fn()}finally{if(btn)btn.disabled=false}}
@@ -501,23 +509,33 @@ function noteHtml(it,n){const a=accessOf(n),priv=['owner','owner_dm'].includes(a
   return `<div class="note" data-note="${n.id}"><div class="note-meta">${n.date?`<b>${esc(fmtDate(n.date))}</b> ·`:''}<span>${esc(n.by||'')}</span>${a!=='all'?accessPill({...n,createdBy:n.by}):''}${n.editedAt?`<span title="edited by ${esc(n.editedBy||'')}">· edited</span>`:''}
     <span class="note-acts"><button class="small" onclick="logEdit('${it.id}','${n.id}')">Edit</button>${!priv||isMine(n)?`<button class="small danger" title="Delete" onclick="logDel('${it.id}','${n.id}')">✕</button>`:''}</span></div>
     <div class="note-body">${md(n.text)}</div></div>`}
-// What is being written in the journal section right now: the new note and every open editor. 'done' (the word add, or a
-// note id) was just saved or cancelled and is left out.
-function logState(id,done){const el=document.querySelector(`[data-log="${id}"]`);if(!el)return[];
-  const vals=box=>[...box.querySelectorAll('input,select,textarea')].map(e=>e.value),st=[];
-  const add=el.querySelector('.log-add');if(done!=='add'&&add.elements.text.value.trim())st.push(['add',vals(add)]);
-  el.querySelectorAll('[data-note]').forEach(n=>{const b=n.querySelector('.note-body');if(b.querySelector('textarea.le-text')&&n.dataset.note!==done)st.push([n.dataset.note,vals(b)])});
+// What is being written in the journal section right now: the new note and every open editor (values null: nothing changed in
+// it yet). 'done' (the word add, or a note id) was just saved, cancelled or deleted and is left out.
+const logVals=box=>[...box.querySelectorAll('input,select,textarea:not([readonly])')].map(e=>e.value);
+const logChanged=t=>JSON.stringify(logVals(t.closest('.note-body')))!==t.dataset.init;
+const logDirty=()=>!!document.querySelector('.log-add textarea')?.value.trim()||[...document.querySelectorAll('.log textarea.le-text')].some(logChanged);
+function logState(id,done){const el=document.querySelector(`[data-log="${id}"]`);if(!el)return[];const st=[];
+  const add=el.querySelector('.log-add');if(done!=='add'&&add.elements.text.value.trim())st.push(['add',logVals(add)]);
+  el.querySelectorAll('textarea.le-text').forEach(t=>{const n=t.closest('[data-note]').dataset.note;if(n!==done)st.push([n,logChanged(t)?logVals(t.closest('.note-body')):null,t.dataset.base])});
   return st}
-function logRestore(id,st){const el=document.querySelector(`[data-log="${id}"]`);dirty=st.length>0;if(!el)return;
-  for(const [k,v] of st){if(k!=='add')logEdit(id,k);
-    let box=k==='add'?el.querySelector('.log-add'):el.querySelector(`[data-note="${k}"] .note-body`);
-    if(!box?.querySelector('textarea')){box=el.querySelector('.log-add');box.elements.text.value+=(box.elements.text.value?'\n\n':'')+v[0];continue}   // that note was deleted meanwhile
-    [...box.querySelectorAll('input,select,textarea')].forEach((e,i)=>{if(v[i]!==undefined)e.value=v[i]})}}
+function logRestore(id,st){const el=document.querySelector(`[data-log="${id}"]`);if(!el){dirty=false;return}
+  const fill=(box,v)=>[...box.querySelectorAll('input,select,textarea')].forEach((e,i)=>{if(v[i]!==undefined)e.value=v[i]});
+  for(const [k,v,base] of st){
+    if(k==='add'){fill(el.querySelector('.log-add'),v);continue}
+    logEdit(id,k);const box=el.querySelector(`[data-note="${k}"] .note-body`),t=box?.querySelector('textarea.le-text');
+    if(t){if(v){fill(box,v);t.dataset.base=base}continue}
+    if(!v)continue;   // the note is gone: keep what was typed, but never in a note others would see
+    const add=el.querySelector('.log-add');add.elements.text.value+=(add.elements.text.value?'\n\n':'')+v[0];add.querySelector('.lg-acc').value='owner';
+    toast('The note you were editing was deleted. Your text is in the new note, set to "Only me".',8000)}
+  dirty=logDirty()}
 function logRerender(id,done){const el=document.querySelector(`[data-log="${id}"]`);if(!el||!S.items[id])return;
   const st=logState(id,done);el.outerHTML=logSection(S.items[id]);logRestore(id,st)}
-// Draw the current page again after a one-click change, without losing notes being written on it.
-function reroute(){const id=location.hash.match(/\/item\/(\w+)/)?.[1],st=id?logState(id):[];const y=scrollY;route();if(id)logRestore(id,st);scrollTo(0,y)}
-document.addEventListener('input',e=>{if(e.target.closest?.('.log,#calset'))dirty=true});
+// Draw the current page again after a one-click change, without losing notes being written on it. Forms are left alone:
+// the answer may come after you have moved on to one.
+const pageNow=()=>(location.hash.split('/')[2]||'').split('?')[0];
+function reroute(){if(!['','list','item','timeline'].includes(pageNow()))return;
+  const id=location.hash.match(/\/item\/(\w+)/)?.[1],st=id?logState(id):[];const y=scrollY;route();if(id)logRestore(id,st);scrollTo(0,y)}
+document.addEventListener('input',e=>{if(e.target.closest?.('.log'))dirty=logDirty();else if(e.target.closest?.('#calset'))dirty=true});
 async function logAdd(e,id){e.preventDefault();const f=e.target;await busy(f.querySelector('button.primary'),async()=>{
   try{const {item}=await api('log',{id,op:'add',data:{text:f.elements.text.value,date:readDate('lg_'+id),access:f.querySelector('.lg-acc').value}});S.items[id]=item;logRerender(id,'add');toast('Note added')}catch(er){toast(er.message)}})}
 function logEdit(id,nid){const n=(S.items[id].log||[]).find(x=>x.id===nid);if(!n)return;
@@ -525,11 +543,15 @@ function logEdit(id,nid){const n=(S.items[id].log||[]).find(x=>x.id===nid);if(!n
   const el=document.querySelector(`[data-log="${id}"] [data-note="${nid}"] .note-body`);
   if(el.querySelector('textarea.le-text'))return;
   el.innerHTML=`<textarea class="le-text">${esc(n.text)}</textarea><div class="row" style="margin-top:.35rem">${dateInputs('le_'+nid,n.date||cal().current)}${may?accessSelect('le-acc',isDm()&&a==='owner_dm'?'owner':!isDm()&&a==='dm'?'owner_dm':a):''}<button class="small primary ls" type="button">Save</button><button class="small lc" type="button">Cancel</button></div>`;
+  const ta=el.querySelector('textarea');ta.dataset.base=n.text;ta.dataset.init=JSON.stringify(logVals(el));
   el.querySelector('.lc').onclick=()=>logRerender(id,nid);
-  el.querySelector('.ls').onclick=()=>busy(el.querySelector('.ls'),async()=>{const data={text:el.querySelector('textarea').value,date:readDate('le_'+nid)};const sa=el.querySelector('.le-acc');if(sa)data.access=sa.value;
-    try{const {item}=await api('log',{id,op:'update',note:nid,data});S.items[id]=item;logRerender(id,nid);toast('Saved')}catch(e){toast(e.message)}})}
+  el.querySelector('.ls').onclick=()=>busy(el.querySelector('.ls'),async()=>{const data={text:ta.value,base:ta.dataset.base,date:readDate('le_'+nid)};const sa=el.querySelector('.le-acc');if(sa)data.access=sa.value;
+    try{const {item}=await api('log',{id,op:'update',note:nid,data});S.items[id]=item;logRerender(id,nid);toast('Saved')}
+    catch(e){const cur=e.item?.log?.find(x=>x.id===nid);if(!cur)return toast(e.message,6000);
+      S.items[id]=e.item;ta.dataset.base=cur.text;el.querySelector('.clash')?.remove();
+      ta.insertAdjacentHTML('afterend',`<div class="clash" style="margin-top:.5rem"><b>${esc(cur.editedBy||'Someone else')} changed this note while you were editing.</b> Nothing is saved yet. Their text; copy over what should stay, then press Save.<textarea readonly>${esc(cur.text)}</textarea></div>`)}})}
 async function logDel(id,nid){if(!confirm('Delete this note?'))return;
-  try{const {item}=await api('log',{id,op:'delete',note:nid});S.items[id]=item;logRerender(id)}catch(e){toast(e.message)}}
+  try{const {item}=await api('log',{id,op:'delete',note:nid});S.items[id]=item;logRerender(id,nid)}catch(e){toast(e.message)}}
 
 // ---------- statblocks ----------
 // Our own format (plain JSON, also what the Markdown export writes out). Import reads Tetra-cube's save files too.
@@ -846,7 +868,7 @@ async function cbtPoll(){try{const r=await api('combat_get');const old=S.combat;
   if((old?.version)===(r.combat?.version)&&(!!old)===(!!r.combat))return;
   cbtNotice(old,r.combat);S.combat=r.combat;
   cbtDraw()}catch(e){}}
-const cbtTyping=()=>{const a=document.activeElement;return !!(a?.closest?.('#cbt')&&['INPUT','SELECT','TEXTAREA'].includes(a.tagName)&&a.type!=='checkbox')};
+const cbtTyping=()=>{const a=document.activeElement;return !!(a?.closest?.('#cbt')&&(a.closest('.efform')||(['INPUT','SELECT','TEXTAREA'].includes(a.tagName)&&a.type!=='checkbox')))};
 // Draw the fight, but not over another page, and not while someone is typing in it (then when they leave the field).
 function cbtDraw(){if(!/\/combat/.test(location.hash))return;if(cbtTyping()){cbtStale=true;return}renderCombat()}
 function cbtNotice(old,c){if(!old)return;const seen=new Set((old.events||[]).map(e=>e.id));for(const e of (c?.events||[]))if(!seen.has(e.id))toast(e.t)}
@@ -955,15 +977,17 @@ function cbtToggleAdd(id,on){cbtAddParty=cbtAddParty.filter(x=>x!==id);if(on)cbt
 async function cbtAddNow(){if(!cbtAddParty.length&&!ENC.enemies.length)return toast('Pick someone to add');
   if(await cbtOp('add',{party:cbtAddParty,enemies:enemyPayload()})){ENC.enemies=[];cbtAddParty=[];cbtAdding=false;renderCombat()}}
 
-// Two people changed the same entry: 'mine' was made from 'base', someone else saved 'cur' meanwhile. Takes cur and puts my
+// Two people changed the same entry: 'mine' was made from 'base', someone else saved 'cur' meanwhile. 'snap' is the form as it
+// was opened (it fills in defaults), so only what differs from it is my change. Takes cur and puts my
 // changes on top; where both changed the same thing mine stays in the form and theirs is listed in 'clash'.
-function merge3(base,mine,cur){const s=v=>JSON.stringify(v??''),item={...cur,fields:{...cur.fields}},clash=[],T=TYPES[cur.type];
-  const one=(label,b,m,c,set,show)=>{if(s(b)===s(m)||s(m)===s(c))return;set();if(s(b)!==s(c))clash.push({label,theirs:show(c)})};
-  for(const [k,label] of [['title','Title'],['body','Notes']])one(label,base[k],mine[k],cur[k],()=>item[k]=mine[k],String);
-  one('Tags',base.tags||[],mine.tags,cur.tags||[],()=>item.tags=mine.tags,c=>c.join(', '));
-  for(const [k,label] of [['date','In-game date'],['endDate','End date']])one(label,base[k],mine[k],cur[k],()=>item[k]=mine[k],c=>fmtDate(c)||'not set');
-  one('Visibility',accessOf(base),mine.access,accessOf(cur),()=>item.access=mine.access,c=>ACCESS[c]);
-  for(const [k,label] of T.fields)one(label,String(base.fields?.[k]??''),String(mine.fields[k]??''),String(cur.fields?.[k]??''),()=>item.fields[k]=mine.fields[k],c=>c||'(empty)');
+function merge3(base,snap,mine,cur){const s=v=>JSON.stringify(v??''),item={...cur,fields:{...cur.fields}},clash=[],T=TYPES[cur.type];
+  const one=(label,b,o,m,c,set,show)=>{if(s(o)===s(m)||s(m)===s(c))return;set();if(s(b)!==s(c))clash.push({label,theirs:show(c)})};
+  for(const [k,label] of [['title','Title'],['body','Notes']])one(label,base[k],snap[k],mine[k],cur[k],()=>item[k]=mine[k],String);
+  one('Tags',base.tags||[],snap.tags,mine.tags,cur.tags||[],()=>item.tags=mine.tags,c=>c.join(', '));
+  const when=x=>[x.date??null,x.endDate??null];   // start and end belong together
+  one('In-game date',when(base),when(snap),when(mine),when(cur),()=>{item.date=mine.date;item.endDate=mine.endDate},c=>c[0]?fmtRange(c[0],c[1]):'not set');
+  one('Visibility',accessOf(base),snap.access,mine.access,accessOf(cur),()=>item.access=mine.access,c=>ACCESS[c]);
+  for(const [k,label] of T.fields)one(label,String(base.fields?.[k]??''),String(snap.fields[k]??''),String(mine.fields[k]??''),String(cur.fields?.[k]??''),()=>item.fields[k]=mine.fields[k],c=>c||'(empty)');
   return{item,clash}}
 function viewEdit(id,type,preset={},merged=null){
   if(id&&!S.items[id])return shell('<p>Not found. It may have been deleted: see the <a href="#/'+S.cid+'/trash">trash</a>.</p>');
@@ -990,16 +1014,23 @@ function viewEdit(id,type,preset={},merged=null){
   <div class="row" style="margin-top:1rem;justify-content:space-between"><div class="row"><button class="primary" id="save">Save</button><a class="btn" href="${id?'#/'+S.cid+'/item/'+id:'#/'+S.cid+'/list/'+type}">Cancel</a></div>${id?'<button class="danger" id="del">Delete</button>':''}</div>`);
   $('#tw').onclick=()=>{$('#e_body').style.display='';$('#e_prev').style.display='none';$('#tw').classList.add('on');$('#tp').classList.remove('on')};
   $('#tp').onclick=()=>{$('#e_prev').innerHTML=md($('#e_body').value);$('#e_body').style.display='none';$('#e_prev').style.display='';$('#tp').classList.add('on');$('#tw').classList.remove('on')};
-  $('#save').onclick=()=>busy($('#save'),async()=>{
-    const fields={...f};document.querySelectorAll('[data-f]').forEach(e=>fields[e.dataset.f]=e.value);
-    const mine={...it,title:$('#e_title').value,body:$('#e_body').value,fields,tags:$('#e_tags').value.split(',').map(s=>s.trim().replace(/^#/,'')).filter(Boolean),
-      date:T.hasDate&&$('#e_hasdate').checked?readDate('e_date'):null,endDate:T.hasEnd&&$('#e_hasend').checked?readDate('e_end'):null,access:$('#e_access')?.value||accessOf(it)};
+  const read=()=>{const fields={...f};document.querySelectorAll('[data-f]').forEach(e=>fields[e.dataset.f]=e.value);
+    return{...it,title:$('#e_title').value,body:$('#e_body').value,fields,tags:$('#e_tags').value.split(',').map(s=>s.trim().replace(/^#/,'')).filter(Boolean),
+      date:T.hasDate&&$('#e_hasdate').checked?readDate('e_date'):null,endDate:T.hasEnd&&$('#e_hasend').checked?readDate('e_end'):null,access:$('#e_access')?.value||accessOf(it)}};
+  const snap=read();
+  if(merged){   // my changes from the first try are in the form already; they still count as mine
+    const df=(a,b)=>JSON.stringify(a??'')!==JSON.stringify(b??'');
+    for(const k of ['title','body','tags'])if(df(it[k],base[k]))snap[k]=base[k];
+    if(df(it.date,base.date)||df(it.endDate,base.endDate)){snap.date=base.date;snap.endDate=base.endDate}
+    if(accessOf(it)!==accessOf(base))snap.access=accessOf(base);
+    for(const [k] of T.fields)if(df(it.fields?.[k],base.fields?.[k]))snap.fields[k]=base.fields?.[k]}
+  $('#save').onclick=()=>busy($('#save'),async()=>{const mine=read();
     if(mine.endDate&&!mine.date)return toast('Set the start date too, or untick "multi-day"',5000);
     if(mine.endDate&&toOrd(mine.endDate)<toOrd(mine.date))return toast('The end is before the start',5000);
     let send=mine;
     for(let n=0;;n++)try{const r=await api('save_item',{item:send});S.items[r.item.id]=r.item;dirty=false;location.hash='#/'+S.cid+'/item/'+r.item.id;toast(n?'Saved, together with what someone else changed meanwhile':'Saved');return}
       catch(e){if(e.status!==409||!e.item||n>3)return toast(e.message,6000);
-        const m=merge3(base,mine,e.item);S.items[id]=e.item;
+        const m=merge3(base,snap,mine,e.item);S.items[id]=e.item;
         if(m.clash.length){viewEdit(id,null,{},{...m,by:e.item.updatedBy});dirty=true;return}
         send=m.item}});
   if(id)$('#del').onclick=()=>busy($('#del'),async()=>{if(!confirm('Move "'+it.title+'" to the trash? It can be restored under Settings.'))return;
@@ -1182,8 +1213,8 @@ async function refreshData(){
   let d;try{d=await api('load')}catch(e){return}
   if(S.cid!==cid||!S.calendar||dirty||seen()!==before)return;   // you changed something meanwhile: next time
   applyLoad(d);if(seen()===before)return;
-  const page=(location.hash.split('/')[2]||'').split('?')[0],a=document.activeElement;
-  if(!['','list','item','timeline'].includes(page)||/^(INPUT|SELECT|TEXTAREA)$/.test(a?.tagName||'')||[...document.querySelectorAll('#lf,[data-nf]')].some(e=>e.value))return;
+  const a=document.activeElement;
+  if(/^(INPUT|SELECT|TEXTAREA)$/.test(a?.tagName||'')||[...document.querySelectorAll('#lf,[data-nf]')].some(e=>e.value))return;
   reroute()}
 window.addEventListener('focus',refreshData);document.addEventListener('visibilitychange',refreshData);
 
@@ -1231,22 +1262,25 @@ function viewLogin(st){
 function applyLoad(d){S.items=d.items&&!Array.isArray(d.items)?d.items:{};S.calendar=d.calendar;S.campaign=d.campaign;S.role=d.role;S.me=d.me;S.players=d.players;S.ddbParty=d.ddbParty;S.manualInv=!!d.manualInv;S.ddbCampaign=d.ddbCampaign}
 // Nothing chosen or typed in one campaign may turn up in another.
 function resetPages(){calView=null;ENC.party=null;ENC.enemies=[];cbtParty=null;cbtAddParty=[];cbtAdding=false;cbtSbId=null;genState=null;for(const k in npcF)npcF[k]=''}
-async function boot(){
+let bootN=0;   // leaving while a campaign is loading: only the newest start may draw
+async function boot(){const n=++bootN;
   if(combatTimer){clearInterval(combatTimer);combatTimer=null}
-  try{await start()}catch(e){if(e.status===401)return;
+  try{await start(n)}catch(e){if(e.status===401||n!==bootN)return;
     $('#app').innerHTML=`<div class="center"><div class="login"><p>The journal could not be loaded.</p><p class="muted small">${esc(e.message)}</p><button class="primary" onclick="boot()">Try again</button></div></div>`}
 }
-async function start(){
+async function start(n){
   const cid=(location.hash.slice(2).split(/[/?]/)[0])||'';
   if(!cid)return viewPicker();
   if(S.lastCid!==cid){S.lastCid=cid;resetPages()}
   S.cid=cid;S.calendar=null;
   const st=await fetch('api.php?c='+encodeURIComponent(cid)+'&action=status',{credentials:'same-origin'}).then(r=>r.json());
+  if(n!==bootN)return;
   if(st.error==='Unknown campaign'){location.hash='#/';return}
   if(st.error)throw new Error(st.error);
   setTheme(st.theme);S.campaign=st.campaign;document.title=st.campaign;S.playersOpen=st.playersOpen;
   if(!st.role)return viewLogin(st);
-  const d=await api('load');lastLoad=Date.now();applyLoad(d);S.combat=d.combat||null;startBgPoll();S.ddbPartyFailed=false;route();
+  const d=await api('load',{renew:true});if(n!==bootN)return;
+  lastLoad=Date.now();applyLoad(d);S.combat=d.combat||null;startBgPoll();S.ddbPartyFailed=false;route();
 }
 boot();
 </script>

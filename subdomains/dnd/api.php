@@ -251,9 +251,17 @@ function clean_date($d): ?array {
     return ['y'=>(int)$d['y'], 'm'=>(int)$d['m'], 'd'=>(int)$d['d']];
 }
 
+// Dates arrive as positions in the month list the page knows. 'calRev' says which list that was; if the DM has changed it since,
+// the page gets the new one back and translates its dates (api() in index.html).
+function check_calendar(array $st, array $in): void {
+    if ((int)($in['calRev'] ?? 0) !== (int)($st['calendar']['rev'] ?? 0))
+        out(['error' => 'The DM changed the calendar in the meantime. Copy your text, reload the page and choose the date again.', 'calendar' => $st['calendar']], 409);
+}
 // Dates store the position of their month. When the DM changes the month list, every date follows its month by name;
 // a month that keeps its place under a new name counts as renamed. Returns the current date, moved the same way.
-function move_months(array &$st, array $new, array $cur): array {
+// A month can't go while entries the DM sees have dates in it. Dates in the trash and in notes the DM may not see go to the
+// month before instead, without a word: the DM couldn't change them, and must not learn of them.
+function move_months(array &$st, array $new, array $cur, array $user): array {
     $old = $st['calendar']['months'];
     $key = fn($m) => mb_strtolower(trim((string)$m['name']));
     $ok = array_map($key, $old); $nk = array_map($key, $new);
@@ -261,23 +269,28 @@ function move_months(array &$st, array $new, array $cur): array {
     foreach ($ok as $i => $n) foreach ($nk as $j => $m) if ($m === $n && !isset($used[$j])) { $map[$i] = $j; $used[$j] = true; break; }
     if (count($old) === count($new)) foreach ($ok as $i => $n) if (!isset($map[$i]) && !isset($used[$i])) { $map[$i] = $i; $used[$i] = true; }
     $lost = [];
-    $move = function (?array $d) use ($map, $old, &$lost): ?array {
+    $move = function (?array $d, bool $seen) use ($map, $old, $new, &$lost): ?array {
         if (!$d || !isset($old[$d['m']])) return $d;
-        if (!isset($map[$d['m']])) { $lost[$old[$d['m']]['name']] = true; return $d; }
+        if (!isset($map[$d['m']])) {
+            if ($seen) { $lost[$old[$d['m']]['name']] = true; return $d; }
+            for ($i = $d['m']; $i > 0 && !isset($map[$i]); $i--);
+            $d['m'] = $map[$i] ?? 0; $d['d'] = min($d['d'], $new[$d['m']]['days']);
+            return $d;
+        }
         $d['m'] = $map[$d['m']];
         return $d;
     };
     foreach (['items', 'trash'] as $set) {
         $list = (array)($st[$set] ?? []);
         foreach ($list as $id => $it) {
-            $was = $it;
-            foreach (['date', 'endDate'] as $k) if (!empty($it[$k])) $it[$k] = $move($it[$k]);
-            foreach ($it['log'] ?? [] as $i => $n) if (!empty($n['date'])) $it['log'][$i]['date'] = $move($n['date']);
+            $was = $it; $seen = $set === 'items' && can_see($it, $user);
+            foreach (['date', 'endDate'] as $k) if (!empty($it[$k])) $it[$k] = $move($it[$k], $seen);
+            foreach ($it['log'] ?? [] as $i => $n) if (!empty($n['date'])) $it['log'][$i]['date'] = $move($n['date'], $seen && can_see($n, $user));
             if ($it !== $was) { $it['rev'] = (int)($it['rev'] ?? 0) + 1; $list[$id] = $it; }
         }
         if ($list) $st[$set] = $list;
     }
-    if ($lost) fail('Entries or notes have dates in ' . implode(', ', array_keys($lost)) . '. Keep those months in the list, or change these dates first (the trash counts too).', 409);
+    if ($lost) fail('Entries or notes have dates in ' . implode(', ', array_keys($lost)) . '. Keep those months in the list, or change these dates first.', 409);
     $cur['m'] = $map[$cur['m']] ?? 0;
     $cur['d'] = max(1, min($new[$cur['m']]['days'], $cur['d']));
     return $cur;
@@ -558,7 +571,9 @@ $players = fn(array $st) => array_values(array_map(fn($id, $u) => ['id' => (stri
 
 switch ($action) {
     case 'load':
-        set_auth($cid, $s, $user['id']);   // the login lasts 60 days from the last visit, not from the login
+        // The login lasts 60 days from the last visit. Only when a page starts: a refresh in the background could finish after
+        // a logout and log the person in again.
+        if (!empty($in['renew'])) set_auth($cid, $s, $user['id']);
         out($meta + ['role' => $role, 'me' => $user, 'calendar' => $s['calendar'], 'items' => $visible((array)$s['items']),
                      'players' => $isDm ? $players($s) : null,
                      'ddbCampaign' => $s['config']['ddbCampaign'] ?? null, 'ddbParty' => $s['config']['ddbParty'] ?? null,
@@ -616,7 +631,8 @@ switch ($action) {
         $want = in_array($it['access'] ?? '', ACCESS, true) ? $it['access'] : (!empty($it['dmOnly']) ? 'dm' : 'all');
         if ($isDm && $want === 'owner_dm') $want = 'owner';
         if (!$isDm && $want === 'dm') $want = 'owner_dm';
-        $saved = mutate($cid, function (&$st) use ($clean, $user, $want, $isNew, $rev) {
+        $saved = mutate($cid, function (&$st) use ($clean, $user, $want, $isNew, $rev, $in) {
+            if ($clean['date']) check_calendar($st, $in);
             $items = (array)$st['items'];
             $old = $items[$clean['id']] ?? null;
             if ($old && !can_see($old, $user)) fail('You can\'t edit that entry', 403);
@@ -759,7 +775,8 @@ switch ($action) {
         $op = (string)($in['op'] ?? '');
         $nid = (string)($in['note'] ?? '');
         $data = (array)($in['data'] ?? []);
-        $saved = mutate($cid, function (&$st) use ($id, $op, $nid, $data, $user, $isDm) {
+        $saved = mutate($cid, function (&$st) use ($id, $op, $nid, $data, $user, $isDm, $in) {
+            if (!empty($data['date'])) check_calendar($st, $in);
             $items = (array)$st['items'];
             $it = $items[$id] ?? null;
             if (!$it || !can_see($it, $user)) fail('No such entry', 404);
@@ -777,6 +794,8 @@ switch ($action) {
                     break;
                 case 'update':
                     $i = $find(); $n = $log[$i];
+                    // 'base' is the text the editor was opened with: if someone saved another one since, show it instead of overwriting it.
+                    if (isset($data['base']) && $data['base'] !== $n['text']) out(['error' => 'Someone else changed this note in the meantime', 'item' => present_item($it, $user)], 409);
                     if (array_key_exists('text', $data)) $n['text'] = $text();
                     if (array_key_exists('date', $data)) $n['date'] = clean_date($data['date']);
                     $mine = ($n['owner'] ?? null) === $user['id'];
@@ -846,19 +865,21 @@ switch ($action) {
         $cal = $in['calendar'] ?? null;
         if (!is_array($cal) || empty($cal['months'])) fail('Bad calendar');
         $months = array_map(fn($m) => ['name'=>clean_str($m['name'] ?? '?', 60), 'days'=>max(1, min(400, (int)($m['days'] ?? 30))), 'festival'=>!empty($m['festival'])], array_slice($cal['months'], 0, 40));
-        $c = mutate($cid, function (&$st) use ($cal, $months) {
+        $c = mutate($cid, function (&$st) use ($cal, $months, $in, $user) {
+            check_calendar($st, $in);
             $cur = clean_date($cal['current'] ?? null) ?? $st['calendar']['current'];   // its month counts in the old list, like all dates
-            $cur = move_months($st, $months, $cur);
+            $rev = (int)($st['calendar']['rev'] ?? 0);
+            if ($months !== $st['calendar']['months']) { $cur = move_months($st, $months, $cur, $user); $rev++; }
             $st['calendar'] = ['name'=>clean_str($cal['name'] ?? 'Calendar', 100), 'yearSuffix'=>clean_str($cal['yearSuffix'] ?? '', 20),
                 'weekLength'=>max(1, min(20, (int)($cal['weekLength'] ?? 7))), 'weekName'=>clean_str($cal['weekName'] ?? 'Week', 30),
-                'months'=>$months, 'current'=>$cur];
+                'months'=>$months, 'current'=>$cur, 'rev'=>$rev];
             return $st['calendar'];
         });
         out(['calendar' => $c]);
     case 'set_date':
         need_dm($isDm);
         $d = clean_date($in['date'] ?? null) ?? fail('Bad date');
-        $c = mutate($cid, function (&$st) use ($d) { $st['calendar']['current'] = $d; return $st['calendar']; });
+        $c = mutate($cid, function (&$st) use ($d, $in) { check_calendar($st, $in); $st['calendar']['current'] = $d; return $st['calendar']; });
         out(['calendar' => $c]);
     case 'set_campaign':
         need_dm($isDm);
@@ -1025,9 +1046,14 @@ switch ($action) {
                     if ($op === 'prev' && ($un = $c['undo'] ?? null) && in_array($un['from'], array_column($c['list'], 'id'), true)) {
                         // Take the last "End turn" back, with what it changed on the creature whose turn began.
                         need_dm($isDm);
-                        $x = $c['list'][$i]; $had = array_column($un['x']['effects'], 'id');
-                        $un['x']['effects'] = array_merge($un['x']['effects'], array_values(array_filter($x['effects'] ?? [], fn($e) => !in_array($e['id'], $had, true))));
-                        $c['list'][$i] = array_merge($x, $un['x']);
+                        // Only that: effects someone removed since then stay removed.
+                        $x = $c['list'][$i];
+                        foreach ($x['effects'] as &$e) if (in_array($e['id'], $un['ticked'], true)) $e['rounds']++;
+                        unset($e);
+                        $busy = $x['hp'] <= 0 || array_filter($x['effects'], fn($e) => !empty($e['conc']));   // can't concentrate (again)
+                        foreach ($un['ended'] as $e) if (empty($e['conc']) || !$busy) { $x['effects'][] = $e; if (!empty($e['conc'])) $x['concCheck'] = $un['concCheck']; }
+                        $x['revealed'] = $un['revealed']; $x['reaction'] = $un['reaction'] || !empty($x['reaction']);
+                        $c['list'][$i] = $x;
                         $c['turnId'] = $un['from']; $c['round'] = $un['round'];
                         unset($c['undo']);
                         break;
@@ -1041,7 +1067,10 @@ switch ($action) {
                     }
                     $x = $c['list'][$j];
                     combat_turn_to($c, $j);
-                    $c['undo'] = ['from' => $c['list'][$i]['id'], 'round' => $round, 'x' => ['effects' => $x['effects'] ?? [], 'revealed' => $x['revealed'], 'reaction' => $x['reaction'] ?? false, 'concCheck' => $x['concCheck'] ?? null]];
+                    $left = array_column($c['list'][$j]['effects'], 'id');
+                    $c['undo'] = ['from' => $c['list'][$i]['id'], 'round' => $round, 'revealed' => $x['revealed'], 'reaction' => !empty($x['reaction']), 'concCheck' => $x['concCheck'] ?? null,
+                        'ticked' => array_column(array_filter($x['effects'] ?? [], fn($e) => $e['rounds'] !== null && in_array($e['id'], $left, true)), 'id'),
+                        'ended' => array_values(array_filter($x['effects'] ?? [], fn($e) => !in_array($e['id'], $left, true)))];
                     break;
                 default:
                     fail('Unknown combat change');

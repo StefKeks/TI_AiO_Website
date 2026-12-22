@@ -125,8 +125,10 @@ call bob save_item '{"item":{"type":"event","title":"Fair","date":{"y":1491,"m":
 call dm load; CAL=$(echo "$BODY" | jq -c '.calendar')
 call dm save_calendar "$(echo "$CAL" | jq -c '{calendar: (.months |= [{name:"Newmonth",days:5}] + .)}')"; check "DM adds a month in front" 200 '.calendar.months[0].name == "Newmonth" and .calendar.current.m == 1'
 call bob load; check "...the event stays in its month" 200 ".items[\"$V\"].date.m == 4 and .calendar.months[4].name == \"Ches\""
-call dm save_calendar "$(echo "$CAL" | jq -c '{calendar: (.months |= .[0:2])}')"; check "a month with dates can't be removed" 409
-call dm save_calendar "$(echo "$CAL" | jq -c '{calendar: (.current.m = 1)}')"; check "DM removes the added month again" 200 '.calendar.months[3].name == "Ches" and .calendar.current.m == 0'
+call dm save_calendar "$(echo "$CAL" | jq -c '{calendar: (.months |= .[0:2]), calRev: 1}')"; check "a month with dates can't be removed" 409
+call dm save_calendar "$(echo "$CAL" | jq -c '{calendar: (.current.m = 1), calRev: 1}')"; check "DM removes the added month again" 200 '.calendar.months[3].name == "Ches" and .calendar.current.m == 0'
+call bob save_item '{"calRev":1,"item":{"type":"event","title":"Late","date":{"y":1491,"m":4,"d":10}}}'; check "a date from an outdated month list is refused" 409 '.calendar.rev == 2'
+call dm set_date '{"date":{"y":1491,"m":0,"d":2}}'; check "...also as today's date" 409
 call bob load; check "...the event is still in Ches" 200 ".items[\"$V\"].date.m == 3"
 
 # NPC statblocks (DM only until published) and journal notes with their own visibility
@@ -143,6 +145,7 @@ call dm log "{\"id\":\"$N\",\"op\":\"add\",\"data\":{\"text\":\"He is a spy\",\"
 call bob load;    check "Bob sees only the shared note" 200 "[.items[\"$N\"].log[].text] == [\"Met him\"]"
 call dm load;     check "DM sees shared, me+DM and DM notes, not only-me" 200 "([.items[\"$N\"].log[].text] | sort) == ([\"He is a spy\",\"Met him\",\"Tell DM\"] | sort)"
 call bob log "{\"id\":\"$N\",\"op\":\"delete\",\"note\":\"$L2\"}";  check "Bob can't touch Alice's only-me note" 409
+call bob log "{\"id\":\"$N\",\"op\":\"update\",\"note\":\"$L1\",\"data\":{\"text\":\"x\",\"base\":\"older\"}}"; check "a note someone else changed isn't overwritten" 409 "([.item.log[].text] == [\"Met him\"])"
 call dm log "{\"id\":\"$N\",\"op\":\"delete\",\"note\":\"$L3\"}";   check "DM can't delete a player's me+DM note" 403
 call bob log "{\"id\":\"$N\",\"op\":\"update\",\"note\":\"$L1\",\"data\":{\"text\":\"Met him at the inn\",\"access\":\"owner\"}}"
                   check "Bob edits the shared text but can't make Alice's note private" 200 "(.item.log[] | select(.id == \"$L1\") | .text == \"Met him at the inn\" and .access == \"all\")"
@@ -189,6 +192,11 @@ call dm combat "{\"op\":\"next\",\"expect\":\"$HC\"}"; T=$(echo "$BODY" | jq -r 
 call dm combat "{\"op\":\"next\",\"expect\":\"$T\"}"; T=$(echo "$BODY" | jq -r .combat.turnId)
 call dm combat "{\"op\":\"next\",\"expect\":\"$T\"}"; check "Shield runs out on the hero's turn" 200 "([.combat.list[] | select(.id==\"$HC\") | .effects[] | select(.label==\"Shield\")] | length) == 0 and (.combat | has(\"undo\") | not)"
 call dm combat "{\"op\":\"prev\",\"expect\":\"$HC\"}"; check "back one turn brings it back" 200 "([.combat.list[] | select(.id==\"$HC\") | .effects[] | select(.label==\"Shield\") | .rounds]) == [1] and .combat.turnId == \"$T\" and .combat.round == $R0"
+# Undo gives back what the turn change took, not what someone removed since
+call dm combat "{\"op\":\"effect_add\",\"cid\":\"$HC\",\"data\":{\"label\":\"Hex\",\"rounds\":5}}"; X=$(echo "$BODY" | jq -r ".combat.list[] | select(.id==\"$HC\") | .effects[] | select(.label==\"Hex\") | .id")
+call dm combat "{\"op\":\"next\",\"expect\":\"$T\"}"
+call dm combat "{\"op\":\"effect_remove\",\"cid\":\"$HC\",\"eid\":\"$X\"}"
+call dm combat "{\"op\":\"prev\",\"expect\":\"$HC\"}"; check "undo leaves removed effects removed" 200 "[.combat.list[] | select(.id==\"$HC\") | .effects[].label] == [\"Shield\"]"
 call dm combat '{"op":"end"}';  check "DM ends the combat" 200 '.combat == null'
 
 call dm remove_player '{"id":"bob"}';             check "DM removes Bob" 200 '(.players | length) == 1'
