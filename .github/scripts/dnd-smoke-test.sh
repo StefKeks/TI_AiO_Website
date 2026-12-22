@@ -197,6 +197,10 @@ call dm combat "{\"op\":\"effect_add\",\"cid\":\"$HC\",\"data\":{\"label\":\"Hex
 call dm combat "{\"op\":\"next\",\"expect\":\"$T\"}"
 call dm combat "{\"op\":\"effect_remove\",\"cid\":\"$HC\",\"eid\":\"$X\"}"
 call dm combat "{\"op\":\"prev\",\"expect\":\"$HC\"}"; check "undo leaves removed effects removed" 200 "[.combat.list[] | select(.id==\"$HC\") | .effects[].label] == [\"Shield\"]"
+# An enemy the DM hides during its turn stays hidden when the turn is taken back
+call dm combat_get; [ "$(echo "$BODY" | jq -r .combat.turnId)" = "$T" ] && call dm combat "{\"op\":\"next\",\"expect\":\"$T\"}"; call dm combat "{\"op\":\"next\",\"expect\":\"$HC\"}"; T1=$(echo "$BODY" | jq -r .combat.turnId)
+call dm combat "{\"op\":\"update\",\"cid\":\"$T1\",\"data\":{\"revealed\":false}}"; call dm combat "{\"op\":\"prev\",\"expect\":\"$T1\"}"; call alice combat_get
+check "an enemy the DM hid stays hidden after 'back one turn'" 200 "([.combat.list[].id] | index(\"$T1\")) == null and .combat.turnId == \"$HC\""
 call dm combat '{"op":"end"}';  check "DM ends the combat" 200 '.combat == null'
 
 # Fight summary: only the DM gets it, with what the players never saw marked
@@ -236,6 +240,12 @@ call bob save_item '{"item":{"type":"note","title":"Trip","access":"owner","body
 call alice log "{\"id\":\"$MI\",\"op\":\"add\",\"data\":{\"text\":\"at [[Old Inn]]\"}}"
 call alice save_item "$(item location 'New $1 Inn' all "$I")"; check "renaming reports the entries it changed, not Bob's private one" 200 "([.linked[].id] == [\"$MI\"]) and .linked[0].fields.location == \"New \$1 Inn\" and .linked[0].log[0].text == \"at [[New \$1 Inn]]\""
 call bob load; check "...links in Bob's private note follow too" 200 ".items[\"$TR\"].body == \"In the [[New \$1 Inn]] and [[New \$1 Inn|there]], not [[Old Inn 2]]\" and .items[\"$TR\"].rev == 2"
+call dm save_item "$(item npc Volo all)"; VO=$(echo "$BODY" | jq -r .item.id)
+call dm log "{\"id\":\"$VO\",\"op\":\"add\",\"data\":{\"text\":\"hides in [[Mill]]\",\"access\":\"dm\"}}"
+call alice save_item "$(item location Mill all)"; ML=$(echo "$BODY" | jq -r .item.id)
+call alice save_item "$(item location Watermill all "$ML")"; check "a link in a note Alice can't see isn't reported to her" 200 '.linked == []'
+call dm load; check "...but it follows" 200 ".items[\"$VO\"].log[0].text == \"hides in [[Watermill]]\""
+call alice save_item "$(item location Volo all "$ML" 2)"; call dm load; check "renaming to a name that is taken leaves the links alone" 200 ".items[\"$VO\"].log[0].text == \"hides in [[Watermill]]\" and .items[\"$ML\"].title == \"Volo\""
 call dm save_item "$(item npc Stranger dm)"; SG=$(echo "$BODY" | jq -r .item.id)
 call bob save_item '{"item":{"type":"note","title":"Who","access":"all","body":"the [[Stranger]]"}}'; WH=$(echo "$BODY" | jq -r .item.id)
 call dm save_item '{"item":{"type":"note","title":"Plan","access":"dm","body":"the [[Stranger]]"}}'; PL=$(echo "$BODY" | jq -r .item.id)

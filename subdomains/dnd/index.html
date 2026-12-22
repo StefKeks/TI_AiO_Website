@@ -72,7 +72,7 @@ a.wl{text-decoration:none;border-bottom:1px dashed var(--accent)}a.wl.missing{co
 .muted{color:var(--muted)}.small{font-size:.85rem}
 .center{min-height:100vh;display:flex;align-items:center;justify-content:center}
 .login{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:2rem;width:min(380px,92vw)}
-.toast a{font-weight:600}.toast{position:fixed;bottom:4.4rem;max-width:min(420px,92vw);right:1rem;background:var(--panel2);border:1px solid var(--accent);padding:.6rem 1rem;border-radius:8px;z-index:9}
+.toast a{font-weight:600}.toast{position:fixed;bottom:4.4rem;max-width:min(420px,92vw);right:1rem;background:var(--panel2);border:1px solid var(--accent);padding:.6rem 1rem;border-radius:8px;z-index:40}
 .tabs{display:flex;gap:.3rem;margin-bottom:.5rem}.tabs button.on{border-color:var(--accent);color:var(--accent)}
 #menuBtn{display:none}
 @media (max-width:800px){.layout{grid-template-columns:minmax(0,1fr)}nav{position:fixed;z-index:20;width:240px;transform:translateX(-100%);transition:.2s}nav.open{transform:none}main{padding:1rem}#menuBtn{display:inline-block;position:fixed;top:.6rem;right:.6rem;z-index:21}.scores{grid-template-columns:repeat(3,1fr)}.cal .d{min-height:54px}}
@@ -503,6 +503,7 @@ function rerenderIfInv(){if(!/\/list\/inventory/.test(location.hash))return;cons
 function pubButton(it){const a=accessOf(it);if(!isDm()||!['all','dm'].includes(a))return'';
   return `<button onclick="setPublished('${it.id}',${a==='dm'})">${a==='dm'?'🌐 Reveal to players':'🔒 Make DM only'}</button>`}
 async function setPublished(id,on){
+  if(on&&!confirm('Show "'+S.items[id].title+'" to all players, with its notes that are set to Everyone?'))return;
   try{const {item}=await api('patch_item',{id,access:on?'all':'dm'});S.items[id]=item;reroute();toast(on?'Revealed: players can see it now':'Now DM only')}catch(e){toast(e.message)}}
 // Visibility picker for new things (notes, generated NPCs): the same choices as for entries.
 function accessSelect(cls,sel){const opts=isDm()?['all','dm','owner']:['all','owner','owner_dm'];
@@ -569,7 +570,12 @@ async function onReveals(list,cid){if(isDm()||S.asPlayer||cid!==S.cid)return;
   for(const v of list||[]){if(S.revSeen?.has(v.n))continue;S.revSeen?.add(v.n);
     try{const {item}=await api('get_item',{id:v.item});if(S.cid!==cid)return;S.items[item.id]=item}catch(e){continue}
     toast('🌐 The DM reveals: '+v.title+(v.what==='note'?' (a note)':v.what==='statblock'?' (statblock)':''),15000,'#/'+cid+'/item/'+v.item);
-    if(pageNow()==='item'&&location.hash.includes('/item/'+v.item))reroute();else if(idle())reroute()}}
+    const here=()=>pageNow()==='item'&&location.hash.includes('/item/'+v.item);
+    // On the entry's own page: at once, but not while someone is typing there (then when they leave the field).
+    const show=()=>{if(!here())return;const a=document.activeElement;
+      if(/^(INPUT|SELECT|TEXTAREA)$/.test(a?.tagName||'')&&a.closest('main'))a.addEventListener('focusout',()=>setTimeout(show,400),{once:true});
+      else if(![...document.querySelectorAll('.inv-add input')].some(e=>e.value!==e.defaultValue))reroute()};
+    if(here())show();else if(idle())reroute()}}
 // Nobody is typing or filtering: the page may be drawn again.
 const idle=()=>!dirty&&!/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName||'')&&![...document.querySelectorAll('#lf,[data-nf]')].some(e=>e.value);
 const pageNow=()=>(location.hash.split('/')[2]||'').split('?')[0];
@@ -593,6 +599,7 @@ function logEdit(id,nid){const n=(S.items[id].log||[]).find(x=>x.id===nid);if(!n
 // One click: a DM-only note becomes visible to everyone; open players' pages get a message.
 async function logReveal(id,nid){const it=S.items[id];if(!it)return;
   if(accessOf(it)!=='all')return toast('The entry itself is hidden: reveal that first, or the players won\'t see the note',5000);
+  const ed=document.querySelector(`[data-log="${id}"] [data-note="${nid}"] textarea.le-text`);if(ed&&logChanged(ed))return toast('Save or cancel your edit of this note first',5000);
   if(!confirm('Show this note to all players?'))return;
   try{const {item}=await api('log',{id,op:'update',note:nid,data:{access:'all'}});S.items[id]=item;if(pageNow()==='item')logRerender(id);else reroute();toast('Revealed to the players')}catch(e){toast(e.message)}}
 async function logDel(id,nid){if(!confirm('Delete this note?'))return;
@@ -884,8 +891,9 @@ async function encDel(id){const e=S.encounters.find(x=>x.id===id);if(!e||!confir
   try{S.encounters=(await api('encounter',{op:'delete',id})).encounters;if(ENC.id===id)ENC.id=null;encRefresh()}catch(er){toast(er.message)}}
 // Statblocks come fresh from the journal entry when there is one; name, AC and HP stay as they were prepared.
 function encLoad(id,fight){const e=(S.encounters||[]).find(x=>x.id===id);if(!e)return;
-  if(ENC.enemies.length&&ENC.id!==id&&!confirm('Replace the enemies you have in the list now?'))return;
-  ENC.enemies=JSON.parse(JSON.stringify(e.enemies)).map(x=>{const sb=x.ref&&S.items[x.ref]?.statblock;return sb?{...x,sb:JSON.parse(JSON.stringify(sb))}:x});ENC.id=e.id;ENC.name=e.name;
+  const same=ENC.id===id&&ENC.enemies.length>0;   // already open, maybe with changes: keep those
+  if(ENC.enemies.length&&!same&&!confirm('Replace the enemies you have in the list now?'))return;
+  ENC.enemies=JSON.parse(JSON.stringify(same?ENC.enemies:e.enemies)).map(x=>{const sb=x.ref&&S.items[x.ref]?.statblock;return sb?{...x,sb:JSON.parse(JSON.stringify(sb))}:x});ENC.id=e.id;if(!same)ENC.name=e.name;
   if(S.combat&&fight)cbtAdding=true;const to='#/'+S.cid+(fight?'/combat':'/encounter');if(location.hash===to)encRefresh();else location.hash=to}
 const enemyPayload=()=>ENC.enemies.map(e=>({name:e.name,count:e.count,cr:e.cr,ac:e.ac,hp:e.hp,initBonus:e.initBonus,sb:e.sb,ref:e.ref}));
 function encRefresh(){const p=pageNow();if(p==='encounter')viewEncounter();else if(p==='combat')renderCombat();else reroute()}
@@ -972,7 +980,7 @@ function cbtNone(){
   <h2>Enemies</h2>${enemyPicker()}
   <p style="margin-top:1.2rem"><button class="primary" onclick="cbtStart()">⚔️ Start combat</button> <span class="muted small">Enemies stay hidden from players until their first turn.</span></p>`}
 function cbtTogglePartyMember(id,on){cbtParty=cbtParty.filter(x=>x!==id);if(on)cbtParty.push(id)}
-async function cbtStart(){if(await cbtOp('start',{party:cbtParty,enemies:enemyPayload()})){encClear();renderCombat()}}
+async function cbtStart(){if(await cbtOp('start',{party:cbtParty,enemies:enemyPayload()})){encClear();if(pageNow()==='combat')renderCombat()}}
 async function cbtEnd(){if(confirm('End the combat for everyone?')){if(await cbtOp('end'))toast(S.fights?.length?'Combat ended. You can save a summary to the journal.':'Combat ended',4000)}}
 function cbtName(x){const it=x.ref&&S.items[x.ref];
   return `${x.side==='enemy'?'👹':TYPES[x.kind]?.icon||'🛡️'} ${it?`<a href="#/${S.cid}/item/${x.ref}">${esc(x.name)}</a>`:esc(x.name)}${myChar(x)?' <span class="pill gold">you</span>':''}`}
@@ -982,7 +990,7 @@ function cbtRolling(c){const missing=c.list.filter(x=>x.init==null).length;
   <p class="muted small">${isDm()?`Players type their own rolls; you can type any value too.${missing?` ${missing} still without initiative.`:''}`:'Type your initiative roll (the total, bonus included). The DM starts round 1.'}</p>
   <div style="overflow-x:auto"><table class="cbt"><thead><tr><th style="width:90px">Initiative</th><th>Name</th><th>Bonus</th><th>AC</th><th>HP</th></tr></thead><tbody>
   ${c.list.map(x=>`<tr class="${x.side}"><td>${canEditC(x)?`<input class="cell" type="number" value="${x.init??''}" placeholder="—" style="width:70px" onchange="cbtOp('update',{cid:'${x.id}',data:{init:this.value}})">`:esc(x.init??'—')}</td>
-    <td>${cbtName(x)}</td><td class="muted">${x.initBonus!=null?fmtMod(+x.initBonus||0):''}</td><td>${x.ac??'—'}</td><td>${x.hp!=null?x.hp+'/'+x.maxHp:'—'}</td></tr>`).join('')}</tbody></table></div>`}
+    <td>${cbtName(x)}</td><td class="muted">${x.initBonus!=null?fmtMod(+x.initBonus||0):''}</td><td>${x.ac??'—'}</td><td>${x.hp!=null?x.hp+'/'+x.maxHp:'—'}</td></tr>`).join('')}</tbody></table></div>${isDm()&&cbtAdding?cbtAddPanel(c):''}`}
 function cbtRunning(c){const cur=c.list.find(x=>x.id===c.turnId),secs=(c.round-1)*6,mayEnd=cur&&canEditC(cur);
   return `<div class="cbt-top"><div><div class="cbt-round">Round ${c.round}</div><div class="muted small">${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')} min in-game · ${c.list.length} in the fight</div></div>
     <div class="cbt-now">${cur?`<span class="muted small">Now</span><b>${esc(cur.name)}</b>`:''}</div>
@@ -1057,7 +1065,7 @@ function fightsHtml(){return isDm()?[...(S.fights||[])].reverse().map(f=>{const 
   return `<div class="inv fight" style="margin:0 0 1.2rem"><div class="inv-head"><h2>🏁 Fight summary</h2><span class="muted small">${esc(String(f.at).slice(0,16).replace('T',' '))}</span></div>
   <p class="muted small">${xp?`Defeated enemies: ${xp.toLocaleString()} XP${n?` (${Math.floor(xp/n).toLocaleString()} per character)`:''}. `:''}${f.list.filter(x=>x.side==='party').map(x=>`${esc(x.name)}: ${x.taken} damage taken${x.healed?`, ${x.healed} healed`:''}`).join(' · ')}</p>
   ${hid?`<p class="small">🙈 Players never saw: <b>${esc(hid)}</b>. Left out of the text.</p>`:''}
-  <textarea oninput="fightDraft['${f.id}'].text=this.value">${esc(d.text)}</textarea>
+  <textarea oninput="Object.assign(fightDraft['${f.id}'],{text:this.value,edited:true})">${esc(d.text)}</textarea>
   <div class="row" style="margin-top:.5rem">${targetSelect('ft',d.to,`fightDraft['${f.id}'].to=this.value`)}${accessSelect('fa',d.acc).replace('<select',`<select onchange="fightDraft['${f.id}'].acc=this.value"`)}
     <button class="primary" onclick="busy(this,()=>fightSave('${f.id}'))">Save to the journal</button><button onclick="busy(this,()=>fightDone('${f.id}'))">Dismiss</button></div></div>`}).join(''):''}
 async function fightDone(id,quiet){if(!quiet&&!confirm('Throw this summary away?'))return;
@@ -1091,7 +1099,7 @@ function qnOpen(){const b=qnBox(),k=qnKey(),d=qnDrafts[k]??={text:'',to:null,acc
   <div class="row" style="margin-top:.5rem">${targetSelect('qt',d.to,'')}${accessSelect('qa',d.acc)}<button class="primary" style="margin-left:auto">Save</button></div>`;
   b.dataset.key=k;b.hidden=false;const t=b.querySelector('textarea');
   t.oninput=()=>d.text=t.value;b.querySelector('.qt').onchange=e=>d.to=e.target.value;b.querySelector('.qa').onchange=e=>d.acc=e.target.value;
-  const save=()=>busy(b.querySelector('.primary'),async()=>{try{const it=await noteTo(b.querySelector('.qt').value,t.value,d.acc);d.text='';d.to=null;qnHide();toast('Saved in '+it.title,4000,'#/'+S.cid+'/item/'+it.id)}catch(e){toast(e.message,5000)}});
+  const save=()=>busy(b.querySelector('.primary'),async()=>{try{const it=await noteTo(b.querySelector('.qt').value,t.value,d.acc);d.text='';d.to=null;d.acc=isDm()?'dm':'all';qnHide();toast('Saved in '+it.title,4000,'#/'+S.cid+'/item/'+it.id)}catch(e){toast(e.message,5000)}});
   b.querySelector('.primary').onclick=save;b.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();save()}else if(e.key==='Escape')qnHide()};
   t.focus();t.setSelectionRange(t.value.length,t.value.length)}
 function qnHide(){const b=$('#qn');if(b){b.hidden=true;b.innerHTML=''}}
@@ -1104,11 +1112,13 @@ function lpOpen(ta){const pos=ta.selectionStart,m=pos===ta.selectionEnd&&ta.valu
   const L=Object.values(S.items).filter(i=>{const t=i.title.toLowerCase();if(!t.includes(q)||/[\[\]|]/.test(t)||seen.has(t))return false;seen.add(t);return true})
     .sort((a,b)=>b.title.toLowerCase().startsWith(q)-a.title.toLowerCase().startsWith(q)||(q?a.title.localeCompare(b.title):when(b.updatedAt)-when(a.updatedAt))).slice(0,8);
   if(!L.length)return lpClose();
-  LP={ta,from:pos-m[1].length,list:L,i:0};$('#lp')?.remove();const box=document.createElement('div');box.id='lp';document.body.append(box);lpDraw();
+  LP={ta,from:pos-m[1].length,to:pos,list:L,i:0};$('#lp')?.remove();const box=document.createElement('div');box.id='lp';document.body.append(box);lpDraw();
   const c=caretXY(ta,pos),h=box.offsetHeight,w=box.offsetWidth;box.style.left=Math.max(4,Math.min(c.x,innerWidth-w-8))+'px';box.style.top=(c.y+c.h+h+4<innerHeight?c.y+c.h+2:Math.max(4,c.y-h-2))+'px'}
 function lpDraw(){const box=$('#lp');box.innerHTML=LP.list.map((i,k)=>`<div class="${k===LP.i?'on':''}" data-k="${k}">${TYPES[i.type].icon} ${esc(i.title)}${accessOf(i)!=='all'?' <span class="muted small" title="Not everyone can see this entry; its name will be in your text">🔒 hidden entry</span>':''}</div>`).join('');
   box.querySelectorAll('div').forEach(d=>d.onmousedown=e=>{e.preventDefault();LP.i=+d.dataset.k;lpPick()})}
-function lpPick(){const {ta,from,list,i}=LP,to=ta.selectionStart,rest=ta.value.slice(to).match(/^\]{1,2}/)?.[0].length||0;lpClose();
+// The cursor has left the place the suggestions are for (End, Page down…): picking one now would replace the text in between.
+const lpMoved=()=>LP.ta.selectionStart!==LP.to||LP.ta.selectionEnd!==LP.to;
+function lpPick(){if(lpMoved())return lpClose();const {ta,from,to,list,i}=LP,rest=ta.value.slice(to).match(/^\]{1,2}/)?.[0].length||0;lpClose();
   ta.setRangeText(list[i].title+']]',from,to+rest,'end');ta.dispatchEvent(new Event('input',{bubbles:true}))}
 // Where the text cursor is on the screen: the same text in an invisible copy of the field.
 function caretXY(ta,pos){const d=document.createElement('div'),c=getComputedStyle(ta),b=ta.getBoundingClientRect();
@@ -1117,7 +1127,7 @@ function caretXY(ta,pos){const d=document.createElement('div'),c=getComputedStyl
   d.textContent=ta.value.slice(0,pos);const m=document.createElement('span');m.textContent='\u200b';d.append(m);document.body.append(d);
   const o={x:b.left+m.offsetLeft-ta.scrollLeft,y:b.top+m.offsetTop-ta.scrollTop,h:m.offsetHeight||18};d.remove();return o}
 document.addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA'&&!e.target.readOnly&&e.target.id!=='c_months')lpOpen(e.target);else lpClose()});
-document.addEventListener('keydown',e=>{if(!LP||e.target!==LP.ta)return;const n=LP.list.length;
+document.addEventListener('keydown',e=>{if(!LP||e.target!==LP.ta)return;if(lpMoved())return lpClose();const n=LP.list.length;
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){LP.i=(LP.i+(e.key==='ArrowDown'?1:n-1))%n;lpDraw()}
   else if((e.key==='Enter'&&!e.ctrlKey&&!e.metaKey)||e.key==='Tab')lpPick();else if(e.key==='Escape')lpClose();else{if(e.key==='ArrowLeft'||e.key==='ArrowRight')lpClose();return}
   e.preventDefault();e.stopPropagation()},true);
@@ -1136,8 +1146,7 @@ function scrParty(i){const f=i.fields||{},d=i.ddb||{},sb=i.statblock||{};   // t
   return `<tr><td><a href="#/${S.cid}/item/${i.id}">${esc(i.title)}</a><div class="muted small">${esc([f.race,f.class||f.role,f.level&&'lvl '+f.level].filter(Boolean).join(' · '))}</div></td><td><b>${num(f.ac)||num(d.ac)||num(sb.ac)||'—'}</b></td><td>${num(f.maxHp)||num(d.maxHp)||num(sb.hp)||'—'}</td>
     <td>${num(d.passive)||(String(sb.senses||'').match(/passive Perception (\d+)/i)||[])[1]||'—'}</td><td class="small">${esc(saves)}</td></tr>`}
 function scrHidden(){const q=SCR.q.toLowerCase(),all=Object.values(S.items).filter(i=>accessOf(i)==='dm'),L=all.filter(i=>!q||hay(i).includes(q)).sort((a,b)=>when(b.updatedAt)-when(a.updatedAt));
-  return L.slice(0,q?20:8).map(i=>`<div class="ln"><span>${TYPES[i.type].icon} <a href="#/${S.cid}/item/${i.id}">${esc(i.title)}</a></span><button class="small" onclick="scrReveal('${i.id}')">🌐 Reveal</button></div>`).join('')+(L.length>(q?20:8)?`<p class="muted small">…and ${L.length-(q?20:8)} more: search for them.</p>`:'')||`<p class="muted small">${all.length?'Nothing matches.':'No hidden entries. Set the visibility of an entry to "DM only" to prepare it here.'}</p>`}
-function scrReveal(id){if(confirm('Show "'+S.items[id].title+'" to all players?'))setPublished(id,true)}
+  return L.slice(0,q?20:8).map(i=>`<div class="ln"><span>${TYPES[i.type].icon} <a href="#/${S.cid}/item/${i.id}">${esc(i.title)}</a></span><button class="small" onclick="setPublished('${i.id}',true)">🌐 Reveal</button></div>`).join('')+(L.length>(q?20:8)?`<p class="muted small">…and ${L.length-(q?20:8)} more: search for them.</p>`:'')||`<p class="muted small">${all.length?'Nothing matches.':'No hidden entries. Set the visibility of an entry to "DM only" to prepare it here.'}</p>`}
 function viewScreen(){if(!isDm())return shell('<p class="muted">The session screen is a DM tool.</p>');
   const cid=S.cid,link=i=>`${TYPES[i.type].icon} <a href="#/${cid}/item/${i.id}">${esc(i.title)}</a>`,last=sorted('session')[0],now=toOrd(cal().current);
   const quests=sorted('quest').filter(q=>['open','active'].includes(q.fields?.status||'open')),places=sorted('location'),loc=S.items[S.dmScreen?.loc],here=v=>loc&&String(v||'').trim().toLowerCase()===loc.title.trim().toLowerCase();
@@ -1171,7 +1180,7 @@ function cbtAddPanel(c){const inFight=c.list.map(x=>x.ref);const cands=cbtCandid
   <p><button class="primary" onclick="cbtAddNow()">Add</button> <button onclick="cbtAdding=false;renderCombat()">Close</button></p></div>`}
 function cbtToggleAdd(id,on){cbtAddParty=cbtAddParty.filter(x=>x!==id);if(on)cbtAddParty.push(id)}
 async function cbtAddNow(){if(!cbtAddParty.length&&!ENC.enemies.length)return toast('Pick someone to add');
-  if(await cbtOp('add',{party:cbtAddParty,enemies:enemyPayload()})){encClear();cbtAddParty=[];cbtAdding=false;renderCombat()}}
+  if(await cbtOp('add',{party:cbtAddParty,enemies:enemyPayload()})){encClear();cbtAddParty=[];cbtAdding=false;if(pageNow()==='combat')renderCombat()}}
 
 // Two people changed the same entry: 'mine' was made from 'base', someone else saved 'cur' meanwhile. 'snap' is the form as it
 // was opened (it fills in defaults), so only what differs from it is my change. Takes cur and puts my
@@ -1242,7 +1251,7 @@ function visibilityField(it,id){
   const sel=isDm()&&a==='owner_dm'?'owner':!isDm()&&a==='dm'?'owner_dm':a;
   return `<label>Visibility</label><select id="e_access" style="max-width:360px">${opts.map(o=>`<option value="${o}" ${o===sel?'selected':''}>${o==='dm'?'🔒 DM only (hidden from players)':ACCESS[o]}</option>`).join('')}</select>`}
 let dirty=false;
-window.addEventListener('beforeunload',e=>{if(dirty||Object.values(qnDrafts).some(d=>d.text.trim())){e.preventDefault();e.returnValue=''}});
+window.addEventListener('beforeunload',e=>{if(dirty||Object.values(qnDrafts).some(d=>d.text.trim())||(S.fights||[]).some(f=>fightDraft[f.id]?.edited&&!fightDraft[f.id].done)){e.preventDefault();e.returnValue=''}});
 
 function itemsOnDay(o){return Object.values(S.items).filter(i=>i.date&&(i.type==='event'||i.type==='session'||i.type==='quest'||i.type==='npc')&&toOrd(i.date)<=o&&o<=toOrd(i.endDate||i.date))}
 let calView=null;
@@ -1411,7 +1420,10 @@ async function refreshData(){
   const mid=seen();let d;try{d=await api('load')}catch(e){return}
   if(S.cid!==cid||!S.calendar||dirty||seen()!==mid)return;   // you changed something meanwhile: next time
   applyLoad(d);if(seen()===before)return;
+  if(pageNow()==='settings'&&idle())viewSettings();
   if(idle())reroute()}
+// A sign of life, so that a long evening with the page open counts as one visit.
+setInterval(()=>{if(S.cid&&S.calendar&&!S.asPlayer&&!document.hidden)visit()},600000);
 window.addEventListener('focus',refreshData);document.addEventListener('visibilitychange',refreshData);
 
 function setTheme(c){document.documentElement.style.setProperty('--accent',c||'#d4a24c')}
@@ -1455,7 +1467,11 @@ function viewLogin(st){qnHide();
     S.loginAs=null;boot()}catch(er){$('#err').textContent=er.message}};
 }
 
-function applyLoad(d){S.items=d.items&&!Array.isArray(d.items)?d.items:{};S.calendar=d.calendar;S.campaign=d.campaign;S.role=d.role;S.me=d.me;S.players=d.players;S.ddbParty=d.ddbParty;S.manualInv=!!d.manualInv;S.ddbCampaign=d.ddbCampaign;S.encounters=d.encounters||[];S.fights=d.fights||[];S.dmScreen=d.dmScreen}
+// The DM changed the months while a form was open: its month lists get the new months, with the same month chosen by name.
+function newMonths(from,to){for(const s of document.querySelectorAll('select[id$="_m"]')){const n=from[s.value]?.name.trim().toLowerCase(),i=to.findIndex(m=>m.name.trim().toLowerCase()===n);
+    s.innerHTML=to.map((m,k)=>`<option value="${k}">${esc(m.name)}</option>`).join('');s.value=Math.max(0,i);if(i<0)toast('The DM changed the calendar. Check the date in this form.',8000)}}
+function applyLoad(d){if(S.calendar&&(S.calendar.rev||0)!==(d.calendar.rev||0))newMonths(S.calendar.months,d.calendar.months);
+  S.items=d.items&&!Array.isArray(d.items)?d.items:{};S.calendar=d.calendar;S.campaign=d.campaign;S.role=d.role;S.me=d.me;S.players=d.players;S.ddbParty=d.ddbParty;S.manualInv=!!d.manualInv;S.ddbCampaign=d.ddbCampaign;S.encounters=d.encounters||[];S.fights=d.fights||[];S.dmScreen=d.dmScreen}
 // Nothing chosen or typed in one campaign may turn up in another.
 function resetPages(){calView=null;ENC.party=null;encClear();cbtParty=null;cbtAddParty=[];cbtAdding=false;cbtSbIds=[];SCR.q='';SCR.open.clear();S.asPlayer=false;S.since=0;genState=null;for(const k in npcF)npcF[k]=''}
 let bootN=0;   // leaving while a campaign is loading: only the newest start may draw

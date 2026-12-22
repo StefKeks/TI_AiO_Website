@@ -82,7 +82,8 @@ function protect_data_dir(): void {
 }
 
 // Run $fn with an exclusive lock on the campaign, persisting the store it modifies.
-function mutate(string $cid, callable $fn) {
+// Without $backup it neither makes nor rotates a daily backup: for bookkeeping, so that days with only readers use up none.
+function mutate(string $cid, callable $fn, bool $backup = true) {
     protect_data_dir();
     $dir = camp_dir($cid);
     if (!is_dir($dir)) mkdir($dir, 0750, true);
@@ -93,7 +94,7 @@ function mutate(string $cid, callable $fn) {
         $result = $fn($s);
         // Rolling daily backup, keep 14. Taken before the day's first change, so it holds the last day's final state.
         $bk = $dir . '/backup-' . date('Y-m-d') . '.php';
-        if (!is_file($bk) && is_file(store_file($cid)) && @copy(store_file($cid), $bk . '.tmp') && @rename($bk . '.tmp', $bk)) {
+        if ($backup && !is_file($bk) && is_file(store_file($cid)) && @copy(store_file($cid), $bk . '.tmp') && @rename($bk . '.tmp', $bk)) {
             $all = glob($dir . '/backup-*.php'); sort($all); while (count($all) > 14) unlink(array_shift($all));
         }
         write_store(store_file($cid), $s);
@@ -271,14 +272,17 @@ function readers_see(array $entry, array ...$text): bool {
     return $t !== null && !array_diff_key($t, $e);
 }
 // Entry $id was called $old: change links to it. Texts are left alone when someone who reads them can't see the entry, because
-// the new name could give a secret away, and when another entry has the old name too. Returns the ids of the changed entries.
+// the new name could give a secret away, and when another entry has the old or the new name too (the links couldn't be told
+// apart any more). Returns the ids of the changed entries.
 function relink(array &$items, string $id, string $old, array $user): array {
     $e = $items[$id]; $new = $e['title']; $key = fn($t) => mb_strtolower(trim((string)$t));
     if ($old === $new || $key($old) === '' || preg_match('~[\[\]|]~', $new)) return [];
     $twin = false;
+    foreach ($items as $k => $x) if ((string)$k !== $id && $key($x['title']) === $key($new) && can_see($x, $user)) return [];
     foreach ($items as $k => $x) if ((string)$k !== $id && $key($x['title']) === $key($old)) { if (can_see($x, $user)) return []; $twin = true; }
     $re = '~\[\[\s*' . preg_quote(trim($old), '~') . '\s*(?=\]\]|\|)~iu';
-    $swap = fn($t) => preg_replace_callback($re, fn() => '[[' . $new, (string)$t) ?? (string)$t;
+    $swap = preg_match('~[\]|]~', $old) ? fn($t) => (string)$t   // can't have been linked: [[a|b]] is a link to a
+        : fn($t) => preg_replace_callback($re, fn() => '[[' . $new, (string)$t) ?? (string)$t;
     $done = [];
     foreach ($items as $k => $x) {
         $was = $x; $seen = can_see($x, $user);
@@ -681,7 +685,7 @@ switch ($action) {
             $v = !$v || $mark ? ['since' => $now, 'last' => $now] : ['since' => $now - $v['last'] > 3 * 3600 ? $v['last'] : $v['since'], 'last' => $now];
             $st['visits'][$uid] = $v;
             return $v;
-        });
+        }, false);
         out(['since' => $v['since']]);
     case 'get_item':
         $it = ((array)$s['items'])[(string)($in['id'] ?? '')] ?? null;
@@ -797,9 +801,10 @@ switch ($action) {
             foreach (['statblock', 'statblockPublic', 'log', 'revealedAt'] as $k) if (isset($old[$k])) $clean[$k] = $old[$k];
             if ($old) mark_reveal($st, $clean['id'], $old, $clean, $user);
             $items[$clean['id']] = $clean;
+            $before = $items;   // report only entries this user sees a change in: anything else would tell of a hidden note
             $linked = $old ? relink($items, $clean['id'], $old['title'], $user) : [];
             $st['items'] = $items;
-            return [$items[$clean['id']], array_values(array_map(fn($k) => present_item($items[$k], $user), array_filter($linked, fn($k) => $k !== $clean['id'] && can_see($items[$k], $user))))];
+            return [$items[$clean['id']], array_values(array_map(fn($k) => present_item($items[$k], $user), array_filter($linked, fn($k) => $k !== $clean['id'] && can_see($items[$k], $user) && present_item($items[$k], $user) !== present_item($before[$k], $user))))];
         });
         out(['item' => present_item($saved[0], $user), 'linked' => $saved[1]]);
     case 'patch_item':
@@ -1213,7 +1218,8 @@ switch ($action) {
                         unset($e);
                         $busy = $x['hp'] <= 0 || array_filter($x['effects'], fn($e) => !empty($e['conc']));   // can't concentrate (again)
                         foreach ($un['ended'] as $e) if (empty($e['conc']) || !$busy) { $x['effects'][] = $e; if (!empty($e['conc'])) $x['concCheck'] = $un['concCheck']; }
-                        $x['revealed'] = $un['revealed']; $x['reaction'] = $un['reaction'] || !empty($x['reaction']);
+                        $x['revealed'] = $un['revealed'] && !empty($x['revealed']);   // hidden by the DM since: stays hidden
+                        $x['reaction'] = $un['reaction'] || !empty($x['reaction']);
                         $c['list'][$i] = $x;
                         $c['turnId'] = $un['from']; $c['round'] = $un['round'];
                         unset($c['undo']);
