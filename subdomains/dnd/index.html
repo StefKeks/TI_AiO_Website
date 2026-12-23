@@ -123,6 +123,15 @@ a.wl{text-decoration:none;border-bottom:1px dashed var(--accent)}a.wl.missing{co
 @media (max-width:800px){.sb-edit{grid-template-columns:1fr}.sb-prev{position:static;max-height:none}.gen{grid-template-columns:1fr}.sb-abil-in{grid-template-columns:repeat(3,1fr)}}
 /* text someone else saved in the meantime */
 .clash{border:1px solid var(--accent);border-radius:var(--radius);background:#2e2618;padding:.8rem 1rem;margin-bottom:1rem}.clash textarea{min-height:120px}
+/* rules lookup */
+#rlBtn{position:fixed;right:9.6rem;bottom:1rem;z-index:8;border-radius:99px;box-shadow:0 3px 12px rgba(0,0,0,.5)}
+#rl{position:fixed;top:0;right:0;bottom:0;z-index:22;width:min(520px,100vw);background:var(--panel);border-left:1px solid var(--accent);box-shadow:-8px 0 30px rgba(0,0,0,.6);display:flex;flex-direction:column;padding:.8rem 1rem}#rl[hidden]{display:none}#rl.wide{width:100vw}
+.rl-body{flex:1;min-height:0;overflow:auto;margin-top:.5rem}#rl.wide .rl-body{display:grid;grid-template-columns:minmax(260px,380px) minmax(0,820px);gap:1.4rem;overflow:hidden}#rl.wide .rl-body>div{overflow:auto;min-height:0}#rl:not(.wide) .rl-body.det .rl-list{display:none}
+.rl-list button{display:flex;width:100%;gap:.5rem;justify-content:space-between;text-align:left;background:none;border:0;border-bottom:1px dotted #332b21;border-radius:0;padding:.35rem .2rem}.rl-list button:hover,.rl-list button.on{background:var(--panel2);color:var(--accent)}
+.rl-kinds{display:flex;gap:.3rem;flex-wrap:wrap;margin-top:.5rem}.rl-kinds button.on{border-color:var(--accent);color:var(--accent)}.rl-kinds select{width:auto;padding:.15rem .4rem;font-size:.85rem}
+.rl-chips a{display:inline-block;margin:.15rem .25rem .15rem 0;padding:.1rem .55rem;border:1px solid var(--line);border-radius:99px;font-size:.85rem;text-decoration:none;background:var(--panel2)}
+.rl-text table{border-collapse:collapse;display:block;overflow-x:auto;font-size:.88rem}.rl-text td,.rl-text th{border:1px solid var(--line);padding:.25rem .5rem;text-align:left}
+a.rl{text-decoration:none;border-bottom:1px dotted currentColor;cursor:help}.pill.eff a.rl{margin:0;opacity:1;color:inherit}
 /* quick note, link suggestions, DM screen */
 #qnBtn{position:fixed;right:1rem;bottom:1rem;z-index:8;border-radius:99px;box-shadow:0 3px 12px rgba(0,0,0,.5)}main{padding-bottom:5rem!important}
 #qn{position:fixed;right:1rem;bottom:1rem;z-index:15;width:min(420px,94vw);background:var(--panel);border:1px solid var(--accent);border-radius:14px;padding:.9rem 1rem;box-shadow:0 8px 30px rgba(0,0,0,.6)}#qn[hidden]{display:none}
@@ -199,7 +208,7 @@ const $ = s=>document.querySelector(s);
 const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 async function api(action, body={}, again=false){
-  if(S.asPlayer&&action!=='logout'){if(!['load','combat_get'].includes(action))throw new Error('You are looking at the journal as a player. Leave that view to change something.');body={...body,as:'player'}}
+  if(S.asPlayer&&action!=='logout'){if(!['load','combat_get','refs_get'].includes(action))throw new Error('You are looking at the journal as a player. Leave that view to change something.');body={...body,as:'player'}}
   let r;
   try{r = await fetch('api.php?c='+encodeURIComponent(S.cid)+'&action='+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,calRev:S.calendar?.rev||0,...(again?{calRev:again}:{})}),credentials:'same-origin'})}
   catch(e){throw new Error('No connection to the server – nothing was saved. Try again.')}
@@ -246,7 +255,8 @@ function readDate(p){const e=$('#'+p+'_d');if(!e)return null;const m=+$('#'+p+'_
 const byTitle = ()=>{const m={};for(const it of Object.values(S.items))m[it.title.toLowerCase()]=it;return m};
 function md(text){
   const idx=byTitle();
-  const linked=String(text||'').replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(_,t,label)=>{const it=idx[t.trim().toLowerCase()];
+  const linked=String(text||'').replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(_,t,label)=>{const it=idx[t.trim().toLowerCase()],ru=t.match(/^\s*rule:\s*(.+)/i);
+    if(ru&&!it)return ruleA(ru[1].trim(),label);
     return it?`<a class="wl" href="#/${S.cid}/item/${it.id}">${esc(label||t)}</a>`:`<a class="wl missing" href="#/${S.cid}/new/note?title=${encodeURIComponent(t.trim())}" title="There is no page you can see with this name – click to create one">${esc(label||t)}</a>`});
   return DOMPurify.sanitize(marked.parse(linked));
 }
@@ -270,10 +280,12 @@ function shell(html){
   <div class="sep"></div>
   ${NAV.map(t=>`<a class="nl ${route.startsWith('#/list/'+t)?'active':''}" href="#/${S.cid}/list/${t}"><span>${TYPES[t].icon} ${TYPES[t].label}</span><span class="count">${counts[t]||''}</span></a>`).join('')}
   <div class="sep"></div>
+  <a class="nl" href="#" onclick="event.preventDefault();rulesOpen('')">📖 Rules lookup</a>
   <a class="nl" href="#/${S.cid}/search">🔎 Search</a>
   <a class="nl" href="#/${S.cid}/settings">⚙️ Settings & export</a>
   ${isDm()?'<a class="nl" href="javascript:void 0" onclick="viewAs(true)" title="Look at the journal the way players see it">👁 View as player</a>':''}
   </nav><main class="${route.startsWith('#/screen')?'wide':''}">${S.asPlayer?'<div class="asp row" style="justify-content:space-between"><span>👁 This is what players see (without their own private notes). Read-only.</span><button class="small" onclick="viewAs(false)">Back to the DM view</button></div>':''}${html}</main></div>
+  <button id="rlBtn" onclick="rulesOpen()" title="Look up a rule, spell, item… (Ctrl+K)">📖 Rules</button>
   ${S.asPlayer?'':'<button id="qnBtn" class="primary" onclick="qnOpen()" title="Write something down without leaving this page">✎ Quick note</button>'}`;
   document.title=S.campaign;
 }
@@ -621,18 +633,18 @@ const blankSB=name=>({name:name||'',size:'Medium',type:'humanoid (any race)',ali
   saves:'',skills:'',vuln:'',resist:'',immune:'',condImmune:'',senses:'passive Perception 10',languages:'',cr:'0',traits:[],actions:[],bonus:[],reactions:[],legendary:[],legendaryIntro:'',lair:''});
 const sbSubtitle=sb=>`${sb.size||''} ${sb.type||''}${sb.alignment?', '+sb.alignment:''}`.trim();
 const sbCr=sb=>sb.cr!=null&&sb.cr!==''?`${sb.cr} (${CR_XP[sb.cr]||'?'} XP) · Proficiency Bonus ${fmtMod(profOf(sb.cr))}`:'';
-const sbText=t=>DOMPurify.sanitize(marked.parse(String(t||'')));
+const sbText=t=>DOMPurify.sanitize(marked.parse(linkRules(t)));
 function renderSB(sb){const line=(k,v)=>v?`<div class="sb-line"><b>${esc(k)}</b> ${esc(v)}</div>`:'';
   const sec=(k,l)=>{const list=sb[k]||[],intro=k==='legendary'?sb.legendaryIntro:'';if(!list.length&&!intro)return'';
     return `${k==='traits'?'':`<h3 class="sb-h">${l}</h3>`}${intro?`<div class="sb-tr">${sbText(intro)}</div>`:''}${list.map(a=>`<div class="sb-tr">${sbText((a.name?`***${String(a.name).replace(/[*_]/g,'')}.*** `:'')+(a.text||''))}</div>`).join('')}`};
   const any=SB_LISTS.some(([k])=>(sb[k]||[]).length)||sb.legendaryIntro||sb.lair;
   return `<div class="sb"><div class="sb-name">${esc(sb.name||'Unnamed')}</div><div class="sb-sub">${esc(sbSubtitle(sb))}</div><div class="sb-rule"></div>
-  ${line('Armor Class',sb.ac)}${line('Hit Points',sb.hp)}${line('Speed',sb.speed)}<div class="sb-rule"></div>
+  ${line('Armor Class',sb.ac)}${line('Initiative',sb.init)}${line('Hit Points',sb.hp)}${line('Speed',sb.speed)}<div class="sb-rule"></div>
   <div class="sb-abil">${ABIL.map(a=>`<div><b>${a.toUpperCase()}</b>${+sb[a]||10} (${fmtMod(modOf(sb[a]))})</div>`).join('')}</div><div class="sb-rule"></div>
   ${SB_LINES.map(([k,l])=>line(l,sb[k])).join('')}${line('Challenge',sbCr(sb))}${any?'<div class="sb-rule"></div>':''}
   ${SB_LISTS.map(([k,l])=>sec(k,l)).join('')}${sb.lair?`<h3 class="sb-h">Lair & Regional Effects</h3><div class="sb-tr">${sbText(sb.lair)}</div>`:''}</div>`}
 function sbMarkdown(sb){const L=(k,v)=>v?`**${k}** ${v}  \n`:'';
-  return `**${sb.name||''}**  \n*${sbSubtitle(sb)}*\n\n`+L('Armor Class',sb.ac)+L('Hit Points',sb.hp)+L('Speed',sb.speed)
+  return `**${sb.name||''}**  \n*${sbSubtitle(sb)}*\n\n`+L('Armor Class',sb.ac)+L('Initiative',sb.init)+L('Hit Points',sb.hp)+L('Speed',sb.speed)
     +'\n| '+ABIL.map(a=>a.toUpperCase()).join(' | ')+' |\n|'+ABIL.map(()=>'---').join('|')+'|\n| '+ABIL.map(a=>`${+sb[a]||10} (${fmtMod(modOf(sb[a]))})`).join(' | ')+' |\n\n'
     +SB_LINES.map(([k,l])=>L(l,sb[k])).join('')+L('Challenge',sbCr(sb))+'\n'
     +SB_LISTS.map(([k,l])=>(sb[k]||[]).length||(k==='legendary'&&sb.legendaryIntro)?`#### ${l}\n\n`+(k==='legendary'&&sb.legendaryIntro?sb.legendaryIntro+'\n\n':'')+(sb[k]||[]).map(a=>`***${a.name}.*** ${a.text}`).join('\n\n')+'\n\n':'').join('')
@@ -668,7 +680,7 @@ function viewSB(id){const it=S.items[id];
 function sbForm(){const v=SBE,inp=(k,l,ph='')=>`<div><label>${l}</label><input data-k="${k}" value="${esc(v[k]??'')}" placeholder="${esc(ph)}"></div>`;
   $('#sbForm').innerHTML=`${inp('name','Name')}
   <div class="grid2"><div><label>Size</label><select data-k="size">${['Tiny','Small','Medium','Large','Huge','Gargantuan'].map(z=>`<option ${v.size===z?'selected':''}>${z}</option>`).join('')}</select></div>
-    ${inp('type','Type','humanoid (any race), beast…')}${inp('alignment','Alignment')}${inp('ac','Armor Class','15 (chain shirt, shield)')}${inp('hp','Hit Points','11 (2d8 + 2)')}${inp('speed','Speed','30 ft., climb 20 ft.')}</div>
+    ${inp('type','Type','humanoid (any race), beast…')}${inp('alignment','Alignment')}${inp('ac','Armor Class','15 (chain shirt, shield)')}${inp('init','Initiative','empty: from Dexterity')}${inp('hp','Hit Points','11 (2d8 + 2)')}${inp('speed','Speed','30 ft., climb 20 ft.')}</div>
   <label>Ability scores</label><div class="sb-abil-in">${ABIL.map(a=>`<div><span>${a.toUpperCase()}</span><input type="number" data-k="${a}" value="${+v[a]||10}" min="1" max="30"></div>`).join('')}</div>
   <div class="grid2">${SB_LINES.map(([k,l,ph])=>inp(k,l,ph)).join('')}
     <div><label>Challenge</label><select data-k="cr">${CRS.map(c=>`<option ${String(v.cr)===c?'selected':''}>${c}</option>`).join('')}</select></div></div>
@@ -864,13 +876,14 @@ function enemyPicker(){const E=ENC.enemies,srcs=Object.values(S.items).filter(i=
       <td><button class="small danger" title="Remove" onclick="ENC.enemies.splice(${i},1);encRefresh()">✕</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">No enemies yet.</p>'}
   <div class="row" style="margin-top:.6rem">${srcs.length?`<select id="epNpc" style="width:auto"><option value="">+ From your NPCs & pets…</option>${srcs.map(i=>`<option value="${i.id}">${esc(i.title)} (CR ${esc(i.statblock.cr??'?')})</option>`).join('')}</select>`:''}
     <select id="epTpl" style="width:auto"><option value="">+ SRD template…</option>${SB_TEMPLATES.map((t,i)=>`<option value="${i}">${esc(t.sb.name)} (CR ${t.sb.cr})</option>`).join('')}</select>
-    <button onclick="encCustom()">+ Custom</button></div>${encSavedHtml()}`}
+    <button onclick="rulesOpen('','monster')">📖 Monster from the rules…</button><button onclick="encCustom()">+ Custom</button></div>${encSavedHtml()}`}
 function bindEnemyPicker(){const a=$('#epNpc'),b=$('#epTpl');
   if(a)a.onchange=()=>{const it=S.items[a.value];if(it)addEnemy(it.statblock,it.id)};
   if(b)b.onchange=()=>{const t=SB_TEMPLATES[b.value];if(t)addEnemy(t.sb,null)}}
+const initOf=sb=>{const n=parseInt(String(sb.init??'').replace('−','-'),10);return Number.isFinite(n)?n:modOf(sb.dex)};
 function addEnemy(sb,ref){const same=ENC.enemies.find(e=>(ref&&e.ref===ref)||(!ref&&!e.ref&&e.sb&&e.sb.name===sb.name));
   if(same)same.count=Math.min(30,same.count+1);
-  else ENC.enemies.push({name:sb.name||'Monster',count:1,cr:CR_XP[String(sb.cr)]?String(sb.cr):'0',ac:String(parseInt(sb.ac)||10),hp:String(parseInt(sb.hp)||10),initBonus:modOf(sb.dex),sb:JSON.parse(JSON.stringify(sb)),ref});
+  else ENC.enemies.push({name:sb.name||'Monster',count:1,cr:CR_XP[String(sb.cr)]?String(sb.cr):'0',ac:String(parseInt(sb.ac)||10),hp:String(parseInt(sb.hp)||10),initBonus:initOf(sb),sb:JSON.parse(JSON.stringify(sb)),ref});
   encRefresh()}
 function encCustom(){ENC.enemies.push({name:'Monster',count:1,cr:'1',ac:'13',hp:'20',initBonus:0,sb:null,ref:null});encRefresh()}
 // Prepared encounters, kept on the server (DM only).
@@ -958,7 +971,7 @@ function startBgPoll(){if(bgTimer)return;bgTimer=setInterval(async()=>{
     document.title=(cur&&myChar(cur)?'⚔️ Your turn · ':'')+S.campaign;
     if(cur&&myChar(cur)&&cbtTurnSeen!==c.turnId+'/'+c.round){cbtTurnSeen=c.turnId+'/'+c.round;toast('⚔️ Your turn: '+cur.name)}
   }catch(e){}},10000)}
-function viewCombat(){if(!combatTimer)combatTimer=setInterval(cbtPoll,2000);renderCombat();cbtPoll()}
+function viewCombat(){loadRules().catch(()=>{});if(!combatTimer)combatTimer=setInterval(cbtPoll,2000);renderCombat();cbtPoll()}
 function renderCombat(){const c=S.combat;cbtStale=false;
   if(!c){shell(cbtNone());bindEnemyPicker();document.title=S.campaign;return}
   shell(`<div id="cbt">${c.started?cbtRunning(c):cbtRolling(c)}</div><datalist id="effNames">${EFFECT_NAMES.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`);
@@ -1027,7 +1040,7 @@ function deathHtml(x,ed){const s=x.deathS||0,f=x.deathF||0,dots=(n,c)=>`<span cl
   return `<div class="death">Death saves ${dots(s,'ok')} ${dots(f,'no')} ${f>=3?'<b class="no">dead</b>':s>=3?'<b class="ok">stable</b>':''}
   ${ed&&s<3&&f<3?`<button class="small" title="Success" onclick="cbtOp('update',{cid:'${x.id}',data:{deathS:${s+1}}})">+✓</button><button class="small danger" title="Failure" onclick="cbtOp('update',{cid:'${x.id}',data:{deathF:${f+1}}})">+✗</button>`:''}
   ${ed&&(s||f)?`<button class="small" title="Reset" onclick="cbtOp('update',{cid:'${x.id}',data:{deathS:0,deathF:0}})">↺</button>`:''}</div>`}
-function effectsCell(x,ed){return `<div class="effs">${(x.effects||[]).map(e=>`<span class="pill eff ${e.conc?'conc':''}" title="${e.conc?'concentration · ':''}added by ${esc(e.by||'')}">${esc(e.label)}${e.rounds!=null?` · ${e.rounds}`:''}${ed?` <a title="Remove" onclick="cbtOp('effect_remove',{cid:'${x.id}',eid:'${e.id}'})">✕</a>`:''}</span>`).join('')}
+function effectsCell(x,ed){return `<div class="effs">${(x.effects||[]).map(e=>`<span class="pill eff ${e.conc?'conc':''}" title="${e.conc?'concentration · ':''}added by ${esc(e.by||'')}">${ruleA(e.label)}${e.rounds!=null?` · ${e.rounds}`:''}${ed?` <a title="Remove" onclick="cbtOp('effect_remove',{cid:'${x.id}',eid:'${e.id}'})">✕</a>`:''}</span>`).join('')}
   ${ed?`<button class="small" title="Track something: Haste, Bladesong, a condition…" onclick="cbtEff('${x.id}')">+</button>`:''}</div>`}
 function cbtEff(id){const box=document.querySelector(`tr[data-c="${id}"] .effs`);if(!box||box.querySelector('.efform'))return;
   box.insertAdjacentHTML('beforeend',`<form class="efform" onsubmit="cbtEffAdd(event,'${id}')"><input name="label" placeholder="Haste, Bladesong, prone…" required list="effNames">
@@ -1111,10 +1124,13 @@ function lpOpen(ta){const pos=ta.selectionStart,m=pos===ta.selectionEnd&&ta.valu
   const q=m[1].trim().toLowerCase(),seen=new Set();
   const L=Object.values(S.items).filter(i=>{const t=i.title.toLowerCase();if(!t.includes(q)||/[\[\]|]/.test(t)||seen.has(t))return false;seen.add(t);return true})
     .sort((a,b)=>b.title.toLowerCase().startsWith(q)-a.title.toLowerCase().startsWith(q)||(q?a.title.localeCompare(b.title):when(b.updatedAt)-when(a.updatedAt))).slice(0,8);
+  // Rules too: with 'rule:' in front, or below the entries once the rules are loaded.
+  const rq=q.replace(/^rule:\s*/,''),pre=q.startsWith('rule:');if(pre&&!RU.e)loadRules().then(()=>{if(document.activeElement===ta)lpOpen(ta)}).catch(()=>{});
+  if(RU.e&&(pre||q.length>2)){const had=new Set();for(const e of ruleSearch(rq,'').filter(e=>!e.id&&(pre||e.n.toLowerCase().startsWith(rq))))if(L.length<8&&!had.has(e.n)&&!/[\[\]|]/.test(e.n)){had.add(e.n);L.push({title:'rule:'+e.n,rule:true,access:'all'})}}
   if(!L.length)return lpClose();
   LP={ta,from:pos-m[1].length,to:pos,list:L,i:0};$('#lp')?.remove();const box=document.createElement('div');box.id='lp';document.body.append(box);lpDraw();
   const c=caretXY(ta,pos),h=box.offsetHeight,w=box.offsetWidth;box.style.left=Math.max(4,Math.min(c.x,innerWidth-w-8))+'px';box.style.top=(c.y+c.h+h+4<innerHeight?c.y+c.h+2:Math.max(4,c.y-h-2))+'px'}
-function lpDraw(){const box=$('#lp');box.innerHTML=LP.list.map((i,k)=>`<div class="${k===LP.i?'on':''}" data-k="${k}">${TYPES[i.type].icon} ${esc(i.title)}${accessOf(i)!=='all'?' <span class="muted small" title="Not everyone can see this entry; its name will be in your text">🔒 hidden entry</span>':''}</div>`).join('');
+function lpDraw(){const box=$('#lp');box.innerHTML=LP.list.map((i,k)=>`<div class="${k===LP.i?'on':''}" data-k="${k}">${i.rule?'📖':TYPES[i.type].icon} ${esc(i.title)}${accessOf(i)!=='all'?' <span class="muted small" title="Not everyone can see this entry; its name will be in your text">🔒 hidden entry</span>':''}</div>`).join('');
   box.querySelectorAll('div').forEach(d=>d.onmousedown=e=>{e.preventDefault();LP.i=+d.dataset.k;lpPick()})}
 // The cursor has left the place the suggestions are for (End, Page down…): picking one now would replace the text in between.
 const lpMoved=()=>LP.ta.selectionStart!==LP.to||LP.ta.selectionEnd!==LP.to;
@@ -1132,6 +1148,133 @@ document.addEventListener('keydown',e=>{if(!LP||e.target!==LP.ta)return;if(lpMov
   else if((e.key==='Enter'&&!e.ctrlKey&&!e.metaKey)||e.key==='Tab')lpPick();else if(e.key==='Escape')lpClose();else{if(e.key==='ArrowLeft'||e.key==='ArrowRight')lpClose();return}
   e.preventDefault();e.stopPropagation()},true);
 document.addEventListener('focusout',lpClose);document.addEventListener('mousedown',e=>{if(LP&&e.target===LP.ta)lpClose()});window.addEventListener('scroll',e=>{if(LP&&e.target!==LP.ta)lpClose()},true);
+
+// ---------- rules lookup ----------
+// srd.json is the SRD 5.2.1 (CC-BY-4.0), made by .github/scripts/build-dnd-rules.py. From books that are not in it only names
+// with links to D&D Beyond are kept (action 'refs'). Loaded when first needed.
+const KINDS={condition:['🌀','Conditions'],rule:['📖','Rules'],spell:['✨','Spells'],feat:['🎖️','Feats'],class:['⚔️','Classes'],origin:['🧬','Species & backgrounds'],item:['💎','Magic items'],gear:['🎒','Equipment'],monster:['👹','Monsters'],house:['🏠','House rules']};
+const COND=['Blinded','Charmed','Deafened','Exhaustion','Frightened','Grappled','Incapacitated','Invisible','Paralyzed','Petrified','Poisoned','Prone','Restrained','Stunned','Unconscious'];
+const RULES_AT_HAND=['Cover','Concentration','Death Saving Throw','Opportunity Attacks','Unarmed Strike','Grappling','Hide','Help','Ready','Dodge','Disengage','Dash','Search','Study','Influence','Utilize','Surprise','Improvised Weapons','Knocking Out a Creature','Falling','Suffocation','Burning','Jumping','Difficult Terrain','Bright Light','Dim Light','Darkness','Short Rest','Long Rest','Travel Pace','Breaking Objects','Carrying Capacity'];
+const RU={e:null,by:null,q:'',kind:'',f:{},sel:null,back:[]};
+let ruLoading=null;
+function loadRules(){return ruLoading??=(async()=>{
+  const [d,r]=await Promise.all([fetch('srd.json?v=2').then(x=>{if(!x.ok)throw new Error('The rules could not be loaded');return x.json()}),api('refs_get').catch(e=>({refs:[],error:e.message}))]);
+  RU.srd=d.e;RU.refs=r.refs||[];RU.fail=r.error||'';ruleIndex()})().catch(e=>{ruLoading=null;throw e})}
+// The names did not load the first time: try again whenever the lookup is opened.
+async function refsRetry(){if(!RU.fail)return;try{RU.refs=(await api('refs_get')).refs||[];RU.fail='';ruleIndex()}catch(e){RU.fail=e.message}}
+// One list: a name from D&D Beyond that is also in the SRD only adds the link to the SRD entry.
+function ruleIndex(){const key=e=>e.k+'|'+e.n.toLowerCase().replace(/’/g,"'"),m=new Map();RU.e=RU.srd.map(e=>({...e}));
+  for(const e of RU.e){const k=key(e);if(!m.has(k))m.set(k,e)}
+  for(const r of RU.refs){const o=m.get(key(r));if(o){o.u=o.u||r.u;(o.in??=[]).push(r.s)}else{const e={k:r.k,n:r.n,s:r.s,u:r.u,ext:true};RU.e.push(e);m.set(key(r),e)}}
+  RU.by=new Map();for(const e of RU.e){e.l=e.n.toLowerCase().replace(/’/g,"'");(RU.by.get(e.l)||RU.by.set(e.l,[]).get(e.l)).push(e)}}
+// Players find animals (wild shape, familiars) but no other monsters.
+const ruleMay=e=>e.k!=='monster'||isDm()||!!e.an;
+const houseRules=()=>Object.values(S.items).filter(i=>(i.tags||[]).some(t=>/^(house ?)?rules?$/i.test(t))).map(i=>({k:'house',n:i.title,l:i.title.toLowerCase(),s:'your journal',id:i.id,t:i.body||''}));
+const kindRank=k=>Object.keys(KINDS).indexOf(k);
+function ruleNamed(n){n=n.trim().toLowerCase().replace(/’/g,"'");return [...houseRules().filter(e=>e.l===n),...(RU.by?.get(n)||[]).filter(ruleMay)].sort((a,b)=>(b.k==='house')-(a.k==='house')||kindRank(a.k)-kindRank(b.k)||(b.s||'').startsWith('Rules Glossary')-(a.s||'').startsWith('Rules Glossary'))}
+function ruleSearch(q,kind,f={}){q=q.trim().toLowerCase().replace(/’/g,"'");const w=q.split(/\s+/).filter(Boolean),out=[];
+  for(const e of [...houseRules(),...RU.e]){if((kind&&e.k!==kind)||!ruleMay(e))continue;
+    if(kind==='spell'&&((f.lv&&String(e.lv)!==f.lv)||(f.cl&&!(e.cl||[]).includes(f.cl))))continue;
+    if(kind==='monster'&&f.cr&&e.cr!==f.cr)continue;
+    if(kind==='item'&&f.ra&&!new RegExp('\\b'+f.ra+'\\b','i').test(f.ra==='Rare'?(e.s||'').replace(/very rare/gi,''):e.s||''))continue;
+    let p=0;if(q){p=e.l===q?6:e.l.startsWith(q)?5:w.every(x=>(' '+e.l).includes(' '+x))?4:w.every(x=>e.l.includes(x))?3:w.every(x=>(e.l+' '+(e.s||'').toLowerCase()).includes(x))?2:q.length>2&&(e.t||'').toLowerCase().includes(q)?1:0;if(!p)continue}
+    out.push([p,e])}
+  return out.sort((a,b)=>b[0]-a[0]||(q?kindRank(a[1].k)-kindRank(b[1].k):0)||a[1].n.localeCompare(b[1].n)).map(x=>x[1])}
+const ruleA=(n,label)=>`<a class="rl" href="#" data-r="${esc(n)}">${esc(label||n)}</a>`;
+// Conditions, and spells in italics, become links in rule texts and statblocks.
+function linkRules(t,self){return String(t||'').replace(new RegExp('\\b('+COND.join('|')+')\\b','g'),m=>m===self?m:ruleA(m))
+  .replace(/(^|[^*])\*([A-Z][^*\n:<]{2,40})\*(?!\*)/g,(m,p,n)=>(RU.by?.get(n.toLowerCase().replace(/’/g,"'"))||[]).some(e=>e.k==='spell'||e.k==='item')?p+'*'+ruleA(n)+'*':m)}
+const ruleChips=()=>`<div class="rl-chips">${[...COND,...RULES_AT_HAND].map(n=>`<a class="rl" href="#" data-r="${n}">${n}</a>`).join('')}</div>`;
+const ddbSearch=n=>'https://www.dndbeyond.com/search?q='+encodeURIComponent(n);
+function rulesBox(){let b=$('#rl');if(!b){b=document.createElement('div');b.id='rl';b.hidden=true;document.body.append(b)}return b}
+const rulesReset=()=>{RU.q='';RU.kind='';RU.f={};RU.sel=null;RU.back=[];rulesHide()};
+const rulesCover=()=>innerWidth<=800||!!$('#rl')?.classList.contains('wide');   // the panel hides the page
+document.addEventListener('keydown',e=>{const b=$('#rl');if(e.key==='Escape'&&b&&!b.hidden&&!$('#lp')&&!e.target.closest?.('#qn'))rulesHide()});
+document.addEventListener('click',e=>{if(rulesCover()&&e.target.closest?.('a[href^="#/"]'))rulesHide()});
+function rulesHide(){const b=$('#rl');if(b){b.hidden=true;b.innerHTML=''}}
+// Opens the box; without arguments as it was left. kind: only this kind of entry.
+async function rulesOpen(q,kind){if(q!==undefined){RU.q=q;RU.kind=kind||'';RU.f={};RU.sel=null;RU.back=[]}
+  const b=rulesBox();b.hidden=false;
+  if(!RU.e){b.innerHTML='<p class="muted">Loading the rules…</p>';try{await loadRules()}catch(e){b.innerHTML=`<div class="row" style="justify-content:space-between"><span>${esc(e.message)}</span><button class="small" onclick="rulesHide()">✕</button></div>`;return}if(b.hidden)return}
+  rulesDraw(true);if(RU.fail)refsRetry().then(()=>{if(!RU.fail&&!b.hidden&&!RU.sel)rulesList()})}
+async function ruleShow(name){try{await loadRules()}catch(e){return toast(e.message)}
+  const L=ruleNamed(name);if(!L.length)return rulesOpen(name);
+  const b=rulesBox();if(b.hidden){RU.q='';RU.kind='';RU.back=[]}else if(RU.sel)RU.back.push(RU.sel);RU.sel=L[0];b.hidden=false;rulesDraw()}
+function rulesDraw(focus){const b=rulesBox(),dm=isDm();
+  const opt=(k,l,vals)=>`<select data-rf="${k}"><option value="">${l}</option>${vals.map(v=>{const [x,y]=Array.isArray(v)?v:[v,v];return `<option value="${x}" ${RU.f[k]===x?'selected':''}>${y}</option>`}).join('')}</select>`;
+  b.innerHTML=`<div class="row" style="flex-wrap:nowrap"><input id="rlQ" placeholder="Grapple, Fireball, cover…" value="${esc(RU.q)}" autocomplete="off"><button class="small" title="Wide / narrow" onclick="$('#rl').classList.toggle('wide')">⇔</button><button class="small" title="Close (Esc)" onclick="rulesHide()">✕</button></div>
+  <div class="rl-kinds">${Object.entries(KINDS).map(([k,[i,l]])=>`<button class="small ${RU.kind===k?'on':''}" data-rk="${k}" title="${l}">${i}${RU.kind===k?' '+l:''}</button>`).join('')}
+    ${RU.kind==='spell'?opt('lv','Any level',[['0','Cantrip'],...[1,2,3,4,5,6,7,8,9].map(n=>[String(n),'Level '+n])])+opt('cl','Any class',['Bard','Cleric','Druid','Paladin','Ranger','Sorcerer','Warlock','Wizard']):RU.kind==='monster'?opt('cr','Any CR',CRS.map(x=>[x,'CR '+x])):RU.kind==='item'?opt('ra','Any rarity',['Common','Uncommon','Rare','Very Rare','Legendary','Artifact']):''}</div>
+  <div class="rl-body ${RU.sel?'det':''}"><div class="rl-list"></div><div class="rl-text">${RU.sel?ruleHtml(RU.sel):''}</div></div>
+  <p class="muted" style="font-size:.7rem;margin:.5rem 0 0">This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd" target="_blank" rel="noopener">dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the <a href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noopener">Creative Commons Attribution 4.0 International License</a>. Reformatted for this lookup.</p>`;
+  rulesList();const q=$('#rlQ');
+  q.oninput=()=>{RU.q=q.value;if(RU.sel){RU.sel=null;RU.back=[];b.querySelector('.rl-body').classList.remove('det');b.querySelector('.rl-text').innerHTML=''}rulesList()};
+  q.onkeydown=e=>{if(e.key==='Enter'){const f=b.querySelector('.rl-list button');if(f)f.click()}};
+  b.querySelectorAll('[data-rk]').forEach(x=>x.onclick=()=>{RU.kind=RU.kind===x.dataset.rk?'':x.dataset.rk;RU.f={};RU.sel=null;RU.back=[];rulesDraw(true)});
+  b.querySelectorAll('[data-rf]').forEach(x=>x.onchange=()=>{RU.f[x.dataset.rf]=x.value;RU.sel=null;rulesDraw()});
+  if(focus){q.focus();q.select()}}
+function rulesList(){const box=$('#rl .rl-list'),q=RU.q.trim();
+  if(!q&&!RU.kind){box.innerHTML=`<p class="muted small">Type to search, or pick one:</p>${ruleChips()}`;return}
+  const all=ruleSearch(q,RU.kind,RU.f),max=RU.kind?500:60;RU.list=all.slice(0,max);
+  box.innerHTML=RU.list.map((e,i)=>`<button data-i="${i}" class="${e===RU.sel?'on':''}"><span>${KINDS[e.k][0]} ${esc(e.n)}</span><span class="muted small">${esc(e.s||'')}${e.ext?' ↗':''}</span></button>`).join('')
+    +(all.length>max?`<p class="muted small">…and ${all.length-max} more</p>`:'')+(all.length?'':`<p class="muted">Not in the free rules${RU.refs.length?' or your books':''}.</p>`)
+    +(q?`<p><a class="btn" href="${esc(ddbSearch(q))}" target="_blank" rel="noopener">Search “${esc(q)}” on D&D Beyond ↗</a></p>`:'')
+    +(RU.kind==='monster'&&!isDm()?'<p class="muted small">Players find animals here; other monsters are for the DM.</p>':'')+(RU.kind==='house'?'<p class="muted small">Any entry of your journal with the tag <b>rule</b> shows up here.</p>':'');
+  box.querySelectorAll('button').forEach(x=>x.onclick=()=>{RU.sel=RU.list[+x.dataset.i];RU.back=[];rulesDraw()})}
+function ruleHtml(e){const same=ruleNamed(e.n).filter(x=>x!==e&&x.id!==(e.id||0)),dm=isDm();
+  const acts=e.k==='monster'&&e.sb&&dm?`<button class="small primary" onclick="ruleEnemy()">+ Add to the enemies</button><button class="small" onclick="busy(this,ruleNpc)" title="Makes a hidden NPC with this statblock">Save as NPC</button>${pageNow()==='statblock'?'<button class="small" onclick="ruleToEditor()">Use in the editor</button>':''}`:'';
+  const link=e.u||ddbSearch(e.n);
+  return `<div class="row" style="margin-bottom:.4rem"><button class="small" onclick="RU.sel=RU.back.pop()||null;rulesDraw()">‹ Back</button>${acts}
+    ${e.id?`<a class="btn small" href="#/${S.cid}/item/${e.id}">Open the entry</a>`:`<a class="muted small" href="${esc(link)}" target="_blank" rel="noopener">D&D Beyond ↗</a><button class="small" title="Copy a link for your notes" onclick="ruleCopy()">⧉ [[link]]</button>`}</div>
+  ${e.sb?renderSB(e.sb):`<h2 style="margin:.2rem 0">${KINDS[e.k][0]} ${esc(e.n)}</h2><p class="muted small" style="margin:.1rem 0 .6rem">${esc(e.s||'')}${e.co?' · 🧠 Concentration':''}${e.ri?' · Ritual':''}</p>
+    ${e.ext?`<p>This one is not in the free rules. Your group has it on D&D Beyond:</p><p><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Read “${esc(e.n)}” there ↗</a></p>`:e.id?md(e.t):DOMPurify.sanitize(marked.parse(linkRules(e.t,e.n)))}`}
+  ${e.in?`<p class="muted small">Also in: ${esc([...new Set(e.in)].join(', '))}</p>`:''}
+  ${same.length?`<p class="muted small">Also called this: ${same.map((x,i)=>`<a href="#" onclick="event.preventDefault();RU.back.push(RU.sel);RU.sel=ruleNamed(RU.sel.n).filter(x=>x!==RU.sel&&x.id!==(RU.sel.id||0))[${i}];rulesDraw()">${KINDS[x.k][0]} ${esc(x.n)} (${esc(x.s||'')})</a>`).join(' · ')}</p>`:''}`}
+function ruleCopy(){const t='[[rule:'+RU.sel.n+']]';navigator.clipboard?.writeText(t).then(()=>toast('Copied '+t),()=>toast(t,8000))}
+function ruleEnemy(){const run=S.combat&&pageNow()==='combat';if(run)cbtAdding=true;addEnemy(RU.sel.sb,null);const e=ENC.enemies.find(x=>x.sb?.name===RU.sel.sb.name);if(run)return toast(`${e?.count||1}× ${RU.sel.n}: press Add to bring it into the fight`,5000);toast(`${e?.count||1}× ${RU.sel.n} in the enemy list`,5000,'#/'+S.cid+'/'+(pageNow()==='combat'?'combat':'encounter'))}
+async function ruleNpc(){const e=RU.sel;try{let {item}=await api('save_item',{item:{type:'npc',title:e.n,body:'',fields:{race:e.sb.type},tags:[],date:null,access:'dm'}});
+  item=(await api('statblock',{id:item.id,statblock:e.sb,public:false})).item;S.items[item.id]=item;if(idle())reroute();toast('Saved as a hidden NPC',5000,'#/'+S.cid+'/item/'+item.id)}catch(er){toast(er.message)}}
+function ruleToEditor(){if(!SBE||!confirm('Replace what is in the form with "'+RU.sel.n+'"?'))return;const keep=SBE.name;SBE={...blankSB(),...JSON.parse(JSON.stringify(RU.sel.sb))};if(keep)SBE.name=keep;dirty=true;sbForm();rulesHide()}
+document.addEventListener('click',e=>{const a=e.target.closest?.('a.rl');if(a){e.preventDefault();ruleShow(a.dataset.r)}});
+document.addEventListener('mouseover',e=>{const a=e.target.closest?.('a.rl');if(!a||a.title||!RU.e)return;const x=ruleNamed(a.dataset.r)[0];
+  a.title=x?.t?x.n+': '+x.t.replace(/[*_|#]/g,'').replace(/\s+/g,' ').trim().slice(0,320)+(x.t.length>320?'…':''):'Look it up'});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='k'&&S.cid&&S.calendar){e.preventDefault();rulesOpen()}});
+
+// ---------- names from D&D Beyond (DM) ----------
+// The DM copies a page there and pastes it here. Only link names and addresses are read, never the text of the page.
+const BOOKS={'br-2024':'Basic Rules 2024','phb-2024':"Player's Handbook 2024",'dmg-2024':"Dungeon Master's Guide 2024",'mm-2024':'Monster Manual 2024','phb-2014':"Player's Handbook 2014",'dmg-2014':"Dungeon Master's Guide 2014",'mm-2014':'Monster Manual 2014',xgte:"Xanathar's Guide to Everything",tcoe:"Tasha's Cauldron of Everything",mpmm:'Monsters of the Multiverse',cos:'Curse of Strahd',doip:'Dragon of Icespire Peak'};
+let bkRows=[];
+function ddbLinks(html){const out=new Map(),doc=new DOMParser().parseFromString(html,'text/html');
+  const PAGE={spells:'spell',monsters:'monster','magic-items':'item',equipment:'gear',feats:'feat',classes:'class',subclasses:'class',species:'origin',races:'origin',backgrounds:'origin'};
+  const guess=p=>/spell/.test(p)?'spell':/monster|bestiary|creature|stat-block/.test(p)?'monster':/magic-item|treasure/.test(p)?'item':/equipment/.test(p)?'gear':/feat/.test(p)?'feat':/class/.test(p)?'class':/origin|species|race|background/.test(p)?'origin':'rule';
+  for(const a of doc.querySelectorAll('a[href]')){let u;try{u=new URL(a.getAttribute('href'))}catch(e){continue}
+    if(!/^(www\.)?dndbeyond\.com$/.test(u.hostname))continue;
+    const n=a.textContent.replace(/\s+/g,' ').trim(),p=u.pathname.split('/').filter(Boolean);if(n.length<2||n.length>80)continue;
+    let k,s='';if(PAGE[p[0]]&&/^\d+-/.test(p[1]||''))k=PAGE[p[0]];
+    else if(p[0]==='sources'){const i=p[1]==='dnd'?2:1;if(p.length<=i+1)continue;s=BOOKS[p[i]]||p[i].replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase());k=guess(p.slice(i+1).join('/'))}
+    else continue;
+    const url='https://www.dndbeyond.com'+u.pathname+(p[0]==='sources'?u.hash:'');if(!out.has(k+n))out.set(k+n,{k,n,s,u:url})}
+  return [...out.values()]}
+async function viewBooks(){if(!isDm())return shell('<p class="muted">This page is for the DM.</p>');
+  shell('<h1>📚 Names from D&D Beyond</h1><p class="muted">Loading…</p>');try{await loadRules();await refsRetry()}catch(e){return toast(e.message)}if(pageNow()!=='books')return;
+  if(RU.fail)return shell(`<h1>📚 Names from D&D Beyond</h1><p>The list could not be loaded: ${esc(RU.fail)}</p><button onclick="viewBooks()">Try again</button>`);
+  const by={};for(const r of RU.refs)by[r.s]=(by[r.s]||0)+1;bkRows=[];
+  shell(`<h1>📚 Names from D&D Beyond</h1>
+  <p>The rules lookup has the free rules in full. For your books it can keep the <b>names, with links</b> that open D&D Beyond. Players read them there through your content sharing.</p>
+  <ol><li>On D&D Beyond, open the <b>table of contents</b> of one of your books (or a list page, e.g. Spells, filtered to one book).</li><li>Press Ctrl+A, then Ctrl+C.</li><li>Click into the box below and press Ctrl+V.</li></ol>
+  <textarea id="bkIn" style="min-height:90px" placeholder="Paste here. Only names and links are kept; the text of the page is thrown away. Or type names, one per line."></textarea>
+  <div class="grid2"><div><label>Book (when the page doesn't tell)</label><input id="bkS" list="bkL" placeholder="e.g. Player's Handbook 2024"><datalist id="bkL">${Object.values(BOOKS).map(b=>`<option value="${esc(b)}">`).join('')}</datalist></div>
+  <div><label>Kind (for typed names)</label><select id="bkK">${Object.entries(KINDS).filter(([k])=>k!=='house').map(([k,[i,l]])=>`<option value="${k}" ${k==='spell'?'selected':''}>${i} ${l}</option>`).join('')}</select></div></div>
+  <div id="bkPrev"></div>
+  <h2>In the lookup</h2>${Object.keys(by).sort().map((b,i)=>`<div class="row" style="justify-content:space-between;padding:.3rem 0;border-bottom:1px dotted var(--line)"><span><b>${esc(b)}</b> <span class="muted small">${by[b]} names</span></span><button class="small danger" data-del="${i}">Remove</button></div>`).join('')||'<p class="muted">Only the free rules so far.</p>'}
+  <p class="muted small">The list is shared by all campaigns on this site.</p>`);
+  const inp=$('#bkIn'),typed=()=>{bkRows=inp.value.split('\n').map(x=>x.trim()).filter(x=>x.length>1&&x.length<=80).map(n=>({k:$('#bkK').value,n,s:'',u:''}));bkPrev()};
+  inp.onpaste=e=>{const h=e.clipboardData.getData('text/html'),L=h?ddbLinks(h):[];if(!L.length)return;e.preventDefault();inp.value='';bkRows=L;bkPrev()};
+  inp.oninput=typed;$('#bkK').onchange=()=>{if(inp.value.trim())typed()};
+  document.querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{const b=Object.keys(by).sort()[+x.dataset.del];if(confirm('Remove all names from "'+b+'"?'))busy(x,()=>bkSend({op:'delete',s:b}))})}
+function bkPrev(){const n={};for(const r of bkRows)n[r.k]=(n[r.k]||0)+1;
+  $('#bkPrev').innerHTML=bkRows.length?`<div class="inv"><b>${bkRows.length} names found</b> <span class="muted small">${Object.entries(n).map(([k,c])=>c+' '+KINDS[k][1].toLowerCase()).join(' · ')}</span><p class="small">${esc(bkRows.slice(0,25).map(r=>r.n).join(', '))}${bkRows.length>25?'…':''}</p><button class="primary" onclick="busy(this,()=>bkSend({op:'import'}))">Add to the lookup</button></div>`:''}
+async function bkSend(b){try{if(b.op==='import')b.rows=bkRows.map(r=>({...r,s:r.s||$('#bkS').value.trim()}));RU.refs=(await api('refs',b)).refs;ruleIndex();RU.sel=null;toast(b.op==='import'?bkRows.length+' names added':'Removed');viewBooks()}catch(e){toast(e.message,5000)}}
 
 // ---------- DM session screen ----------
 // Everything for the evening on one page. What is pinned and where the party is are kept on the server.
@@ -1166,11 +1309,12 @@ function viewScreen(){if(!isDm())return shell('<p class="muted">The session scre
   <section><h2>🗺️ Open quests</h2>${quests.map(q=>`<div class="ln"><span>${link(q)}</span>${statusPills(q)}</div>`).join('')||'<p class="muted small">None.</p>'}</section>
   <section><h2>⚔️ Encounters</h2>${encList(S.encounters||[])||'<p class="muted small">None saved yet.</p>'}<p><a class="btn" href="#/${cid}/encounter">🧮 Prepare one</a></p></section>
   <section><h2>🌐 Reveal to players</h2><input placeholder="Search hidden entries…" value="${esc(SCR.q)}" oninput="SCR.q=this.value;$('#scrHid').innerHTML=scrHidden()"><div id="scrHid" style="margin-top:.5rem">${scrHidden()}</div></section>
+  <section class="wide"><h2>📖 Rules at hand</h2><p class="small">DC: 5 very easy · 10 easy · 15 medium · 20 hard · 25 very hard · 30 nearly impossible &nbsp;|&nbsp; Cover: half +2 · three-quarters +5 AC and Dex saves · total: can't be targeted &nbsp;|&nbsp; Concentration: Con save DC 10 or half the damage, at most 30</p>${ruleChips()}</section>
   <section><h2>📅 Coming up</h2>${soon.map(e=>`<div class="ln"><span>${link(e)}</span><span class="muted small">${esc(fmtRange(e.date,e.endDate))}</span></div>`).join('')||'<p class="muted small">Nothing dated from today on.</p>'}</section>
   </div>`)}
 
 // ---------- view as player (DM) ----------
-async function viewAs(on){if(dirty&&!confirm('Discard unsaved changes?'))return;dirty=false;S.asPlayer=on;qnHide();
+async function viewAs(on){if(dirty&&!confirm('Discard unsaved changes?'))return;dirty=false;S.asPlayer=on;qnHide();rulesReset();
   if(on&&['edit','new','statblock','screen','encounter','generate'].includes(pageNow())){history.replaceState(null,'','#/'+S.cid+'/');lastHash=location.hash}
   if(combatTimer){clearInterval(combatTimer);combatTimer=null}await boot()}
 
@@ -1298,6 +1442,7 @@ function viewSettings(){
   <h2>Export (Nextcloud-ready)</h2>
   <p class="muted">The Markdown zip has one folder per category, YAML front-matter and relative links — unzip it into a Nextcloud folder or a <b>Collective</b> and it reads as a wiki. The .ics holds your real-world session dates for Nextcloud Calendar.${isDm()?' The JSON is a backup of everything you can see: DM-only entries included, players\' "only me" entries not (the server\'s daily backups keep those).':''} The Markdown zip holds what you can see, your private entries included.</p>
   <div class="row"><button onclick="exportMarkdown()">⬇ Markdown zip</button><button onclick="exportIcs()">⬇ Sessions .ics</button>${isDm()?`<a class="btn" href="api.php?c=${S.cid}&action=export">⬇ JSON backup</a>`:''}</div>
+  ${isDm()?`<h2>Names from D&D Beyond</h2><p class="muted small">Make the rules lookup find what your group owns on D&D Beyond, as names with links. <a href="#/${S.cid}/books">Add or remove books</a></p>`:''}
   <h2>Trash</h2><p class="muted small">Deleted entries can be brought back. <a href="#/${S.cid}/trash">Open the trash</a></p>
   ${isDm()?dmSettings(C):''}
   <h2>Account</h2><p class="muted small">Logged in as <b>${esc(S.me?.name||'')}</b>${isDm()?' (DM)':''}.</p>
@@ -1357,7 +1502,7 @@ async function exportMarkdown(){
     const fm={type:TYPES[it.type].one,title:it.title,...Object.fromEntries(Object.entries(it.fields||{}).filter(([,v])=>v!==''&&v!=null))};
     if(it.date)fm.ingame_date=fmtDate(it.date);if(it.endDate)fm.ingame_end=fmtDate(it.endDate);if(it.tags?.length)fm.tags=it.tags;
     fm.created=it.createdAt;fm.updated=it.updatedAt;if(it.updatedBy)fm.updated_by=it.updatedBy;if(accessOf(it)!=='all')fm.visibility=accessOf(it);
-    const body=String(it.body||'').replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(_,t,l)=>{const o=idx[t.trim().toLowerCase()];return o?`[${l||t}](../${encodeURI(files[o.id])})`:(l||t)});
+    const body=String(it.body||'').replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(_,t,l)=>{const o=idx[t.trim().toLowerCase()];return o?`[${l||t}](../${encodeURI(files[o.id])})`:(l||t.replace(/^\s*rule:\s*/i,''))});
     let extra='';if(it.ddb){const d=it.ddb;extra=`\n\n---\n**D&D Beyond** ([sheet](${d.url})): ${d.classes}, ${d.race}, HP ${d.maxHp}, `+Object.entries(d.scores).map(([k,v])=>k.toUpperCase()+' '+v).join(' ')+'\n'}
     if(it.statblock)extra+='\n\n## Statblock\n\n'+sbMarkdown(it.statblock)+'\n';
     if((it.log||[]).length)extra+='\n\n## Journal\n\n'+sortedLog(it).map(n=>`### ${n.date?fmtDate(n.date):'Undated'} · ${n.by||''}${accessOf(n)!=='all'?' ('+accessOf(n)+')':''}\n\n${n.text}`).join('\n\n')+'\n';
@@ -1405,6 +1550,7 @@ function route(){
   if(p[0]==='combat')return viewCombat();
   if(p[0]==='encounter')return viewEncounter();
   if(p[0]==='screen')return viewScreen();
+  if(p[0]==='books')return viewBooks();
   viewHome();
 }
 let lastHash=location.hash;
@@ -1429,7 +1575,7 @@ window.addEventListener('focus',refreshData);document.addEventListener('visibili
 function setTheme(c){document.documentElement.style.setProperty('--accent',c||'#d4a24c')}
 
 // Start page: pick a campaign.
-async function viewPicker(){qnHide();
+async function viewPicker(){qnHide();rulesHide();
   S.cid=null;S.calendar=null;S.items={};setTheme();document.title='Campaign Journals';
   $('#app').innerHTML='<div class="center"><p class="muted">Loading…</p></div>';
   const {campaigns}=await fetch('api.php?action=campaigns',{credentials:'same-origin'}).then(r=>r.json());
@@ -1440,7 +1586,7 @@ async function viewPicker(){qnHide();
 
 // Login for one campaign. Players: their own account (name + password), made once with the campaign password.
 // DM: the DM password (chosen at the first DM login). All of this goes with the move to TableTopPlatform (NOTES.md).
-function viewLogin(st){qnHide();
+function viewLogin(st){qnHide();rulesReset();
   const dm=S.loginAs==='dm'||(!S.loginAs&&!st.playersOpen);
   const reg=!dm&&S.loginAs==='new';
   const setup=dm&&st.dmSetup;
@@ -1473,7 +1619,7 @@ function newMonths(from,to){for(const s of document.querySelectorAll('select[id$
 function applyLoad(d){if(S.calendar&&(S.calendar.rev||0)!==(d.calendar.rev||0))newMonths(S.calendar.months,d.calendar.months);
   S.items=d.items&&!Array.isArray(d.items)?d.items:{};S.calendar=d.calendar;S.campaign=d.campaign;S.role=d.role;S.me=d.me;S.players=d.players;S.ddbParty=d.ddbParty;S.manualInv=!!d.manualInv;S.ddbCampaign=d.ddbCampaign;S.encounters=d.encounters||[];S.fights=d.fights||[];S.dmScreen=d.dmScreen}
 // Nothing chosen or typed in one campaign may turn up in another.
-function resetPages(){calView=null;ENC.party=null;encClear();cbtParty=null;cbtAddParty=[];cbtAdding=false;cbtSbIds=[];SCR.q='';SCR.open.clear();S.asPlayer=false;S.since=0;genState=null;for(const k in npcF)npcF[k]=''}
+function resetPages(){rulesReset();calView=null;ENC.party=null;encClear();cbtParty=null;cbtAddParty=[];cbtAdding=false;cbtSbIds=[];SCR.q='';SCR.open.clear();S.asPlayer=false;S.since=0;genState=null;for(const k in npcF)npcF[k]=''}
 let bootN=0;   // leaving while a campaign is loading: only the newest start may draw
 async function boot(){const n=++bootN;
   if(combatTimer){clearInterval(combatTimer);combatTimer=null}
